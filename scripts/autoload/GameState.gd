@@ -158,9 +158,14 @@ func end_run(victory: bool = false) -> void:
 	run_ended.emit(victory, summary)
 
 
+func get_game_version() -> String:
+	return String(ProjectSettings.get_setting("application/config/version", "0.1.0"))
+
+
 func export_run_report(summary: Dictionary, path: String = "user://last_run_report.json") -> bool:
 	var report := {
 		"version": SAVE_VERSION,
+		"game_version": get_game_version(),
 		"timestamp_unix": int(summary.get("timestamp_unix", Time.get_unix_time_from_system())),
 		"seed": int(summary.get("seed", run_seed)),
 		"depth": int(summary.get("depth", depth)),

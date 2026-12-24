@@ -243,6 +243,13 @@ func _build_ui() -> void:
 	_quit_btn.pressed.connect(func(): quit_requested.emit())
 	btn_row2.add_child(_quit_btn)
 
+	var ver_lbl := Label.new()
+	ver_lbl.text = "v" + GameState.get_game_version()
+	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ver_lbl.add_theme_font_size_override("font_size", 12)
+	ver_lbl.add_theme_color_override("font_color", Color(0.72, 0.84, 0.88, 0.52))
+	vb.add_child(ver_lbl)
+
 	_update_locale_text()
 
 

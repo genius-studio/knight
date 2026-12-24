@@ -307,6 +307,20 @@ func _build_title_overlay() -> void:
 	_title_hint.add_theme_color_override("font_color", Color(0.75, 0.92, 0.92, 0.72))
 	vb.add_child(_title_hint)
 
+	var ver_lbl := Label.new()
+	ver_lbl.text = "v" + GameState.get_game_version()
+	ver_lbl.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	ver_lbl.offset_left = -160
+	ver_lbl.offset_top = -38
+	ver_lbl.offset_right = -24
+	ver_lbl.offset_bottom = -18
+	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ver_lbl.add_theme_font_size_override("font_size", 13)
+	ver_lbl.add_theme_color_override("font_color", Color(0.76, 0.88, 0.90, 0.56))
+	ver_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.10, 0.80))
+	ver_lbl.add_theme_constant_override("outline_size", 2)
+	_title_layer.add_child(ver_lbl)
+
 
 func _refresh_title_locale() -> void:
 	if _title_lbl != null:

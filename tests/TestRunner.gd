@@ -492,17 +492,20 @@ func _test_phase4_packaging() -> void:
 	var rparsed: Variant = JSON.parse_string(rf.get_as_text()) if rf != null else null
 	if rf != null:
 		rf.close()
-	_assert(rparsed is Dictionary and int((rparsed as Dictionary).get("seed", 0)) == 12345 and bool((rparsed as Dictionary).get("victory", false)), "export_run_report JSON valid")
+	_assert(rparsed is Dictionary and int((rparsed as Dictionary).get("seed", 0)) == 12345 and bool((rparsed as Dictionary).get("victory", false)) and String((rparsed as Dictionary).get("game_version", "")) == GameState.get_game_version(), "export_run_report JSON valid & includes game_version")
 	var dir := DirAccess.open("user://")
 	if dir != null and FileAccess.file_exists(tmp_report):
 		dir.remove("test_run_report.json")
 
+	var game_ver := GameState.get_game_version()
+	_assert(game_ver == "0.1.0", "Game version single source of truth is 0.1.0 (got %s)" % game_ver)
 	_assert(FileAccess.file_exists("res://export_presets.cfg"), "export_presets.cfg exists")
 	var ef := FileAccess.open("res://export_presets.cfg", FileAccess.READ)
 	var etxt := ef.get_as_text() if ef != null else ""
 	if ef != null:
 		ef.close()
 	_assert(etxt.contains("macOS Universal") and etxt.contains("Windows Desktop"), "export_presets.cfg defines macOS & Windows presets")
+	_assert(etxt.contains('application/version="%s"' % game_ver) and etxt.contains('application/product_version="%s.0"' % game_ver), "export_presets.cfg version matches project.godot (%s)" % game_ver)
 
 	_assert(FileAccess.file_exists("res://.github/workflows/ci.yml"), "ci.yml exists")
 	var cf := FileAccess.open("res://.github/workflows/ci.yml", FileAccess.READ)

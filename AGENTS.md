@@ -104,6 +104,7 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 8. **Physics Layers**: `1=World`, `2=OneWay`, `3=Player`, `4=Enemy`, `5=PlayerHitbox`, `6=EnemyHitbox`, `7=Interactable`, `8=Collectible`.
 9. **Art Pipeline Caution**: `tools/process_art.py` re-runs all raw assets if invoked directly. Call `process_heroine_pose()` directly via Python if updating only heroine poses so manually despilled sprites like `tex_moss_trim.png` aren't overwritten.
 10. **Image-Gen Quota**: Nano Banana (`image-generator`) has rate-limit cooldown windows (~5h). Generate in small waves (3–4 parallel calls) with flat `#FF00FF` background and reference image path.
+11. **Versioning (Single Source of Truth)**: Game releases use SemVer (`MAJOR.MINOR.PATCH`) starting at `0.1.0` in `project.godot` (`application/config/version`). Keep `export_presets.cfg` in exact sync (enforced by `TestRunner.gd` Section `[10]`). Internal schema versions (`SAVE_VERSION`, `KEY_LAYOUT_VERSION`) evolve independently. Pushing a `v*` tag triggers CI dual-platform builds.
 
 ---
 
