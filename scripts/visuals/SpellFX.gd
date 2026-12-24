@@ -1,0 +1,362 @@
+class_name SpellFX
+extends Node2D
+
+class VengefulSpiritWave extends Node2D:
+	var _dir: float = 1.0
+	var _speed: float = 1000.0
+	var _damage: float = 38.0
+	var _chain_count: int = 0
+	var _chain_mult: float = 0.6
+	var _chain_range: float = 260.0
+	var _life: float = 0.92
+	var _hit_ids: Dictionary = {}
+	var _age: float = 0.0
+
+	var _mat: ShaderMaterial
+
+	func setup(dir: float, dmg: float, chain_count: int = 0, chain_mult: float = 0.6, chain_range: float = 260.0) -> void:
+		_dir = dir
+		_damage = dmg
+		_chain_count = chain_count
+		_chain_mult = chain_mult
+		_chain_range = chain_range
+
+		var l := PointLight2D.new()
+		l.texture = GlowTextureFactory.get_radial_glow(128, 2.2)
+		l.color = Color(0.42, 0.92, 1.0, 1.0)
+		l.energy = 0.95
+		l.texture_scale = 2.0
+		add_child(l)
+
+		# Shader-driven tapered spectral comet (replaces flat polygon dart & polyline tendrils)
+		var sp := Sprite2D.new()
+		sp.texture = GlowTextureFactory.get_radial_glow(128, 0.1)
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/spell_wisp.gdshader")
+		_mat.set_shader_parameter("vertical_mode", 0.0)
+		_mat.set_shader_parameter("scroll_speed", 3.6)
+		_mat.set_shader_parameter("intensity", 1.15)
+		_mat.set_shader_parameter("color_edge", Color(0.20, 0.58, 0.98, 1.0))
+		_mat.set_shader_parameter("color_core", Color(0.84, 1.0, 1.0, 1.0))
+		sp.material = _mat
+		sp.scale = Vector2(2.35 * _dir, 1.05)
+		sp.position = Vector2(-46.0 * _dir, 0.0)
+		add_child(sp)
+
+		# Soft trailing additive wisp particles
+		var p := CPUParticles2D.new()
+		p.amount = 20
+		p.lifetime = 0.28
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = 18.0
+		p.direction = Vector2(-_dir, 0.0)
+		p.spread = 32.0
+		p.gravity = Vector2(0, -40)
+		p.initial_velocity_min = 60.0
+		p.initial_velocity_max = 170.0
+		p.scale_amount_min = 0.18
+		p.scale_amount_max = 0.42
+		p.texture = GlowTextureFactory.get_soft_dot(32)
+		p.color = Color(0.55, 0.95, 1.0, 0.65)
+		var pmat := CanvasItemMaterial.new()
+		pmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		p.material = pmat
+		add_child(p)
+
+	func _physics_process(delta: float) -> void:
+		_age += delta
+		var next_pos := global_position + Vector2(_dir * _speed * delta, 0.0)
+		# Stop cleanly at solid walls
+		var space := get_world_2d().direct_space_state
+		if space != null:
+			var q := PhysicsRayQueryParameters2D.create(global_position, next_pos, 1)
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty():
+				queue_free()
+				return
+		global_position = next_pos
+		_life -= delta
+		if _life <= 0.0:
+			queue_free()
+			return
+		queue_redraw()
+
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if not is_instance_valid(e) or not (e is Node2D):
+				continue
+			var eid := e.get_instance_id()
+			if _hit_ids.has(eid):
+				continue
+			var epos := (e as Node2D).global_position + Vector2(0, -36.0)
+			if global_position.distance_to(epos) <= 58.0:
+				_hit_ids[eid] = true
+				if e.has_method("take_damage"):
+					e.take_damage(_damage, Vector2(_dir * 290.0, -70.0), true, { "breaks_shields": true })
+					AudioManager.play_sfx("hit_crit", -2.5, 0.08)
+					if _chain_count > 0:
+						_trigger_chain(e as Node2D, epos)
+
+		for c in get_tree().get_nodes_in_group("crystals"):
+			if is_instance_valid(c) and c is Node2D:
+				var cid := c.get_instance_id()
+				if not _hit_ids.has(cid) and global_position.distance_to((c as Node2D).global_position + Vector2(0, -24)) <= 48.0:
+					_hit_ids[cid] = true
+					if c.has_method("take_hit"):
+						c.take_hit(_damage)
+
+	func _trigger_chain(origin_enemy: Node2D, origin_pos: Vector2) -> void:
+		var remaining := _chain_count
+		var candidates: Array = []
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(e) and e != origin_enemy and e is Node2D:
+				var d := origin_pos.distance_to((e as Node2D).global_position + Vector2(0, -36.0))
+				if d <= _chain_range:
+					candidates.append([d, e])
+		candidates.sort_custom(func(a, b): return a[0] < b[0])
+		for pair in candidates:
+			if remaining <= 0:
+				break
+			var target: Node2D = pair[1]
+			var tpos := target.global_position + Vector2(0, -36.0)
+			var line := Line2D.new()
+			var mid := (origin_pos + tpos) * 0.5 + Vector2(randf_range(-20, 20), randf_range(-26, 26))
+			line.points = PackedVector2Array([origin_pos, mid, tpos])
+			line.width = 4.5
+			line.default_color = Color(0.76, 0.62, 1.0, 0.92)
+			var mat := CanvasItemMaterial.new()
+			mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			line.material = mat
+			get_parent().add_child(line)
+			var tw := line.create_tween()
+			tw.tween_property(line, "modulate:a", 0.0, 0.22)
+			tw.tween_callback(line.queue_free)
+			if target.has_method("take_damage"):
+				target.take_damage(_damage * _chain_mult, Vector2.ZERO, false, { "breaks_shields": true })
+			remaining -= 1
+
+	func _draw() -> void:
+		var pulse := 1.0 + sin(_age * 24.0) * 0.07
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(_dir, 1.0))
+		# Soft inner crescent spirit highlight (no jagged geometric polygon)
+		draw_texture_rect(GlowTextureFactory.get_soft_dot(48), Rect2(-22.0 * pulse, -26.0 * pulse, 56.0 * pulse, 52.0 * pulse), false, Color(0.68, 0.98, 1.0, 0.36))
+		draw_arc(Vector2(2, 0), 20.0 * pulse, -1.0, 1.0, 18, Color(0.92, 1.0, 1.0, 0.68), 3.0, true)
+
+
+class HowlingWraithsPillar extends Node2D:
+	var _damage: float = 18.0
+	var _ticks_left: int = 4
+	var _tick_timer: float = 0.0
+	var _age: float = 0.0
+	var _life: float = 0.46
+	var _plume_mats: Array[ShaderMaterial] = []
+	var _plumes: Array[Sprite2D] = []
+
+	func setup(per_tick_dmg: float) -> void:
+		_damage = per_tick_dmg
+		var l := PointLight2D.new()
+		l.texture = GlowTextureFactory.get_radial_glow(192, 2.0)
+		l.color = Color(0.42, 0.90, 1.0, 1.0)
+		l.energy = 0.95
+		l.texture_scale = 3.0
+		l.position = Vector2(0, -135)
+		add_child(l)
+
+		# 3 overlapping shader-driven ascending spectral flame plumes (keeps heroine crisp inside!)
+		var defs := [
+			{ "x": -52.0, "y": -132.0, "sx": 1.35, "sy": 2.30, "phase": 0.6, "edge": Color(0.24, 0.56, 0.96, 1.0), "core": Color(0.68, 0.96, 1.0, 1.0), "alpha": 0.72 },
+			{ "x": 52.0, "y": -136.0, "sx": 1.35, "sy": 2.36, "phase": 4.1, "edge": Color(0.24, 0.56, 0.96, 1.0), "core": Color(0.68, 0.96, 1.0, 1.0), "alpha": 0.72 },
+			{ "x": 0.0, "y": -175.0, "sx": 1.90, "sy": 2.85, "phase": 2.3, "edge": Color(0.32, 0.62, 1.0, 1.0), "core": Color(0.84, 1.0, 1.0, 1.0), "alpha": 0.54 },
+		]
+		for d in defs:
+			var sp := Sprite2D.new()
+			sp.texture = GlowTextureFactory.get_radial_glow(128, 0.1)
+			var mat := ShaderMaterial.new()
+			mat.shader = load("res://shaders/spell_wisp.gdshader")
+			mat.set_shader_parameter("vertical_mode", 1.0)
+			mat.set_shader_parameter("scroll_speed", 3.4)
+			mat.set_shader_parameter("intensity", 1.05)
+			mat.set_shader_parameter("phase", float(d["phase"]))
+			mat.set_shader_parameter("color_edge", d["edge"] as Color)
+			mat.set_shader_parameter("color_core", d["core"] as Color)
+			sp.material = mat
+			sp.position = Vector2(float(d["x"]), float(d["y"]))
+			sp.scale = Vector2(float(d["sx"]), float(d["sy"]))
+			sp.modulate = Color(1.0, 1.0, 1.0, float(d["alpha"]))
+			add_child(sp)
+			_plume_mats.append(mat)
+			_plumes.append(sp)
+
+		# Rising translucent spirit wisps particle stream
+		var p := CPUParticles2D.new()
+		p.one_shot = true
+		p.explosiveness = 0.60
+		p.amount = 36
+		p.lifetime = 0.46
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		p.emission_rect_extents = Vector2(96, 20)
+		p.direction = Vector2(0, -1)
+		p.spread = 24.0
+		p.gravity = Vector2(0, -90)
+		p.initial_velocity_min = 360.0
+		p.initial_velocity_max = 700.0
+		p.scale_amount_min = 0.22
+		p.scale_amount_max = 0.58
+		p.texture = GlowTextureFactory.get_soft_dot(32)
+		p.color = Color(0.52, 0.94, 1.0, 0.68)
+		var pmat := CanvasItemMaterial.new()
+		pmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		p.material = pmat
+		add_child(p)
+
+	func _process(delta: float) -> void:
+		_age += delta
+		_life -= delta
+		_tick_timer -= delta
+		if _ticks_left > 0 and _tick_timer <= 0.0:
+			_tick_timer = 0.08
+			_ticks_left -= 1
+			_deal_tick_damage()
+		var prog := clampf(_age / 0.46, 0.0, 1.0)
+		for i in range(_plume_mats.size()):
+			_plume_mats[i].set_shader_parameter("dissolve", prog * 0.72)
+			var base_a := 0.54 if i == 2 else 0.72
+			_plumes[i].modulate.a = base_a * (1.0 - prog * prog)
+			_plumes[i].position.y -= delta * 65.0
+		if _life <= 0.0:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _deal_tick_damage() -> void:
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(e) and e is Node2D:
+				var ep := (e as Node2D).global_position + Vector2(0, -36)
+				if absf(ep.x - global_position.x) <= 135.0 and ep.y <= global_position.y + 30.0 and ep.y >= global_position.y - 310.0:
+					if e.has_method("take_damage"):
+						e.take_damage(_damage, Vector2(signf(ep.x - global_position.x) * 140.0, -240.0), true, { "breaks_shields": true })
+
+	func _draw() -> void:
+		var p := clampf(_age / 0.46, 0.0, 1.0)
+		var fade := 1.0 - p * p
+		# Subtle soft ground shock glow instead of uniform polyline arcs
+		draw_texture_rect(GlowTextureFactory.get_soft_dot(48), Rect2(-110, -48, 220, 72), false, Color(0.45, 0.90, 1.0, fade * 0.28))
+
+
+class DesolateDiveShockwave extends Node2D:
+	var _age: float = 0.0
+	var _duration: float = 0.42
+
+	func _ready() -> void:
+		var add_mat := CanvasItemMaterial.new()
+		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = add_mat
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _age >= _duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var p := clampf(_age / _duration, 0.0, 1.0)
+		var fade := (1.0 - p) * (1.0 - p * 0.4)
+		var spread := lerpf(32.0, 290.0, 1.0 - pow(1.0 - p, 2.5))
+		var h := lerpf(130.0, 44.0, p)
+		for dir in [-1.0, 1.0]:
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(dir * spread * 0.3, 0),
+				Vector2(dir * spread, -h),
+				Vector2(dir * (spread + 56.0), 0),
+			]), Color(0.28, 0.80, 1.0, fade * 0.42))
+			draw_polyline(PackedVector2Array([
+				Vector2(dir * spread * 0.4, 0),
+				Vector2(dir * spread, -h * 0.82),
+				Vector2(dir * (spread + 32.0), 0),
+			]), Color(0.88, 1.0, 1.0, fade * 0.78), 4.5, true)
+		draw_circle(Vector2(0, -18), lerpf(28.0, 130.0, p), Color(0.45, 0.90, 1.0, fade * 0.20))
+
+
+class ParryFlashFX extends Node2D:
+	var _age: float = 0.0
+	var _duration: float = 0.30
+
+	func _ready() -> void:
+		var add_mat := CanvasItemMaterial.new()
+		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = add_mat
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _age >= _duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var p := clampf(_age / _duration, 0.0, 1.0)
+		var fade := 1.0 - p
+		var r := lerpf(18.0, 118.0, 1.0 - pow(1.0 - p, 3.0))
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 36, Color(1.0, 0.88, 0.42, fade), 5.5 * fade, true)
+		var sp := lerpf(48.0, 128.0, p)
+		draw_line(Vector2(-sp, -sp), Vector2(sp, sp), Color(1.0, 0.98, 0.85, fade), 6.5 * fade, true)
+		draw_line(Vector2(-sp, sp), Vector2(sp, -sp), Color(1.0, 0.98, 0.85, fade), 6.5 * fade, true)
+		draw_circle(Vector2.ZERO, 20.0 * fade, Color(1.0, 0.96, 0.78, fade))
+
+
+class MonarchWingsFX extends Node2D:
+	var _age: float = 0.0
+	var _duration: float = 0.34
+
+	func _ready() -> void:
+		var add_mat := CanvasItemMaterial.new()
+		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = add_mat
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _age >= _duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var p := clampf(_age / _duration, 0.0, 1.0)
+		var fade := (1.0 - p) * (1.0 - p * 0.4)
+		var span := lerpf(26.0, 92.0, 1.0 - pow(1.0 - p, 2.2))
+		for s in [-1.0, 1.0]:
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(0, 0),
+				Vector2(s * span, -span * 0.55),
+				Vector2(s * span * 0.82, span * 0.16),
+				Vector2(s * span * 0.38, span * 0.46),
+			]), Color(0.50, 0.96, 0.98, fade * 0.48))
+			draw_polyline(PackedVector2Array([
+				Vector2(0, 0), Vector2(s * span, -span * 0.55), Vector2(s * span * 0.82, span * 0.16)
+			]), Color(0.95, 1.0, 1.0, fade * 0.82), 2.8, true)
+
+
+class CycloneSlashFX extends Node2D:
+	var _age: float = 0.0
+	var _duration: float = 0.46
+
+	func _ready() -> void:
+		var add_mat := CanvasItemMaterial.new()
+		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = add_mat
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _age >= _duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var p := clampf(_age / _duration, 0.0, 1.0)
+		var fade := 1.0 - p * p
+		var a := _age * 24.0
+		for i in range(3):
+			var off := float(i) * (TAU / 3.0)
+			draw_arc(Vector2.ZERO, 96.0, a + off, a + off + 1.45, 22, Color(0.38, 0.90, 1.0, fade * 0.62), 11.0, true)
+			draw_arc(Vector2.ZERO, 96.0, a + off + 0.1, a + off + 1.35, 22, Color(0.96, 1.0, 1.0, fade * 0.85), 3.5, true)

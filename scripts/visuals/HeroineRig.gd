@@ -1,0 +1,333 @@
+class_name HeroineRig
+extends Node2D
+
+const BASE_HEIGHT := 122.0
+const POSE_KEYS: Array[String] = [
+	"idle", "run_1", "run_2", "jump", "fall", "slash", "dash", "focus"
+]
+const POSE_HEIGHT_MULT := {
+	"idle": 1.00,
+	"run_1": 1.02,
+	"run_2": 1.02,
+	"jump": 1.24,
+	"fall": 1.04,
+	"slash": 0.94,
+	"dash": 0.86,
+	"focus": 1.00,
+}
+
+var facing: float = 1.0
+var is_running: bool = false
+var is_grounded: bool = true
+var is_wall_sliding: bool = false
+var is_dashing: bool = false
+var is_shade_dashing: bool = false
+var is_focusing: bool = false
+var nail_art_charged: bool = false
+var shade_cloak_ready: bool = true
+var hurt_flash: float = 0.0
+var run_cycle: float = 0.0
+var idle_time: float = 0.0
+var visual_scale: Vector2 = Vector2.ONE
+var lean_angle: float = 0.0
+var spin_angle: float = 0.0
+var blade_swing_timer: float = 0.0
+var blade_swing_dir: int = 0
+
+var _pivot: Node2D
+var _body_sp: Sprite2D
+var _living_mat: ShaderMaterial
+var _pose_lit: Dictionary = {}
+var _pose_diffuse: Dictionary = {}
+var _active_pose: String = "idle"
+var _weapon_rim_color: Color = Color(0.55, 0.96, 1.0, 1.0)
+var _skin_tint: Color = Color.WHITE
+var _skin_rim: Color = Color(0.55, 0.96, 1.0, 1.0)
+var _skin_aura: Color = Color(0.45, 0.96, 1.0, 0.13)
+
+var _hair_strands: Array = []
+var _aura_sprite: Sprite2D
+var _light: PointLight2D
+var _wisp_pos: Vector2 = Vector2(-42, -78)
+
+
+func _ready() -> void:
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+
+	_living_mat = ShaderMaterial.new()
+	_living_mat.shader = load("res://shaders/sprite_living.gdshader")
+	_living_mat.set_shader_parameter("rim_color", _weapon_rim_color)
+	_living_mat.set_shader_parameter("rim_strength", 0.34)
+	_living_mat.set_shader_parameter("emissive_boost", 0.96)
+
+	# Subtle 4-strand spring-chain silver hair & cyan ribbon accent trails behind painted sprite
+	var strand_defs := [
+		{ "off": Vector2(-10, -84), "w": 4.2, "col": Color(0.95, 0.98, 1.0, 0.32), "end": Color(0.62, 0.86, 0.98, 0.0), "len": 10 },
+		{ "off": Vector2(-14, -76), "w": 3.4, "col": Color(0.84, 0.94, 1.0, 0.26), "end": Color(0.48, 0.80, 0.96, 0.0), "len": 9 },
+		{ "off": Vector2(-12, -50), "w": 3.2, "col": Color(0.38, 0.92, 0.95, 0.24), "end": Color(0.18, 0.76, 0.90, 0.0), "len": 9 },
+		{ "off": Vector2(-16, -45), "w": 2.6, "col": Color(0.70, 0.98, 1.0, 0.20), "end": Color(0.28, 0.88, 0.95, 0.0), "len": 8 },
+	]
+	for sd in strand_defs:
+		var line := Line2D.new()
+		line.width = float(sd["w"])
+		line.top_level = true
+		line.joint_mode = Line2D.LINE_JOINT_ROUND
+		line.end_cap_mode = Line2D.LINE_CAP_ROUND
+		line.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		var g := Gradient.new()
+		g.set_color(0, sd["col"] as Color)
+		g.set_color(1, sd["end"] as Color)
+		line.gradient = g
+		var wc := Curve.new()
+		wc.add_point(Vector2(0.0, 1.0))
+		wc.add_point(Vector2(1.0, 0.12))
+		line.width_curve = wc
+		line.z_index = -1
+		add_child(line)
+		var pts: Array[Vector2] = []
+		for _i in range(int(sd["len"])):
+			pts.append(Vector2.ZERO)
+		_hair_strands.append({ "line": line, "pts": pts, "off": sd["off"] as Vector2, "count": int(sd["len"]) })
+
+	# Soft dark contrast halo so heroine silhouette reads sharply against bright waterfalls & god rays
+	var contrast_sp := Sprite2D.new()
+	contrast_sp.texture = GlowTextureFactory.get_radial_glow(128, 2.0)
+	contrast_sp.modulate = Color(0.02, 0.06, 0.13, 0.36)
+	contrast_sp.scale = Vector2(1.65, 2.15)
+	contrast_sp.position = Vector2(0, -52)
+	contrast_sp.z_index = -2
+	add_child(contrast_sp)
+
+	# Soft radiant spirit aura
+	_aura_sprite = Sprite2D.new()
+	_aura_sprite.texture = GlowTextureFactory.get_radial_glow(128, 2.2)
+	_aura_sprite.modulate = Color(0.45, 0.96, 1.0, 0.13)
+	_aura_sprite.scale = Vector2(1.50, 1.50)
+	_aura_sprite.position = Vector2(0, -48)
+	_aura_sprite.material = add_mat
+	add_child(_aura_sprite)
+
+	_pivot = Node2D.new()
+	add_child(_pivot)
+
+	# Preload all 8 hand-painted heroine poses + Sobel normal maps
+	for k in POSE_KEYS:
+		var diff_path := "res://assets/art/heroine/heroine_%s.png" % k
+		var norm_path := "res://assets/art/heroine/heroine_%s_n.png" % k
+		var diff_tex := GlowTextureFactory.load_tex(diff_path)
+		var lit_tex := GlowTextureFactory.make_lit_texture(diff_path, norm_path)
+		if diff_tex != null:
+			_pose_diffuse[k] = diff_tex
+		if lit_tex != null:
+			_pose_lit[k] = lit_tex
+
+	_body_sp = Sprite2D.new()
+	_body_sp.material = _living_mat
+	_pivot.add_child(_body_sp)
+	_apply_pose("idle")
+
+	set_weapon_data(GameState.get_active_weapon())
+	apply_skin(GameState.active_skin_id)
+	GameState.skin_changed.connect(apply_skin)
+
+	_light = PointLight2D.new()
+	_light.texture = GlowTextureFactory.get_radial_glow(192, 2.0)
+	_light.color = Color(0.55, 0.95, 1.0, 1.0)
+	_light.energy = 0.85
+	_light.texture_scale = 2.6
+	_light.position = Vector2(0, -52)
+	add_child(_light)
+
+
+func _apply_pose(pose_key: String) -> void:
+	if _body_sp == null:
+		return
+	var tex: Texture2D = _pose_lit.get(pose_key, null)
+	if tex == null:
+		tex = _pose_lit.get("idle", null)
+		pose_key = "idle"
+	if tex == null:
+		return
+	_active_pose = pose_key
+	_body_sp.texture = tex
+	var diff_tex: Texture2D = _pose_diffuse.get(pose_key, tex)
+	var h := maxf(diff_tex.get_size().y, 1.0)
+	var mult := float(POSE_HEIGHT_MULT.get(pose_key, 1.0))
+	var s := (BASE_HEIGHT * mult) / h
+	_body_sp.scale = Vector2(s, s)
+	_body_sp.offset = Vector2(0.0, -h * 0.485)
+
+
+func apply_skin(skin_id: String) -> void:
+	var d := GameState.get_skin_def(skin_id)
+	_skin_tint = Color(String(d.get("tint", "#ffffff")))
+	_skin_rim = Color(String(d.get("rim", "#8cf5ff")))
+	var ac := Color(String(d.get("aura", "#72f5ff")))
+	_skin_aura = Color(ac.r, ac.g, ac.b, 0.13)
+	if _body_sp != null:
+		_body_sp.modulate = _skin_tint
+
+
+func set_weapon_data(w: Dictionary) -> void:
+	var id := String(w.get("id", "luminous_nail"))
+	if id == "crescent_twins":
+		_weapon_rim_color = Color(0.76, 0.62, 1.0, 1.0)
+	elif id == "moonlight_blade":
+		_weapon_rim_color = Color(0.88, 0.95, 1.0, 1.0)
+	elif id == "thorn_halberd":
+		_weapon_rim_color = Color(0.48, 0.98, 0.72, 1.0)
+	elif id == "sylph_whip":
+		_weapon_rim_color = Color(1.0, 0.48, 0.76, 1.0)
+	elif id == "starfall_lantern":
+		_weapon_rim_color = Color(0.68, 0.80, 1.0, 1.0)
+	else:
+		_weapon_rim_color = _skin_rim
+
+
+func get_sprite_texture() -> Texture2D:
+	return _pose_diffuse.get(_active_pose, null)
+
+
+func trigger_jump_squash() -> void:
+	visual_scale = Vector2(0.84, 1.18)
+
+
+func trigger_land_squash() -> void:
+	visual_scale = Vector2(1.20, 0.82)
+
+
+func trigger_double_jump_spin() -> void:
+	spin_angle = TAU * facing
+	visual_scale = Vector2(0.88, 1.14)
+
+
+func trigger_swing(dir_idx: int) -> void:
+	blade_swing_timer = 0.24
+	blade_swing_dir = dir_idx
+	visual_scale = Vector2(1.10, 0.95)
+
+
+func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: bool, wall_sliding: bool, dashing: bool, invuln: float) -> void:
+	facing = p_facing
+	is_grounded = grounded
+	is_wall_sliding = wall_sliding
+	is_dashing = dashing
+	is_running = grounded and absf(velocity.x) > 25.0
+	idle_time += delta
+
+	if is_running:
+		run_cycle += delta * clampf(absf(velocity.x) / 42.0, 6.5, 13.5)
+	else:
+		run_cycle = lerpf(run_cycle, 0.0, minf(1.0, delta * 9.0))
+
+	visual_scale = visual_scale.lerp(Vector2.ONE, minf(1.0, delta * 14.0))
+	var target_lean := clampf(velocity.x / 445.0, -1.0, 1.0) * 0.08
+	if is_dashing:
+		target_lean = facing * 0.14
+	elif is_wall_sliding:
+		target_lean = -facing * 0.12
+	elif blade_swing_timer > 0.0:
+		if blade_swing_dir == 3:
+			target_lean = -0.16 * facing # Up-slash pitch
+		elif blade_swing_dir == 4:
+			target_lean = 0.16 * facing # Down-pogo pitch
+	if hurt_flash > 0.0:
+		target_lean = -facing * 0.22 * hurt_flash
+	lean_angle = lerpf(lean_angle, target_lean, minf(1.0, delta * 16.0))
+	spin_angle = lerpf(spin_angle, 0.0, minf(1.0, delta * 12.0))
+
+	if blade_swing_timer > 0.0:
+		blade_swing_timer = maxf(0.0, blade_swing_timer - delta)
+	if hurt_flash > 0.0:
+		hurt_flash = maxf(0.0, hurt_flash - delta * 4.5)
+
+	# State priority -> hand-painted pose selection
+	var target_pose := "idle"
+	if is_dashing:
+		target_pose = "dash"
+	elif blade_swing_timer > 0.0:
+		target_pose = "slash"
+	elif is_focusing:
+		target_pose = "focus"
+	elif not grounded:
+		target_pose = "jump" if velocity.y < 35.0 else "fall"
+	elif is_running:
+		target_pose = "run_1" if sin(run_cycle) >= 0.0 else "run_2"
+
+	if target_pose != _active_pose:
+		_apply_pose(target_pose)
+
+	var bob := absf(sin(run_cycle)) * 3.8 if is_running else (sin(idle_time * 3.0) * 1.4 + (4.5 if is_focusing else 0.0))
+	_pivot.position = Vector2(0, -bob)
+	_pivot.rotation = lean_angle + spin_angle
+	_pivot.scale = Vector2(visual_scale.x * facing, visual_scale.y)
+
+	if _living_mat != null:
+		_living_mat.set_shader_parameter("flash_amount", hurt_flash)
+		var rim := Color(1.0, 0.90, 0.45, 1.0) if nail_art_charged else (Color(0.56, 0.40, 1.0, 1.0) if is_shade_dashing else _weapon_rim_color)
+		_living_mat.set_shader_parameter("rim_color", rim)
+		_living_mat.set_shader_parameter("rim_strength", 0.72 if nail_art_charged else (0.55 if is_shade_dashing else 0.34))
+
+	if invuln > 0.0 and not dashing:
+		modulate.a = 0.48 if int(invuln * 22.0) % 2 == 0 else 1.0
+	else:
+		modulate.a = 1.0
+
+	# Update subtle 4-strand spring-chain accent trails behind painted hair & ribbons
+	for st in _hair_strands:
+		var off: Vector2 = st["off"]
+		var anchor := global_position + Vector2(off.x * facing, off.y - bob)
+		var pts: Array[Vector2] = st["pts"]
+		var cnt: int = int(st["count"])
+		if pts[0].distance_to(anchor) > 220.0:
+			for i in range(cnt):
+				pts[i] = anchor + Vector2(-facing * i * 6.5, 0.0)
+		pts[0] = anchor
+		var wind := Vector2(-facing * (95.0 if not is_dashing else 380.0), sin(idle_time * 4.5 + off.y) * 24.0 - 8.0)
+		for i in range(1, cnt):
+			var prev := pts[i - 1]
+			var target := prev + Vector2(-facing * 5.6, 1.8) + wind * 0.020
+			var p := pts[i].lerp(target, minf(1.0, delta * 22.0))
+			var dir := p - prev
+			var dist := dir.length()
+			if dist > 7.6:
+				p = prev + dir * (7.6 / dist)
+			pts[i] = p
+		(st["line"] as Line2D).points = PackedVector2Array(pts)
+
+	# Orbiting Sein-like spirit wisp companion
+	var wisp_target := Vector2(-facing * 50.0 + sin(idle_time * 2.3) * 8.0, -96.0 + cos(idle_time * 2.9) * 8.0)
+	_wisp_pos = _wisp_pos.lerp(wisp_target, minf(1.0, delta * 7.0))
+
+	_aura_sprite.scale = Vector2.ONE * (1.46 + sin(idle_time * 3.0) * 0.06 + (0.30 if is_dashing or is_focusing else 0.0))
+	var base_aura := Color(_skin_aura.r, _skin_aura.g, _skin_aura.b, 0.13)
+	_aura_sprite.modulate = Color(1.0, 0.90, 0.45, 0.25) if nail_art_charged else (Color(0.55, 1.0, 0.85, 0.24) if is_focusing else base_aura)
+	_light.energy = 0.86 + sin(idle_time * 3.0) * 0.07 + (0.40 if is_dashing or nail_art_charged else 0.0)
+
+	queue_redraw()
+
+
+func _draw() -> void:
+	# Soft luminous Spirit Wisp companion
+	var wtex := GlowTextureFactory.get_soft_dot(48)
+	draw_texture_rect(wtex, Rect2(_wisp_pos.x - 20, _wisp_pos.y - 20, 40, 40), false, Color(0.48, 0.98, 1.0, 0.56))
+	draw_arc(_wisp_pos, 13.0, idle_time * 2.2, idle_time * 2.2 + PI * 1.15, 18, Color(1.0, 0.94, 0.62, 0.24), 1.4, true)
+
+	# Shade Cloak ready orbiting motes
+	if shade_cloak_ready:
+		for i in range(2):
+			var a := idle_time * 3.2 + float(i) * PI
+			var mp := Vector2(cos(a) * 32.0, -52.0 + sin(a) * 14.0)
+			draw_circle(mp, 5.0, Color(0.52, 0.38, 1.0, 0.42))
+			draw_circle(mp, 2.4, Color(0.82, 0.98, 1.0, 0.88))
+
+	# Nail Art charged golden ring aura
+	if nail_art_charged:
+		var r := 48.0 + sin(idle_time * 12.0) * 4.0
+		draw_arc(Vector2(0, -52), r, idle_time * 4.0, idle_time * 4.0 + PI * 1.5, 28, Color(1.0, 0.92, 0.45, 0.90), 3.0, true)
+
+	# Focus heal channeling ring
+	if is_focusing:
+		var fr := 58.0 - fmod(idle_time * 68.0, 38.0)
+		draw_arc(Vector2(0, -52), fr, 0.0, TAU, 32, Color(0.75, 1.0, 0.94, 0.84), 2.8, true)

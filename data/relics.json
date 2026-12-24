@@ -1,0 +1,195 @@
+{
+  "relics": [
+    {
+      "id": "luminous_afterimage",
+      "name": "Luminous Afterimage",
+      "rarity": "rare",
+      "color": "#5ef2ff",
+      "icon": "burst",
+      "description": "Dash leaves a spirit detonation dealing 28 AoE damage.",
+      "effects": {
+        "dash_burst_damage": 28,
+        "dash_burst_radius": 115
+      }
+    },
+    {
+      "id": "crescendo_blade",
+      "name": "Crescendo Blade",
+      "rarity": "rare",
+      "color": "#ffe27a",
+      "icon": "wave",
+      "description": "3rd combo hit deals +75% damage and fires a luminous shockwave.",
+      "effects": {
+        "combo_finisher_mult": 0.75,
+        "combo_shockwave": true
+      }
+    },
+    {
+      "id": "pogo_surge",
+      "name": "Pogo Surge",
+      "rarity": "uncommon",
+      "color": "#7dffb3",
+      "icon": "arrow_up",
+      "description": "Down-pogo hits reset air dash and restore 12 SOUL.",
+      "effects": {
+        "pogo_reset_dash": true,
+        "pogo_energy_gain": 12
+      }
+    },
+    {
+      "id": "siphon_wisp",
+      "name": "Siphon Wisp",
+      "rarity": "uncommon",
+      "color": "#ff7ab6",
+      "icon": "heart",
+      "description": "Defeating an enemy restores 8 HP with a gentle spirit wisp.",
+      "effects": {
+        "kill_heal": 8
+      }
+    },
+    {
+      "id": "frostlight_edge",
+      "name": "Frostlight Edge",
+      "rarity": "uncommon",
+      "color": "#9be7ff",
+      "icon": "crystal",
+      "description": "Blade hits chill foes (-40% speed for 2.5s) and deal +15% dmg to chilled.",
+      "effects": {
+        "chill_duration": 2.5,
+        "chill_slow": 0.4,
+        "chilled_bonus_mult": 0.15
+      }
+    },
+    {
+      "id": "arc_lance",
+      "name": "Arc Lance",
+      "rarity": "epic",
+      "color": "#b48cff",
+      "icon": "bolt",
+      "description": "Spirit Lance chains lightning to up to 2 nearby foes for 60% damage.",
+      "effects": {
+        "lance_chain_count": 2,
+        "lance_chain_mult": 0.6,
+        "lance_chain_range": 260
+      }
+    },
+    {
+      "id": "glass_spark",
+      "name": "Glass Spark",
+      "rarity": "epic",
+      "color": "#ff9e57",
+      "icon": "diamond",
+      "description": "+40% all damage dealt, but -20% Maximum HP.",
+      "effects": {
+        "damage_mult": 0.4,
+        "max_hp_mult": -0.2
+      }
+    },
+    {
+      "id": "gale_stride",
+      "name": "Gale Stride",
+      "rarity": "common",
+      "color": "#6effd6",
+      "icon": "wind",
+      "description": "+18% move speed and -30% dash cooldown.",
+      "effects": {
+        "move_speed_mult": 0.18,
+        "dash_cooldown_mult": -0.3
+      }
+    },
+    {
+      "id": "venom_bloom",
+      "name": "Venom Bloom",
+      "rarity": "uncommon",
+      "color": "#5eff88",
+      "icon": "leaf",
+      "description": "Melee hits poison foes (6 dmg/s for 3.5s). Deals +20% dmg to poisoned targets.",
+      "effects": {
+        "poison_dps": 6.0,
+        "poison_duration": 3.5,
+        "poisoned_bonus_mult": 0.2
+      }
+    },
+    {
+      "id": "crimson_thorn",
+      "name": "Crimson Thorn",
+      "rarity": "uncommon",
+      "color": "#ff5e72",
+      "icon": "thorn",
+      "description": "Blade hits inflict Bleed (8 dmg/s for 3s). Combos melt armored foes.",
+      "effects": {
+        "bleed_dps": 8.0,
+        "bleed_duration": 3.0
+      }
+    },
+    {
+      "id": "parry_nova",
+      "name": "Parry Nova",
+      "rarity": "rare",
+      "color": "#ffd26a",
+      "icon": "sun",
+      "description": "Successful Parries unleash a golden nova dealing 46 AoE damage.",
+      "effects": {
+        "parry_nova_damage": 46.0
+      }
+    },
+    {
+      "id": "cursed_frenzy",
+      "name": "Cursed Frenzy",
+      "rarity": "epic",
+      "color": "#e06cff",
+      "icon": "skull",
+      "description": "While cursed: +55% damage and +22% move speed. High risk, blazing speed.",
+      "effects": {
+        "cursed_dmg_mult": 0.55,
+        "cursed_speed_mult": 0.22
+      }
+    },
+    {
+      "id": "shatter_prism",
+      "name": "Shatter Prism",
+      "rarity": "rare",
+      "color": "#7ce8ff",
+      "icon": "prism",
+      "description": "Striking chilled foes with finishers or spells shatters frost for +38 bonus damage.",
+      "effects": {
+        "frost_shatter_damage": 38.0
+      }
+    },
+    {
+      "id": "soul_mirror",
+      "name": "Soul Mirror",
+      "rarity": "rare",
+      "color": "#9ebdff",
+      "icon": "mirror",
+      "description": "Casting any SOUL spell restores 10 SOUL on hit and reduces damage taken briefly.",
+      "effects": {
+        "spell_soul_refund": 10.0,
+        "spell_ward_duration": 1.1
+      }
+    },
+    {
+      "id": "aerial_ballet",
+      "name": "Aerial Ballet",
+      "rarity": "rare",
+      "color": "#7df2ff",
+      "icon": "wings",
+      "description": "Grants +1 extra air jump (triple jump) and +35% damage while airborne.",
+      "effects": {
+        "extra_jumps": 1,
+        "air_damage_mult": 0.35
+      }
+    },
+    {
+      "id": "executioners_vow",
+      "name": "Executioner's Vow",
+      "rarity": "epic",
+      "color": "#ff8266",
+      "icon": "scythe",
+      "description": "Deals +45% execution damage to foes below 35% HP.",
+      "effects": {
+        "execute_bonus_mult": 0.45
+      }
+    }
+  ]
+}

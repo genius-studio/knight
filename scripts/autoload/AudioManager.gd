@@ -1,0 +1,228 @@
+extends Node
+
+var _streams: Dictionary = {}
+var _sfx_players: Array[AudioStreamPlayer] = []
+var _sfx_cursor: int = 0
+var _bgm_a: AudioStreamPlayer
+var _bgm_b: AudioStreamPlayer
+var _active_bgm: AudioStreamPlayer
+var _combat_layer: AudioStreamPlayer
+var _combat_tween: Tween = null
+var _combat_active: bool = false
+var _current_bgm_key: String = ""
+var _fade_tween: Tween = null
+var _duck_tween: Tween = null
+var _duck_db: float = 0.0
+var _bgm_target_db: float = -10.5
+var _last_play_ms: Dictionary = {}
+var master_volume: float = 1.0
+var bgm_volume: float = 0.85
+var sfx_volume: float = 0.90
+var muted: bool = false
+
+const POOL_SIZE := 16
+const SFX_NAMES := [
+	"slash_1", "slash_2", "slash_3",
+	"nail_swing_up", "nail_swing_down", "great_slash", "cyclone_slash",
+	"hit_impact", "hit_crit", "nail_hit_armor", "parry_clang",
+	"pogo_bounce", "jump", "double_jump", "footstep", "land_thud",
+	"dash", "shade_cloak", "slam_impact",
+	"spirit_lance", "spell_howling_wraiths", "spell_desolate_dive", "dive_windup",
+	"focus_channel", "focus_complete",
+	"enemy_telegraph", "enemy_death", "player_hurt", "nail_charge_ready",
+	"mote_pickup", "relic_select", "scroll_pickup", "curse_accept",
+	"weapon_equip", "streak_bonus", "heal_flask",
+	"ui_move", "ui_confirm", "boss_roar",
+	"bgm_sanctuary", "bgm_explore", "bgm_boss", "bgm_conservatory", "bgm_combat_layer",
+]
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_setup_audio_buses()
+	for i in range(POOL_SIZE):
+		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
+		add_child(p)
+		_sfx_players.append(p)
+
+	_bgm_a = AudioStreamPlayer.new()
+	_bgm_a.bus = "BGM"
+	_bgm_a.volume_db = -60.0
+	add_child(_bgm_a)
+
+	_bgm_b = AudioStreamPlayer.new()
+	_bgm_b.bus = "BGM"
+	_bgm_b.volume_db = -60.0
+	add_child(_bgm_b)
+	_active_bgm = _bgm_a
+
+	_combat_layer = AudioStreamPlayer.new()
+	_combat_layer.bus = "BGM"
+	_combat_layer.volume_db = -60.0
+	add_child(_combat_layer)
+
+	_preload_all()
+	if DisplayServer.get_name() != "headless":
+		play_bgm("sanctuary")
+
+
+func _setup_audio_buses() -> void:
+	if AudioServer.get_bus_index("BGM") == -1:
+		var bi := AudioServer.bus_count
+		AudioServer.add_bus(bi)
+		AudioServer.set_bus_name(bi, "BGM")
+		AudioServer.set_bus_send(bi, "Master")
+	if AudioServer.get_bus_index("SFX") == -1:
+		var si := AudioServer.bus_count
+		AudioServer.add_bus(si)
+		AudioServer.set_bus_name(si, "SFX")
+		AudioServer.set_bus_send(si, "Master")
+	# Prevent clipping on layered parry + spell + impact peaks
+	if AudioServer.get_bus_effect_count(0) == 0:
+		var lim := AudioEffectLimiter.new()
+		lim.ceiling_db = -0.8
+		lim.threshold_db = -2.0
+		AudioServer.add_bus_effect(0, lim)
+	set_volumes(SettingsManager.master_volume, SettingsManager.bgm_volume, SettingsManager.sfx_volume, false)
+
+
+func set_volumes(master: float, bgm: float, sfx: float, persist: bool = true) -> void:
+	master_volume = clampf(master, 0.0, 1.0)
+	bgm_volume = clampf(bgm, 0.0, 1.0)
+	sfx_volume = clampf(sfx, 0.0, 1.0)
+	SettingsManager.master_volume = master_volume
+	SettingsManager.bgm_volume = bgm_volume
+	SettingsManager.sfx_volume = sfx_volume
+	if persist:
+		SettingsManager.save_settings()
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.0001)))
+	var bi := AudioServer.get_bus_index("BGM")
+	if bi >= 0:
+		AudioServer.set_bus_volume_db(bi, linear_to_db(maxf(bgm_volume, 0.0001)))
+	var si := AudioServer.get_bus_index("SFX")
+	if si >= 0:
+		AudioServer.set_bus_volume_db(si, linear_to_db(maxf(sfx_volume, 0.0001)))
+
+
+func _preload_all() -> void:
+	for sfx_name in SFX_NAMES:
+		var stream := _load_wav(sfx_name)
+		if stream != null:
+			_streams[sfx_name] = stream
+
+
+func _load_wav(sfx_name: String) -> AudioStream:
+	var res_path := "res://assets/audio/%s.wav" % sfx_name
+	if ResourceLoader.exists(res_path):
+		var loaded := load(res_path)
+		if loaded is AudioStream:
+			return loaded
+	var abs_path := ProjectSettings.globalize_path(res_path)
+	if FileAccess.file_exists(abs_path):
+		var wav := AudioStreamWAV.load_from_file(abs_path)
+		if wav != null:
+			return wav
+	return null
+
+
+func _prepare_loop(stream: AudioStream) -> void:
+	if stream is AudioStreamWAV:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_begin = 0
+		if stream.data.size() > 0:
+			var bytes_per_sample := 4 if stream.stereo else 2
+			stream.loop_end = int(stream.data.size() / bytes_per_sample)
+
+
+func play_bgm(track_key: String, fade_sec: float = 1.2) -> void:
+	if muted or DisplayServer.get_name() == "headless":
+		return
+	if track_key == _current_bgm_key and _active_bgm.playing:
+		return
+	var stream: AudioStream = _streams.get("bgm_" + track_key, null)
+	if stream == null:
+		return
+	_prepare_loop(stream)
+	_current_bgm_key = track_key
+
+	var outgoing := _active_bgm
+	var incoming := _bgm_b if _active_bgm == _bgm_a else _bgm_a
+	_active_bgm = incoming
+
+	incoming.stream = stream
+	incoming.volume_db = -50.0
+	incoming.play()
+
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	_fade_tween = create_tween().set_parallel(true)
+	_fade_tween.tween_property(incoming, "volume_db", _bgm_target_db + _duck_db, fade_sec).set_ease(Tween.EASE_OUT)
+	if outgoing.playing:
+		_fade_tween.tween_property(outgoing, "volume_db", -52.0, fade_sec)
+		_fade_tween.chain().tween_callback(outgoing.stop)
+
+
+func set_combat_intensity(active: bool, fade_sec: float = 0.85) -> void:
+	_combat_active = active
+	if muted or DisplayServer.get_name() == "headless" or _combat_layer == null:
+		return
+	var stream: AudioStream = _streams.get("bgm_combat_layer", null)
+	if stream == null:
+		return
+	_prepare_loop(stream)
+	if active and not _combat_layer.playing:
+		_combat_layer.stream = stream
+		_combat_layer.volume_db = -60.0
+		_combat_layer.play()
+		if _active_bgm != null and _active_bgm.playing:
+			_combat_layer.seek(_active_bgm.get_playback_position())
+	if _combat_tween != null and _combat_tween.is_valid():
+		_combat_tween.kill()
+	_combat_tween = create_tween()
+	var target_db := -14.5 if active else -60.0
+	_combat_tween.tween_property(_combat_layer, "volume_db", target_db, fade_sec).set_ease(Tween.EASE_OUT)
+	if not active:
+		_combat_tween.tween_callback(func():
+			if not _combat_active and _combat_layer != null:
+				_combat_layer.stop()
+		)
+
+
+func duck_bgm(duck_db: float = -7.5, hold_and_release: float = 0.50) -> void:
+	if _active_bgm == null or not _active_bgm.playing:
+		return
+	if _duck_tween != null and _duck_tween.is_valid():
+		_duck_tween.kill()
+	# Smooth 20ms attack + gentle release without colliding with crossfade!
+	_duck_tween = create_tween()
+	_duck_tween.tween_method(func(v: float):
+		_duck_db = v
+		if _fade_tween == null or not _fade_tween.is_valid():
+			_active_bgm.volume_db = _bgm_target_db + _duck_db
+	, _duck_db, duck_db, 0.025)
+	_duck_tween.tween_method(func(v: float):
+		_duck_db = v
+		if _fade_tween == null or not _fade_tween.is_valid():
+			_active_bgm.volume_db = _bgm_target_db + _duck_db
+	, duck_db, 0.0, hold_and_release).set_ease(Tween.EASE_OUT)
+
+
+func play_sfx(sfx_name: String, volume_db: float = -4.0, pitch_variance: float = 0.06) -> void:
+	if muted or DisplayServer.get_name() == "headless":
+		return
+	# Rate-limit rapid mote pickup bursts to prevent harsh stacking
+	if sfx_name == "mote_pickup":
+		var now := Time.get_ticks_msec()
+		if now - int(_last_play_ms.get(sfx_name, 0)) < 48:
+			return
+		_last_play_ms[sfx_name] = now
+	var stream: AudioStream = _streams.get(sfx_name, null)
+	if stream == null:
+		return
+	var p := _sfx_players[_sfx_cursor]
+	_sfx_cursor = (_sfx_cursor + 1) % POOL_SIZE
+	p.stream = stream
+	p.volume_db = volume_db
+	p.pitch_scale = randf_range(1.0 - pitch_variance, 1.0 + pitch_variance) if pitch_variance > 0.0 else 1.0
+	p.play()

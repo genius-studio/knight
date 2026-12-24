@@ -1,0 +1,137 @@
+class_name UpgradeUI
+extends CanvasLayer
+
+signal closed
+
+var _title_lbl: Label
+var _list_box: VBoxContainer
+var _motes_lbl: Label
+var _close_btn: Button
+
+
+func _ready() -> void:
+	layer = 20
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+	_build_ui()
+	LocaleManager.locale_changed.connect(func(_l):
+		if visible:
+			_rebuild_rows()
+		else:
+			_title_lbl.text = LocaleManager.t("ui.upgrade.title", "SANCTUARY ALTAR")
+			_close_btn.text = LocaleManager.t("ui.upgrade.close", "Close")
+	)
+
+
+func _build_ui() -> void:
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.015, 0.05, 0.09, 0.78)
+	add_child(bg)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(640, 460)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.04, 0.11, 0.17, 0.96)
+	st.border_color = Color(0.42, 0.96, 0.88, 0.9)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(8)
+	st.content_margin_left = 34
+	st.content_margin_right = 34
+	st.content_margin_top = 28
+	st.content_margin_bottom = 26
+	panel.add_theme_stylebox_override("panel", st)
+	center.add_child(panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 18)
+	panel.add_child(vb)
+
+	_title_lbl = Label.new()
+	_title_lbl.text = LocaleManager.t("ui.upgrade.title", "SANCTUARY ALTAR")
+	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_lbl.add_theme_font_override("font", LocaleManager.get_ui_font(true))
+	_title_lbl.add_theme_font_size_override("font_size", 30)
+	_title_lbl.add_theme_color_override("font_color", Color(0.86, 1.0, 0.94))
+	vb.add_child(_title_lbl)
+
+	_motes_lbl = Label.new()
+	_motes_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_motes_lbl.add_theme_font_size_override("font_size", 19)
+	_motes_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
+	vb.add_child(_motes_lbl)
+
+	_list_box = VBoxContainer.new()
+	_list_box.add_theme_constant_override("separation", 14)
+	_list_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(_list_box)
+
+	_close_btn = Button.new()
+	_close_btn.text = LocaleManager.t("ui.upgrade.close", "Close")
+	_close_btn.custom_minimum_size = Vector2(180, 44)
+	_close_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		visible = false
+		closed.emit()
+	)
+	vb.add_child(_close_btn)
+
+
+func open_menu() -> void:
+	_rebuild_rows()
+	visible = true
+	_close_btn.grab_focus()
+
+
+func _rebuild_rows() -> void:
+	_title_lbl.text = LocaleManager.t("ui.upgrade.title", "SANCTUARY ALTAR")
+	_close_btn.text = LocaleManager.t("ui.upgrade.close", "Close")
+	for c in _list_box.get_children():
+		c.queue_free()
+	# Sanctuary meta upgrades strictly spend permanent bank_motes!
+	var total_avail := GameState.bank_motes
+	_motes_lbl.text = LocaleManager.tf("ui.upgrade.motes_fmt", [total_avail])
+
+	for u in DataLoader.upgrades:
+		var uid := String(u["id"])
+		var rank := int(GameState.upgrade_ranks.get(uid, 0))
+		var max_rank := int(u.get("max_rank", 1))
+		var cost := GameState.get_upgrade_cost(uid)
+		var col := Color(String(u.get("color", "#5ef2ff")))
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 18)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var name_l := Label.new()
+		var u_name := LocaleManager.entity_field("upgrades", uid, "name", String(u.get("name", "")))
+		name_l.text = LocaleManager.tf("ui.upgrade.rank_fmt", [u_name, rank, max_rank])
+		name_l.add_theme_font_size_override("font_size", 20)
+		name_l.add_theme_color_override("font_color", col.lightened(0.2))
+		info.add_child(name_l)
+		var desc_l := Label.new()
+		desc_l.text = LocaleManager.entity_field("upgrades", uid, "desc", String(u.get("description", "")))
+		desc_l.add_theme_font_size_override("font_size", 15)
+		desc_l.add_theme_color_override("font_color", Color(0.80, 0.90, 0.92))
+		info.add_child(desc_l)
+		row.add_child(info)
+
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(150, 44)
+		if rank >= max_rank:
+			btn.text = LocaleManager.t("ui.upgrade.maxed", "MAXED")
+			btn.disabled = true
+		else:
+			btn.text = "✦ %d" % cost
+			btn.disabled = total_avail < cost
+			btn.pressed.connect(func():
+				if GameState.buy_upgrade(uid):
+					AudioManager.play_sfx("relic_select", -3.0, 0.05)
+					_rebuild_rows()
+			)
+		row.add_child(btn)
+		_list_box.add_child(row)

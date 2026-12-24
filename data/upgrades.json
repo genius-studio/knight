@@ -1,0 +1,34 @@
+{
+  "upgrades": [
+    {
+      "id": "vitality_bloom",
+      "name": "Vitality Bloom",
+      "description": "+20 Maximum HP per rank.",
+      "max_rank": 4,
+      "base_cost": 30,
+      "cost_step": 25,
+      "stat_per_rank": 20,
+      "color": "#7dffb3"
+    },
+    {
+      "id": "spirit_edge",
+      "name": "Spirit Edge",
+      "description": "+8% All Weapon & Spell Damage per rank.",
+      "max_rank": 4,
+      "base_cost": 35,
+      "cost_step": 30,
+      "stat_per_rank": 0.08,
+      "color": "#5ef2ff"
+    },
+    {
+      "id": "dew_vessel",
+      "name": "Dew Vessel",
+      "description": "+1 Spirit Flask charge per rank.",
+      "max_rank": 2,
+      "base_cost": 55,
+      "cost_step": 50,
+      "stat_per_rank": 1,
+      "color": "#ffe27a"
+    }
+  ]
+}

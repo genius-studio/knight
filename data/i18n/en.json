@@ -1,0 +1,287 @@
+{
+  "ui": {
+    "title": {
+      "main": "K N I G H T",
+      "subtitle": "Glimmerwood Depths  ✦  Exhibition Slice",
+      "begin": "Begin Journey",
+      "language_btn": "Language: English",
+      "quit": "Quit",
+      "controller_hint": "Keyboard + Xbox / PlayStation / Switch Controllers Supported"
+    },
+    "hud": {
+      "bank": "Bank",
+      "room_fmt": "Depth %d  •  Room %d/%d  —  %s",
+      "flawless": "FLAWLESS ×%d",
+      "cursed": "CURSED • %d KILLS LEFT",
+      "ascension_fmt": "ASC %d",
+      "controls_bar": "[%s] %s Move • %s Jump • %s Strike/Hold • %s Shade • %s Spells • %s Heal • %s Interact • %s Pause",
+      "device_keyboard": "Keyboard"
+    },
+    "pause": {
+      "title": "PAUSED",
+      "master": "Master",
+      "music": "Music",
+      "sfx": "SFX",
+      "language": "Language: English (Switch to 简体中文)",
+      "codex_btn": "Codex, Skins & Ascension",
+      "assist_title": "Assist & Feel",
+      "assist_dmg": "Dmg Taken",
+      "assist_spd": "Foe Speed",
+      "assist_shake": "Shake",
+      "assist_hitstop": "Hitstop",
+      "rebind_title": "Keybindings (click then press key)",
+      "rebind_press": "Press key...",
+      "rebind_reset": "Reset Keys",
+      "controls_card": "Controls (%s)\nMove: %s  •  Jump / Wings: %s  •  Interact: %s\nStrike / Hold Nail Art: %s  •  Pogo: %s\nMothwing / Shade Cloak: %s\nSpells (33 SOUL): %s Wave • ↑+%s Wraiths • ↓+%s Dive\nHeal: Tap %s Flask • Hold %s Focus",
+      "resume": "Resume",
+      "restart": "Restart Run",
+      "quit": "Quit Game"
+    },
+    "codex": {
+      "title": "✦  SANCTUARY ARCHIVE  ✦",
+      "tab_codex": "Codex",
+      "tab_skins": "Skins",
+      "tab_ascension": "Ascension",
+      "relics_fmt": "Relics Discovered: %d / %d",
+      "weapons_fmt": "Weapons Discovered: %d / %d",
+      "enemies_fmt": "Foes Slain: %d / %d",
+      "lore_fmt": "Lore Tablets Read: %d / %d",
+      "stats_fmt": "Best Depth: %d  •  Best Streak: %d  •  Total Kills: %d",
+      "skin_equip": "Equip",
+      "skin_equipped": "Equipped",
+      "skin_locked_kills": "Unlock: %d Total Kills",
+      "skin_locked_depth": "Unlock: Reach Depth %d",
+      "skin_locked_streak": "Unlock: Streak ×%d",
+      "asc_desc_0": "Ascension 0 — Standard balance.",
+      "asc_desc_1": "Ascension I — Foes +22% HP, +16% DMG, +6% Speed, +25% Motes.",
+      "asc_desc_2": "Ascension II — Foes +44% HP, +32% DMG, +12% Speed, +50% Motes.",
+      "asc_desc_3": "Ascension III — Foes +66% HP, +48% DMG, +18% Speed, +75% Motes.",
+      "asc_select": "Select",
+      "asc_active": "Active",
+      "asc_locked": "Locked",
+      "close": "Close"
+    },
+    "scroll": {
+      "title": "✦  P O W E R   S C R O L L  ✦",
+      "brutality": "BRUTALITY",
+      "tactics": "TACTICS",
+      "survival": "SURVIVAL",
+      "brutality_desc": "+15% Melee Damage\n+5% Maximum HP",
+      "tactics_desc": "+15% Spell & Lance Damage\n+5% Maximum HP",
+      "survival_desc": "+12% Maximum HP\nStronger Parry & Rally",
+      "absorb": "Absorb Scroll"
+    },
+    "relic": {
+      "title": "CHOOSE A SPIRIT RELIC",
+      "bind": "Bind Relic",
+      "rarity_common": "COMMON",
+      "rarity_uncommon": "UNCOMMON",
+      "rarity_rare": "RARE",
+      "rarity_epic": "EPIC"
+    },
+    "merchant": {
+      "title": "SPIRIT MERCHANT",
+      "motes_fmt": "Run Spirit Motes: ✦ %d   (Sanctuary Bank Safe: %d)",
+      "leave": "Leave",
+      "item_relic_name": "Random Spirit Relic",
+      "item_relic_desc": "Bind an unowned build-defining relic immediately.",
+      "item_scroll_name": "Power Scroll Bundle",
+      "item_scroll_desc": "+1 Brutality & +1 Tactics (+15% melee & spell dmg).",
+      "item_flask_name": "Extra Dew Flask (+1 Max)",
+      "item_flask_desc": "Increases Flask capacity for this run.",
+      "weapon_prefix": "Weapon: "
+    },
+    "upgrade": {
+      "title": "SANCTUARY ALTAR",
+      "motes_fmt": "Sanctuary Bank Motes: ✦ %d",
+      "rank_fmt": "%s  (Rank %d/%d)",
+      "maxed": "MAXED",
+      "close": "Close"
+    },
+    "run_end": {
+      "victory": "LIGHT ENDURES",
+      "defeat": "LIGHT FADES",
+      "stats_fmt": "Depth Reached: %d\nRooms Cleared: %d\nFoes Vanquished: %d\nMotes Banked: +%d  (Total %d)\nRelics Bound: %d",
+      "retry": "Reborn — New Run"
+    },
+    "prompts": {
+      "claim_relic": "Claim Spirit Relic",
+      "claim_scroll": "Claim Power Scroll",
+      "sanctuary_upgrades": "Sanctuary Upgrades",
+      "spirit_merchant": "Spirit Merchant",
+      "cursed_chest": "Cursed Chest (+Epic Relic, +Scroll, 2-Kill Curse)",
+      "read_lore": "Read Lore Tablet",
+      "try_weapon_fmt": "Try Weapon → %s (%s)",
+      "portal_locked": "Defeat remaining foes to unseal",
+      "portal_next": "Enter Next Glade",
+      "portal_descend_fmt": "Descend to Depth %d"
+    },
+    "signposts": {
+      "combat_basics": "%s Strike / Hold for Nail Art\n%s Pogo  •  %s Shade Cloak",
+      "spells_basics": "SOUL Spells: %s Wave  •  ↑+%s Wraiths\n↓+%s Dive  •  Hold %s Focus"
+    }
+  },
+  "skins": {
+    "moonlit_silver": "Moonlit Silver",
+    "amethyst_veil": "Amethyst Veil",
+    "gilded_dawn": "Gilded Dawn",
+    "crimson_eclipse": "Crimson Eclipse"
+  },
+  "lore": {
+    "lore_sanctuary": {
+      "title": "Oath of the Lantern",
+      "text": "When the canopy dimmed, one pale spark remembered the way downward."
+    },
+    "lore_conservatory": {
+      "title": "Sunken Glass Conservatory",
+      "text": "Prism panes still hum with echoes of the gardeners who trapped starlight."
+    },
+    "lore_reliquary": {
+      "title": "Moonlit Reliquary",
+      "text": "Every blade left behind remembers the hand that dared to shatter the mirror."
+    }
+  },
+  "affixes": {
+    "venomous": "Venomous",
+    "serrated_bleed": "Serrated",
+    "shield_piercer": "Piercing",
+    "soul_siphon": "Siphoning",
+    "frost_infused": "Frosted",
+    "vampiric_edge": "Vampiric"
+  },
+  "relics": {
+    "luminous_afterimage": {
+      "name": "Luminous Afterimage",
+      "desc": "Dash leaves a spirit detonation dealing 28 AoE damage."
+    },
+    "crescendo_blade": {
+      "name": "Crescendo Blade",
+      "desc": "3rd combo hit deals +75% damage and fires a luminous shockwave."
+    },
+    "pogo_surge": {
+      "name": "Pogo Surge",
+      "desc": "Down-pogo hits reset air dash and restore 12 SOUL."
+    },
+    "siphon_wisp": {
+      "name": "Siphon Wisp",
+      "desc": "Defeating an enemy restores 8 HP with a gentle spirit wisp."
+    },
+    "frostlight_edge": {
+      "name": "Frostlight Edge",
+      "desc": "Blade hits chill foes (-40% speed for 2.5s) and deal +15% dmg to chilled."
+    },
+    "arc_lance": {
+      "name": "Arc Lance",
+      "desc": "Spirit Lance chains lightning to up to 2 nearby foes for 60% damage."
+    },
+    "glass_spark": {
+      "name": "Glass Spark",
+      "desc": "+40% all damage dealt, but -20% Maximum HP."
+    },
+    "gale_stride": {
+      "name": "Gale Stride",
+      "desc": "+18% move speed and -30% dash cooldown."
+    },
+    "venom_bloom": {
+      "name": "Venom Bloom",
+      "desc": "Melee hits poison foes (6 dmg/s for 3.5s). +20% dmg vs poisoned."
+    },
+    "crimson_thorn": {
+      "name": "Crimson Thorn",
+      "desc": "Blade hits inflict Bleed (8 dmg/s for 3s). Melts armored foes."
+    },
+    "parry_nova": {
+      "name": "Parry Nova",
+      "desc": "Successful Parries unleash a golden nova dealing 46 AoE damage."
+    },
+    "cursed_frenzy": {
+      "name": "Cursed Frenzy",
+      "desc": "While cursed: +55% damage and +22% move speed."
+    },
+    "shatter_prism": {
+      "name": "Shatter Prism",
+      "desc": "Finishers shatter frost on chilled foes for +38 bonus damage."
+    },
+    "soul_mirror": {
+      "name": "Soul Mirror",
+      "desc": "Casting SOUL spells refunds 10 SOUL and briefly reduces damage taken."
+    },
+    "aerial_ballet": {
+      "name": "Aerial Ballet",
+      "desc": "Grants +1 extra air jump (triple jump) and +35% airborne damage."
+    },
+    "executioners_vow": {
+      "name": "Executioner's Vow",
+      "desc": "Deals +45% damage to foes below 35% HP."
+    }
+  },
+  "weapons": {
+    "luminous_nail": {
+      "name": "Luminous Nail",
+      "style": "Balanced • Nail Arts",
+      "desc": "Graceful spirit blade built for pogo chains, parries, and charged Nail Arts."
+    },
+    "crescent_twins": {
+      "name": "Crescent Twins",
+      "style": "Agile • Shade Crit",
+      "desc": "Blistering twin moonlight blades. Deals critical strikes after Shade Cloak dash or behind foes."
+    },
+    "moonlight_blade": {
+      "name": "Moonlight Blade",
+      "style": "Heavy • Shieldbreaker",
+      "desc": "Wide crescent greatsword that cleaves crowds and shatters frontal shields cleanly."
+    },
+    "thorn_halberd": {
+      "name": "Thorn Halberd",
+      "style": "Reach • Pogo Master",
+      "desc": "Long-reach briar polearm built for soaring aerial combos and crushing down-pogo strikes."
+    },
+    "sylph_whip": {
+      "name": "Sylph Whip",
+      "style": "Sweeping • Bleed",
+      "desc": "Fluid thorny ribbon that lashes past shields and inflicts Bleed."
+    },
+    "starfall_lantern": {
+      "name": "Starfall Lantern",
+      "style": "Arcane • SOUL Surge",
+      "desc": "Radiant spirit censer whose swift strikes harvest surging SOUL for spellcasting."
+    }
+  },
+  "upgrades": {
+    "vitality_bloom": {
+      "name": "Vitality Bloom",
+      "desc": "+20 Maximum HP per rank."
+    },
+    "spirit_edge": {
+      "name": "Spirit Edge",
+      "desc": "+8% All Weapon & Spell Damage per rank."
+    },
+    "dew_vessel": {
+      "name": "Dew Vessel",
+      "desc": "+1 Spirit Flask charge per rank."
+    }
+  },
+  "rooms": {
+    "sanctuary_start": "Glimmerwood Sanctuary",
+    "mossy_canopy": "Mossy Canopy",
+    "sunken_ruins": "Sunken Ruins",
+    "glowing_chasm": "Glowing Chasm",
+    "relic_shrine": "Twilight Shrine",
+    "warden_glade": "Root Warden's Glade",
+    "conservatory_gallery": "Glass Conservatory",
+    "prism_vault": "Prism Vault",
+    "moonlit_reliquary": "Moonlit Reliquary",
+    "mirror_sanctum": "Mirror Sanctum"
+  },
+  "enemies": {
+    "root_warden": {
+      "name": "ROOT WARDEN"
+    },
+    "hollowed_stag": {
+      "name": "Hollowed Stag"
+    },
+    "mirror_warden": {
+      "name": "WARDEN OF MIRRORS"
+    }
+  }
+}

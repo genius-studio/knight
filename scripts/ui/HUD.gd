@@ -1,0 +1,579 @@
+class_name GameHUD
+extends CanvasLayer
+
+var _soul_vessel: Control
+var _soul_pct: float = 0.66
+var _hp_fill_panel: Panel
+var _hp_fill_style: StyleBoxFlat
+var _rally_fill_panel: Panel
+var _hp_label: Label
+var _flasks_box: HBoxContainer
+var _motes_label: Label
+var _weapon_label: Label
+var _scrolls_label: Label
+var _shade_gem: Panel
+var _streak_pill: PanelContainer
+var _streak_label: Label
+var _curse_banner: PanelContainer
+var _curse_label: Label
+var _room_label: Label
+var _boss_panel: VBoxContainer
+var _boss_name_label: Label
+var _boss_fill_panel: Panel
+var _relics_box: HBoxContainer
+var _prompt_pill: PanelContainer
+var _prompt_label: Label
+var _prompt_suppressed: bool = false
+var _lore_panel: PanelContainer
+var _lore_title_lbl: Label
+var _lore_body_lbl: Label
+var _lore_tween: Tween = null
+var _ascension_lbl: Label
+var _controls_label: Label
+var _last_depth: int = 1
+var _last_room_idx: int = 0
+var _last_total_rooms: int = 5
+var _last_boss_active: bool = false
+var _last_boss_name: String = ""
+var _last_boss_hp: float = 0.0
+var _last_boss_max: float = 1.0
+
+const HP_MAX_W := 296.0
+const BOSS_MAX_W := 556.0
+
+
+func _ready() -> void:
+	layer = 10
+	_build_ui()
+	GameState.hp_changed.connect(_on_hp_changed)
+	GameState.rally_changed.connect(_on_rally_changed)
+	GameState.soul_changed.connect(_on_soul_changed)
+	GameState.flasks_changed.connect(_on_flasks_changed)
+	GameState.motes_changed.connect(_on_motes_changed)
+	GameState.relics_changed.connect(_on_relics_changed)
+	GameState.scrolls_changed.connect(_on_scrolls_changed)
+	GameState.weapon_changed.connect(_on_weapon_changed)
+	GameState.streak_changed.connect(_on_streak_changed)
+	GameState.curse_changed.connect(_on_curse_changed)
+	GameState.shade_cloak_changed.connect(_on_shade_changed)
+	GameState.room_changed.connect(_on_room_changed)
+	GameState.boss_updated.connect(_on_boss_updated)
+	GameState.ascension_changed.connect(func(_a): _refresh_all())
+	InputDeviceTracker.device_changed.connect(func(_d): _update_controls_hint())
+	LocaleManager.locale_changed.connect(func(_l): _refresh_all())
+	_refresh_all()
+
+
+func set_hud_visible(state: bool) -> void:
+	visible = state
+
+
+func set_interact_prompt(text: String) -> void:
+	_prompt_label.text = text
+	_prompt_pill.visible = text != "" and not _prompt_suppressed and not get_tree().paused
+
+
+func set_prompt_suppressed(suppressed: bool) -> void:
+	_prompt_suppressed = suppressed
+	if suppressed:
+		_prompt_pill.visible = false
+	elif _prompt_label.text != "":
+		_prompt_pill.visible = true
+
+
+func _make_glass_style(bg: Color, border: Color, radius: int = 10, border_w: int = 2) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg
+	st.border_color = border
+	st.set_border_width_all(border_w)
+	st.set_corner_radius_all(radius)
+	st.shadow_color = Color(0.0, 0.04, 0.09, 0.45)
+	st.shadow_size = 8
+	return st
+
+
+func _build_ui() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	# Top-left: Hollow Knight Circular SOUL Vessel + Dead Cells HP/Rally + Scrolls
+	var top_left := HBoxContainer.new()
+	top_left.position = Vector2(28, 22)
+	top_left.add_theme_constant_override("separation", 14)
+	root.add_child(top_left)
+
+	_soul_vessel = SoulVesselWidget.new()
+	_soul_vessel.custom_minimum_size = Vector2(72, 72)
+	top_left.add_child(_soul_vessel)
+
+	var vitals := VBoxContainer.new()
+	vitals.add_theme_constant_override("separation", 7)
+	top_left.add_child(vitals)
+
+	var hp_bg := Panel.new()
+	hp_bg.custom_minimum_size = Vector2(304, 24)
+	hp_bg.add_theme_stylebox_override("panel", _make_glass_style(Color(0.025, 0.075, 0.125, 0.84), Color(0.38, 0.88, 0.86, 0.58), 12, 2))
+	vitals.add_child(hp_bg)
+
+	_rally_fill_panel = Panel.new()
+	_rally_fill_panel.position = Vector2(4, 4)
+	_rally_fill_panel.size = Vector2(0, 16)
+	var rst := StyleBoxFlat.new()
+	rst.bg_color = Color(1.0, 0.62, 0.24, 0.92)
+	rst.set_corner_radius_all(8)
+	_rally_fill_panel.add_theme_stylebox_override("panel", rst)
+	hp_bg.add_child(_rally_fill_panel)
+
+	_hp_fill_panel = Panel.new()
+	_hp_fill_panel.position = Vector2(4, 4)
+	_hp_fill_panel.size = Vector2(HP_MAX_W, 16)
+	_hp_fill_style = StyleBoxFlat.new()
+	_hp_fill_style.bg_color = Color(0.38, 0.96, 0.84, 0.96)
+	_hp_fill_style.set_corner_radius_all(8)
+	_hp_fill_style.shadow_color = Color(0.32, 0.98, 0.86, 0.42)
+	_hp_fill_style.shadow_size = 6
+	_hp_fill_panel.add_theme_stylebox_override("panel", _hp_fill_style)
+	hp_bg.add_child(_hp_fill_panel)
+
+	_hp_label = Label.new()
+	_hp_label.position = Vector2(12, 0)
+	_hp_label.size = Vector2(280, 24)
+	_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hp_label.add_theme_font_size_override("font_size", 13)
+	_hp_label.add_theme_color_override("font_color", Color(0.96, 1.0, 0.99, 0.96))
+	_hp_label.add_theme_color_override("font_outline_color", Color(0.02, 0.10, 0.14, 0.92))
+	_hp_label.add_theme_constant_override("outline_size", 3)
+	hp_bg.add_child(_hp_label)
+
+	var row1 := HBoxContainer.new()
+	row1.add_theme_constant_override("separation", 12)
+	vitals.add_child(row1)
+
+	_flasks_box = HBoxContainer.new()
+	_flasks_box.add_theme_constant_override("separation", 6)
+	row1.add_child(_flasks_box)
+
+	_shade_gem = Panel.new()
+	_shade_gem.custom_minimum_size = Vector2(16, 16)
+	_shade_gem.add_theme_stylebox_override("panel", _make_glass_style(Color(0.62, 0.45, 1.0, 0.96), Color(0.88, 0.92, 1.0, 0.9), 8, 2))
+	row1.add_child(_shade_gem)
+
+	_motes_label = Label.new()
+	_motes_label.add_theme_font_size_override("font_size", 16)
+	_motes_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.58))
+	_motes_label.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.1, 0.92))
+	_motes_label.add_theme_constant_override("outline_size", 3)
+	row1.add_child(_motes_label)
+
+	var row2_bg := PanelContainer.new()
+	var r2_st := _make_glass_style(Color(0.02, 0.06, 0.12, 0.72), Color(0.58, 0.72, 0.74, 0.35), 6, 1)
+	r2_st.content_margin_left = 10
+	r2_st.content_margin_right = 10
+	r2_st.content_margin_top = 3
+	r2_st.content_margin_bottom = 3
+	row2_bg.add_theme_stylebox_override("panel", r2_st)
+	vitals.add_child(row2_bg)
+
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 14)
+	row2_bg.add_child(row2)
+
+	_weapon_label = Label.new()
+	_weapon_label.add_theme_font_size_override("font_size", 13)
+	_weapon_label.add_theme_color_override("font_color", Color(0.64, 0.98, 1.0, 0.92))
+	_weapon_label.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.1, 0.9))
+	_weapon_label.add_theme_constant_override("outline_size", 3)
+	row2.add_child(_weapon_label)
+
+	_scrolls_label = Label.new()
+	_scrolls_label.add_theme_font_size_override("font_size", 13)
+	_scrolls_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.78, 0.92))
+	_scrolls_label.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.1, 0.9))
+	_scrolls_label.add_theme_constant_override("outline_size", 3)
+	row2.add_child(_scrolls_label)
+
+	_ascension_lbl = Label.new()
+	_ascension_lbl.visible = false
+	_ascension_lbl.add_theme_font_size_override("font_size", 12)
+	_ascension_lbl.add_theme_color_override("font_color", Color(1.0, 0.72, 0.42, 0.96))
+	row2.add_child(_ascension_lbl)
+
+	# Top-right: Flawless Kill Streak & Curse Banner
+	var top_right := VBoxContainer.new()
+	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	top_right.offset_left = -280
+	top_right.offset_right = -28
+	top_right.offset_top = 24
+	top_right.add_theme_constant_override("separation", 8)
+	root.add_child(top_right)
+
+	_streak_pill = PanelContainer.new()
+	_streak_pill.visible = false
+	var sst := _make_glass_style(Color(0.04, 0.10, 0.16, 0.86), Color(1.0, 0.86, 0.42, 0.88), 12, 2)
+	sst.content_margin_left = 14
+	sst.content_margin_right = 14
+	sst.content_margin_top = 5
+	sst.content_margin_bottom = 5
+	_streak_pill.add_theme_stylebox_override("panel", sst)
+	_streak_label = Label.new()
+	_streak_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_streak_label.add_theme_font_size_override("font_size", 15)
+	_streak_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
+	_streak_pill.add_child(_streak_label)
+	top_right.add_child(_streak_pill)
+
+	_curse_banner = PanelContainer.new()
+	_curse_banner.visible = false
+	var cst := _make_glass_style(Color(0.18, 0.04, 0.24, 0.92), Color(1.0, 0.36, 0.92, 0.95), 12, 2)
+	cst.content_margin_left = 14
+	cst.content_margin_right = 14
+	cst.content_margin_top = 6
+	cst.content_margin_bottom = 6
+	_curse_banner.add_theme_stylebox_override("panel", cst)
+	_curse_label = Label.new()
+	_curse_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_curse_label.add_theme_font_size_override("font_size", 15)
+	_curse_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.96))
+	_curse_banner.add_child(_curse_label)
+	top_right.add_child(_curse_banner)
+
+	# Top-center room breadcrumb + boss bar
+	var top_center := VBoxContainer.new()
+	top_center.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_center.offset_top = 24
+	top_center.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_center.add_theme_constant_override("separation", 12)
+	root.add_child(top_center)
+
+	_room_label = Label.new()
+	_room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_room_label.add_theme_font_size_override("font_size", 19)
+	_room_label.add_theme_color_override("font_color", Color(0.90, 0.99, 0.97, 0.94))
+	_room_label.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 0.92))
+	_room_label.add_theme_constant_override("outline_size", 4)
+	top_center.add_child(_room_label)
+
+	_boss_panel = VBoxContainer.new()
+	_boss_panel.visible = false
+	_boss_panel.alignment = BoxContainer.ALIGNMENT_CENTER
+	_boss_panel.add_theme_constant_override("separation", 6)
+	top_center.add_child(_boss_panel)
+
+	var boss_serif := LocaleManager.get_ui_font(true)
+	_boss_name_label = Label.new()
+	_boss_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_name_label.add_theme_font_override("font", boss_serif)
+	_boss_name_label.add_theme_font_size_override("font_size", 26)
+	_boss_name_label.add_theme_color_override("font_color", Color(0.98, 0.86, 0.62))
+	_boss_name_label.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.04, 0.96))
+	_boss_name_label.add_theme_constant_override("outline_size", 6)
+	_boss_panel.add_child(_boss_name_label)
+
+	var boss_wrap := CenterContainer.new()
+	_boss_panel.add_child(boss_wrap)
+	var boss_bg := Panel.new()
+	boss_bg.custom_minimum_size = Vector2(564, 20)
+	boss_bg.add_theme_stylebox_override("panel", _make_glass_style(Color(0.05, 0.03, 0.06, 0.92), Color(0.84, 0.64, 0.34, 0.90), 3, 2))
+	boss_wrap.add_child(boss_bg)
+	_boss_fill_panel = Panel.new()
+	_boss_fill_panel.size = Vector2(BOSS_MAX_W, 12)
+	_boss_fill_panel.position = Vector2(4, 4)
+	var bst := StyleBoxFlat.new()
+	bst.bg_color = Color(0.86, 0.28, 0.22, 0.96)
+	bst.set_corner_radius_all(2)
+	bst.shadow_color = Color(0.95, 0.42, 0.22, 0.42)
+	bst.shadow_size = 6
+	_boss_fill_panel.add_theme_stylebox_override("panel", bst)
+	boss_bg.add_child(_boss_fill_panel)
+	# Phase notch dividers at 1/3 and 2/3
+	var notches: Array[float] = [0.333, 0.666]
+	for nf in notches:
+		var notch := ColorRect.new()
+		notch.color = Color(0.96, 0.80, 0.48, 0.82)
+		notch.position = Vector2(4.0 + BOSS_MAX_W * nf - 1.0, 2.0)
+		notch.size = Vector2(2.0, 16.0)
+		boss_bg.add_child(notch)
+
+	# Bottom-center dynamic interact prompt pill
+	var prompt_wrap := CenterContainer.new()
+	prompt_wrap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	prompt_wrap.offset_bottom = -96
+	prompt_wrap.offset_top = -148
+	root.add_child(prompt_wrap)
+
+	_prompt_pill = PanelContainer.new()
+	_prompt_pill.visible = false
+	var pill_style := _make_glass_style(Color(0.025, 0.10, 0.16, 0.88), Color(0.45, 0.98, 0.90, 0.88), 16, 2)
+	pill_style.content_margin_left = 22
+	pill_style.content_margin_right = 22
+	pill_style.content_margin_top = 8
+	pill_style.content_margin_bottom = 8
+	_prompt_pill.add_theme_stylebox_override("panel", pill_style)
+	prompt_wrap.add_child(_prompt_pill)
+
+	_prompt_label = Label.new()
+	_prompt_label.add_theme_font_size_override("font_size", 18)
+	_prompt_label.add_theme_color_override("font_color", Color(0.94, 1.0, 0.98))
+	_prompt_pill.add_child(_prompt_label)
+
+	# Lore Banner (fades smoothly after reading a tablet)
+	var lore_wrap := CenterContainer.new()
+	lore_wrap.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	lore_wrap.offset_top = 110
+	lore_wrap.offset_bottom = 220
+	root.add_child(lore_wrap)
+	_lore_panel = PanelContainer.new()
+	_lore_panel.visible = false
+	_lore_panel.modulate.a = 0.0
+	var lst := _make_glass_style(Color(0.025, 0.06, 0.12, 0.90), Color(0.84, 0.74, 0.46, 0.85), 6, 2)
+	lst.content_margin_left = 28
+	lst.content_margin_right = 28
+	lst.content_margin_top = 12
+	lst.content_margin_bottom = 12
+	_lore_panel.add_theme_stylebox_override("panel", lst)
+	lore_wrap.add_child(_lore_panel)
+	var lvb := VBoxContainer.new()
+	lvb.add_theme_constant_override("separation", 4)
+	_lore_panel.add_child(lvb)
+	_lore_title_lbl = Label.new()
+	_lore_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lore_title_lbl.add_theme_font_override("font", LocaleManager.get_ui_font(true))
+	_lore_title_lbl.add_theme_font_size_override("font_size", 20)
+	_lore_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.88, 0.62))
+	lvb.add_child(_lore_title_lbl)
+	_lore_body_lbl = Label.new()
+	_lore_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lore_body_lbl.add_theme_font_size_override("font_size", 15)
+	_lore_body_lbl.add_theme_color_override("font_color", Color(0.88, 0.94, 0.96))
+	lvb.add_child(_lore_body_lbl)
+
+	# Bottom-left relic badges
+	_relics_box = HBoxContainer.new()
+	_relics_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_relics_box.offset_left = 34
+	_relics_box.offset_bottom = -28
+	_relics_box.offset_top = -74
+	_relics_box.add_theme_constant_override("separation", 10)
+	root.add_child(_relics_box)
+
+	# Bottom-right dynamic controls hint
+	_controls_label = Label.new()
+	_controls_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_controls_label.offset_left = -820
+	_controls_label.offset_right = -30
+	_controls_label.offset_bottom = -28
+	_controls_label.offset_top = -62
+	_controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_controls_label.add_theme_font_size_override("font_size", 14)
+	_controls_label.add_theme_color_override("font_color", Color(0.80, 0.95, 0.95, 0.86))
+	_controls_label.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.1, 0.90))
+	_controls_label.add_theme_constant_override("outline_size", 3)
+	root.add_child(_controls_label)
+
+
+func _refresh_all() -> void:
+	_on_hp_changed(GameState.hp, GameState.max_hp)
+	_on_rally_changed(GameState.rally_hp, GameState.max_hp)
+	_on_soul_changed(GameState.soul, GameState.MAX_SOUL)
+	_on_flasks_changed(GameState.flasks, GameState.max_flasks)
+	_on_motes_changed(GameState.run_motes, GameState.bank_motes)
+	_on_relics_changed(GameState.relics)
+	_on_scrolls_changed(GameState.scrolls)
+	_on_weapon_changed(GameState.get_active_weapon())
+	_on_streak_changed(GameState.kill_streak)
+	_on_curse_changed(GameState.curse_remaining)
+	if GameState.current_room_id != "":
+		var rdata := DataLoader.get_room(GameState.current_room_id)
+		_room_label.text = LocaleManager.tf("ui.hud.room_fmt", [
+			_last_depth, _last_room_idx + 1, _last_total_rooms,
+			LocaleManager.room_name(GameState.current_room_id, String(rdata.get("name", GameState.current_room_id)))
+		])
+	if _last_boss_active:
+		_on_boss_updated(true, _last_boss_name, _last_boss_hp, _last_boss_max)
+	_update_controls_hint()
+
+
+func _on_hp_changed(cur: float, maximum: float) -> void:
+	var pct := clampf(cur / maxf(maximum, 1.0), 0.0, 1.0)
+	_hp_fill_panel.size.x = maxf(6.0, HP_MAX_W * pct)
+	var col := Color(1.0, 0.36, 0.44, 0.96) if pct < 0.3 else Color(0.38, 0.96, 0.84, 0.96)
+	_hp_fill_style.bg_color = col
+	_hp_fill_style.shadow_color = Color(col.r, col.g, col.b, 0.42)
+	_hp_label.text = "%d / %d" % [int(ceil(cur)), int(round(maximum))]
+
+
+func _on_rally_changed(rally: float, maximum: float) -> void:
+	var pct := clampf((GameState.hp + rally) / maxf(maximum, 1.0), 0.0, 1.0)
+	_rally_fill_panel.size.x = 0.0 if rally <= 0.1 else HP_MAX_W * pct
+
+
+func _on_soul_changed(cur: float, maximum: float) -> void:
+	_soul_pct = clampf(cur / maxf(maximum, 1.0), 0.0, 1.0)
+	if _soul_vessel is SoulVesselWidget:
+		(_soul_vessel as SoulVesselWidget).set_fill(_soul_pct, cur >= GameState.SPELL_SOUL_COST)
+
+
+func _on_flasks_changed(cur: int, maximum: int) -> void:
+	for c in _flasks_box.get_children():
+		c.queue_free()
+	for i in range(maximum):
+		var orb := Panel.new()
+		orb.custom_minimum_size = Vector2(16, 16)
+		var filled := i < cur
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.55, 1.0, 0.78, 0.96) if filled else Color(0.10, 0.18, 0.24, 0.65)
+		st.border_color = Color(0.85, 1.0, 0.92, 0.9) if filled else Color(0.32, 0.56, 0.58, 0.45)
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(8)
+		orb.add_theme_stylebox_override("panel", st)
+		_flasks_box.add_child(orb)
+
+
+func _on_shade_changed(ready: bool, prog: float) -> void:
+	if _shade_gem != null:
+		_shade_gem.modulate = Color(1, 1, 1, 1.0) if ready else Color(0.5, 0.5, 0.65, 0.35 + prog * 0.45)
+
+
+func _on_motes_changed(run_m: int, bank_m: int) -> void:
+	_motes_label.text = "✦ %d  (%s %d)" % [run_m, LocaleManager.t("ui.hud.bank", "Bank"), bank_m]
+
+
+func show_lore(lore_id: String) -> void:
+	if _lore_panel == null:
+		return
+	_lore_title_lbl.text = LocaleManager.t("lore.%s.title" % lore_id, lore_id)
+	_lore_body_lbl.text = LocaleManager.t("lore.%s.text" % lore_id, "")
+	_lore_panel.visible = true
+	if _lore_tween != null and _lore_tween.is_valid():
+		_lore_tween.kill()
+	_lore_tween = create_tween()
+	_lore_tween.tween_property(_lore_panel, "modulate:a", 1.0, 0.35)
+	_lore_tween.tween_interval(4.2)
+	_lore_tween.tween_property(_lore_panel, "modulate:a", 0.0, 0.55)
+	_lore_tween.tween_callback(func(): _lore_panel.visible = false)
+
+
+func _on_weapon_changed(w: Dictionary) -> void:
+	var wid := String(w.get("id", "luminous_nail"))
+	var w_name := LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", "Luminous Nail")))
+	if GameState.current_weapon_affix != "":
+		w_name = "[%s] %s" % [LocaleManager.t("affixes." + GameState.current_weapon_affix, GameState.current_weapon_affix), w_name]
+	_weapon_label.text = w_name
+	_weapon_label.add_theme_color_override("font_color", Color(String(w.get("color", "#64f8ff"))))
+	if _ascension_lbl != null:
+		_ascension_lbl.visible = GameState.ascension_level > 0
+		_ascension_lbl.text = LocaleManager.tf("ui.hud.ascension_fmt", [GameState.ascension_level])
+
+
+func _on_scrolls_changed(sc: Dictionary) -> void:
+	_scrolls_label.text = "⚔B:%d  ✦T:%d  ♥S:%d" % [int(sc.get("brutality", 0)), int(sc.get("tactics", 0)), int(sc.get("survival", 0))]
+
+
+func _on_streak_changed(streak: int) -> void:
+	_streak_pill.visible = streak >= 2
+	_streak_label.text = LocaleManager.tf("ui.hud.flawless", [streak], "FLAWLESS ×%d")
+
+
+func _on_curse_changed(rem: int) -> void:
+	_curse_banner.visible = rem > 0
+	_curse_label.text = LocaleManager.tf("ui.hud.cursed", [rem], "CURSED • %d KILLS LEFT")
+
+
+func _on_relics_changed(relic_list: Array) -> void:
+	for c in _relics_box.get_children():
+		c.queue_free()
+	for r in relic_list:
+		var badge := PanelContainer.new()
+		var col := Color(String(r.get("color", "#5ef2ff")))
+		var st := _make_glass_style(Color(0.03, 0.09, 0.15, 0.88), col, 10, 2)
+		st.content_margin_left = 12
+		st.content_margin_right = 12
+		st.content_margin_top = 5
+		st.content_margin_bottom = 5
+		badge.add_theme_stylebox_override("panel", st)
+		var lbl := Label.new()
+		lbl.text = LocaleManager.entity_field("relics", String(r.get("id", "")), "name", String(r.get("name", "Relic")))
+		lbl.add_theme_font_size_override("font_size", 13)
+		lbl.add_theme_color_override("font_color", col.lightened(0.28))
+		badge.add_child(lbl)
+		_relics_box.add_child(badge)
+
+
+func _on_room_changed(depth: int, idx: int, total: int, room_name: String, _room_type: String) -> void:
+	_last_depth = depth
+	_last_room_idx = idx
+	_last_total_rooms = total
+	_room_label.text = LocaleManager.tf("ui.hud.room_fmt", [depth, idx + 1, total, room_name], "Depth %d  •  Room %d/%d  —  %s")
+
+
+func _on_boss_updated(active: bool, boss_name: String, cur: float, maximum: float) -> void:
+	_last_boss_active = active
+	_last_boss_name = boss_name
+	_last_boss_hp = cur
+	_last_boss_max = maximum
+	_boss_panel.visible = active
+	if active:
+		var display_name := LocaleManager.entity_field("enemies", "mirror_warden", "name", boss_name.to_upper()) if boss_name == "mirror_warden" else (LocaleManager.entity_field("enemies", "root_warden", "name", boss_name.to_upper()) if boss_name.to_lower().contains("warden") else boss_name.to_upper())
+		_boss_name_label.text = display_name
+		_boss_fill_panel.size.x = maxf(6.0, BOSS_MAX_W * clampf(cur / maxf(maximum, 1.0), 0.0, 1.0))
+
+
+func _update_controls_hint() -> void:
+	var t := InputDeviceTracker
+	_controls_label.text = LocaleManager.tf("ui.hud.controls_bar", [
+		t.get_device_label(),
+		t.get_prompt("move"),
+		t.get_prompt("jump"),
+		t.get_prompt("attack"),
+		t.get_prompt("dash"),
+		t.get_prompt("skill"),
+		t.get_prompt("heal"),
+		t.get_prompt("interact"),
+		t.get_prompt("pause"),
+	])
+
+
+class SoulVesselWidget extends Control:
+	var _fill: float = 0.66
+	var _can_cast: bool = true
+	var _t: float = 0.0
+
+	func set_fill(pct: float, can_cast: bool) -> void:
+		_fill = clampf(pct, 0.0, 1.0)
+		_can_cast = can_cast
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _can_cast:
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := Vector2(36, 36)
+		var r := 30.0
+		draw_circle(c, r + 3.0, Color(0.02, 0.07, 0.12, 0.88))
+		# Clipped fill drawn as horizontal chord slices
+		var fill_y := c.y + r - (_fill * r * 2.0)
+		var wave := sin(_t * 4.5) * 2.0 if _fill > 0.05 and _fill < 0.98 else 0.0
+		var col := Color(0.86, 0.98, 1.0, 0.95) if _can_cast else Color(0.35, 0.72, 0.82, 0.85)
+		var step := 2
+		for yy in range(int(fill_y + wave), int(c.y + r), step):
+			var dy := float(yy) - c.y
+			var span := sqrt(maxf(0.0, r * r - dy * dy))
+			if span > 1.0:
+				draw_line(Vector2(c.x - span + 2.0, float(yy)), Vector2(c.x + span - 2.0, float(yy)), col, float(step) + 0.5)
+		# Ornate glowing glass rim + 33-SOUL (1 spell cast) tick lines
+		var rim_col := Color(0.55, 1.0, 0.96, 0.95) if _can_cast else Color(0.38, 0.64, 0.72, 0.72)
+		draw_arc(c, r, 0.0, TAU, 36, rim_col, 3.0, true)
+		var ticks: Array[float] = [0.333, 0.666]
+		for frac in ticks:
+			var ty: float = c.y + r - (frac * r * 2.0)
+			draw_line(Vector2(c.x - 28, ty), Vector2(c.x - 13, ty), Color(0.02, 0.06, 0.12, 0.88), 3.6)
+			draw_line(Vector2(c.x + 13, ty), Vector2(c.x + 28, ty), Color(0.02, 0.06, 0.12, 0.88), 3.6)
+			draw_line(Vector2(c.x - 27, ty), Vector2(c.x - 14, ty), Color(1.0, 0.92, 0.56, 0.95), 1.8)
+			draw_line(Vector2(c.x + 14, ty), Vector2(c.x + 27, ty), Color(1.0, 0.92, 0.56, 0.95), 1.8)
+		if _can_cast:
+			draw_arc(c, r + 3.5 + sin(_t * 6.0) * 1.2, 0.0, TAU, 36, Color(0.65, 1.0, 1.0, 0.35), 2.0, true)
+		draw_arc(c, r - 6.0, -2.4, -1.2, 14, Color(1.0, 1.0, 1.0, 0.55), 3.0, true)

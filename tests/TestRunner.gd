@@ -1,0 +1,401 @@
+extends Node
+
+var _passed: int = 0
+var _failed: int = 0
+
+
+func _ready() -> void:
+	print("=== Project Knight Headless Test Suite ===")
+	DataLoader.load_all()
+
+	_test_data_schemas()
+	_test_run_generator()
+	_test_room_reachability()
+	_test_relic_modifiers()
+	_test_save_roundtrip()
+	_test_painterly_assets()
+	_test_exhibition_systems()
+	_test_localization()
+	_test_phase2_and_3()
+
+	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
+	if _failed > 0:
+		get_tree().quit(1)
+	else:
+		get_tree().quit(0)
+
+
+func _assert(cond: bool, msg: String) -> void:
+	if cond:
+		_passed += 1
+		print("  PASS: " + msg)
+	else:
+		_failed += 1
+		printerr("  FAIL: " + msg)
+
+
+func _test_data_schemas() -> void:
+	print("[1] Data Schema Validation")
+	_assert(DataLoader.is_loaded, "DataLoader loaded all JSON configs")
+	_assert(DataLoader.relics.size() >= 8, "At least 8 relics defined (%d)" % DataLoader.relics.size())
+	_assert(DataLoader.upgrades.size() >= 3, "At least 3 sanctuary upgrades defined (%d)" % DataLoader.upgrades.size())
+	_assert(DataLoader.enemies.has("bramble_stalker") and DataLoader.enemies.has("spore_wisp") and DataLoader.enemies.has("root_warden"), "All 3 enemy archetypes defined")
+	_assert(DataLoader.rooms.size() >= 6, "At least 6 room templates defined (%d)" % DataLoader.rooms.size())
+
+	for r in DataLoader.relics:
+		_assert(r.has("id") and r.has("name") and r.has("rarity") and r.has("effects"), "Relic schema valid: %s" % r.get("id", "?"))
+
+
+func _test_run_generator() -> void:
+	print("[2] RunGenerator Seeded Determinism & Invariants (50 seeds)")
+	var all_valid := true
+	var no_dupes := true
+	for s in range(1, 51):
+		var seq: Array = RunGenerator.generate_run(s * 7919)
+		if seq.size() != 5:
+			all_valid = false
+		if seq[0] != "sanctuary_start" or seq[2] != "relic_shrine" or seq[4] != "warden_glade":
+			all_valid = false
+		if seq[1] == seq[3]:
+			no_dupes = false
+		for rid in seq:
+			if DataLoader.get_room(String(rid)).is_empty():
+				all_valid = false
+
+	# Verify determinism for identical seed
+	var a := RunGenerator.generate_run(424242)
+	var b := RunGenerator.generate_run(424242)
+	_assert(a == b, "RunGenerator is deterministic for identical seeds")
+	_assert(all_valid, "All 50 seeded runs have valid 5-room structure & existing IDs")
+	_assert(no_dupes, "All 50 seeded runs avoid duplicate combat rooms")
+
+
+func _test_room_reachability() -> void:
+	print("[3] Room Platform Reachability Checks")
+	const MAX_VERT_STEP := 220.0
+	const MAX_HORIZ_GAP := 320.0
+
+	for room in DataLoader.rooms:
+		var rid := String(room["id"])
+		var rw := float(room["width"])
+		var floor_y := float(room["floor_y"])
+		var plats: Array = []
+		plats.append({ "x1": 0.0, "x2": rw, "y": floor_y })
+		for o in room.get("one_way", []):
+			plats.append({ "x1": float(o["x"]), "x2": float(o["x"]) + float(o["w"]), "y": float(o["y"]) })
+
+		var reachable := true
+		for p in plats:
+			if float(p["y"]) >= floor_y - 1.0:
+				continue
+			var can_reach := false
+			for other in plats:
+				var dy := float(other["y"]) - float(p["y"])
+				if dy <= 0.0 or dy > MAX_VERT_STEP:
+					continue
+				var gap := 0.0
+				if float(p["x2"]) < float(other["x1"]):
+					gap = float(other["x1"]) - float(p["x2"])
+				elif float(other["x2"]) < float(p["x1"]):
+					gap = float(p["x1"]) - float(other["x2"])
+				if gap <= MAX_HORIZ_GAP:
+					can_reach = true
+					break
+			if not can_reach:
+				reachable = false
+				printerr("    Unreachable platform in %s at y=%s" % [rid, str(p["y"])])
+		_assert(reachable, "All platforms reachable in room: %s" % rid)
+
+
+func _test_relic_modifiers() -> void:
+	print("[4] Relic & Stat Modifier Math")
+	var saved_meta := GameState.serialize_meta()
+	GameState.relics.clear()
+	GameState.relic_ids.clear()
+	GameState.upgrade_ranks.clear()
+
+	var base_mods := GameState.get_stat_modifiers()
+	_assert(is_equal_approx(float(base_mods["max_hp"]), 100.0), "Base max HP is 100")
+	_assert(is_equal_approx(float(base_mods["move_speed"]), 445.0), "Base move speed is 445")
+
+	GameState.add_relic("glass_spark")
+	GameState.add_relic("crescendo_blade")
+	GameState.add_relic("gale_stride")
+	var mods := GameState.get_stat_modifiers()
+	_assert(is_equal_approx(float(mods["max_hp"]), 80.0), "Glass Spark reduces max HP to 80")
+	_assert(is_equal_approx(float(mods["damage_mult"]), 1.4), "Glass Spark sets dmg mult to 1.4")
+	var finisher := float(mods["combo_damages"][2])
+	var expected_finisher := 29.0 * 1.4 * 1.75
+	_assert(is_equal_approx(finisher, expected_finisher), "Crescendo + Glass Spark finisher damage = %.2f" % expected_finisher)
+	_assert(float(mods["move_speed"]) > 500.0, "Gale Stride boosts move speed above 500")
+	_assert(float(mods["dash_cooldown"]) < 0.36, "Gale Stride lowers dash cooldown below 0.36s")
+
+	GameState.relics.clear()
+	GameState.relic_ids.clear()
+	GameState.deserialize_meta(saved_meta)
+
+
+func _test_save_roundtrip() -> void:
+	print("[5] Persistent Meta Save/Load Round-Trip")
+	var saved_meta := GameState.serialize_meta()
+	var tmp_path := "user://test_save_roundtrip.json"
+	GameState.bank_motes = 245
+	GameState.upgrade_ranks = { "vitality_bloom": 2, "spirit_edge": 1 }
+	GameState.best_depth = 3
+	GameState.total_runs = 7
+	GameState.total_kills = 42
+	_assert(GameState.save_meta(tmp_path), "save_meta succeeded")
+
+	GameState.bank_motes = 0
+	GameState.upgrade_ranks = {}
+	GameState.best_depth = 1
+	_assert(GameState.load_meta(tmp_path), "load_meta succeeded")
+	_assert(GameState.bank_motes == 245, "bank_motes round-tripped (245)")
+	_assert(int(GameState.upgrade_ranks.get("vitality_bloom", 0)) == 2, "vitality_bloom rank round-tripped (2)")
+	_assert(GameState.best_depth == 3 and GameState.total_kills == 42, "best_depth & total_kills round-tripped")
+
+	var dir := DirAccess.open("user://")
+	if dir != null and FileAccess.file_exists(tmp_path):
+		dir.remove("test_save_roundtrip.json")
+	GameState.deserialize_meta(saved_meta)
+
+
+func _test_painterly_assets() -> void:
+	print("[6] Painterly Art Asset Integrity")
+	var required := [
+		"res://assets/art/bg_glimmerwood_far.png",
+		"res://assets/art/bg_shrine_far.png",
+		"res://assets/art/bg_boss_far.png",
+		"res://assets/art/tex_mossy_earth.png",
+		"res://assets/art/tex_mossy_earth_n.png",
+		"res://assets/art/tex_moss_trim.png",
+		"res://assets/art/tree_mid_1.png",
+		"res://assets/art/tree_mid_1_n.png",
+		"res://assets/art/tree_mid_2.png",
+		"res://assets/art/tree_mid_2_n.png",
+		"res://assets/art/flora_mushroom.png",
+		"res://assets/art/flora_fern.png",
+		"res://assets/art/flora_crystal.png",
+		"res://assets/art/flora_lantern.png",
+		"res://assets/art/portal_arch.png",
+		"res://assets/art/portal_arch_n.png",
+		"res://assets/art/sanctuary_altar.png",
+		"res://assets/art/relic_pedestal.png",
+		"res://assets/art/char_spirit_knight.png",
+		"res://assets/art/char_bramble_stalker.png",
+		"res://assets/art/char_spore_wisp.png",
+		"res://assets/art/char_root_warden.png",
+		"res://assets/art/fg_silhouette_branch.png",
+		"res://assets/art/fg_silhouette_fern.png",
+	]
+	for p in required:
+		_assert(FileAccess.file_exists(p), "Art asset exists: " + p.get_file())
+
+
+func _test_exhibition_systems() -> void:
+	print("[7] Hollow Knight + Dead Cells Exhibition Systems")
+	_assert(DataLoader.weapons.size() >= 3, "At least 3 weapons defined (%d)" % DataLoader.weapons.size())
+	_assert(DataLoader.enemies.has("thorn_sentinel") and DataLoader.enemies.has("vine_hopper"), "New enemy archetypes defined")
+
+	var saved := GameState.serialize_meta()
+	GameState.start_new_run(12345)
+	_assert(GameState.equip_weapon("moonlight_blade"), "Can equip Moonlight Blade")
+	_assert(bool(GameState.get_stat_modifiers()["breaks_shields"]), "Moonlight Blade breaks shields")
+
+	# Scroll compounding math (including Survival -> Parry & Rally scaling!)
+	GameState.add_scroll("brutality")
+	GameState.add_scroll("tactics")
+	GameState.add_scroll("survival")
+	var m := GameState.get_stat_modifiers()
+	_assert(float(m["melee_scroll_mult"]) > 1.14, "Brutality scroll boosts melee dmg 1.15x")
+	_assert(float(m["spell_scroll_mult"]) > 1.14, "Tactics scroll boosts spell dmg 1.15x")
+	_assert(float(m["rally_recovery_mult"]) > 1.15, "Survival scroll scales Rally recovery")
+	_assert(float(m["parry_stagger_dur"]) > 1.85, "Survival scroll scales Parry stagger duration")
+	_assert(float(m["parry_soul_gain"]) >= 24.0, "Survival scroll scales Parry SOUL gain")
+
+	# Rally recovery math
+	GameState.hp = 100.0
+	GameState.max_hp = 100.0
+	GameState.take_damage(30.0)
+	_assert(GameState.rally_hp > 20.0, "Damage creates recoverable orange Rally HP")
+	var recovered := GameState.recover_rally(15.0)
+	_assert(is_equal_approx(recovered, 15.0) and is_equal_approx(GameState.hp, 85.0), "Rally melee recovery restores HP cleanly")
+
+	# SOUL cast check
+	GameState.soul = 66.0
+	_assert(GameState.spend_soul(33.0) and is_equal_approx(GameState.soul, 33.0), "SOUL spell costs 33")
+	_assert(not GameState.spend_soul(66.0), "Cannot cast when SOUL insufficient")
+
+	# Curse decrement & milestone streak
+	GameState.apply_curse(2)
+	GameState.record_kill(10)
+	_assert(GameState.curse_remaining == 1, "Kill decrements curse remaining")
+	GameState.record_kill(10)
+	_assert(GameState.curse_remaining == 0, "Curse clears cleanly on final kill")
+
+	# Merchant bonus flask survives relic pickup
+	GameState.run_bonus_flasks = 1
+	GameState.add_relic("gale_stride")
+	_assert(int(GameState.get_stat_modifiers()["max_flasks"]) >= 3, "run_bonus_flasks persists across relic pickups")
+
+	# Heroine & adaptive BGM assets
+	for p in [
+		"res://assets/art/heroine/heroine_idle.png",
+		"res://assets/art/heroine/heroine_run_1.png",
+		"res://assets/art/heroine/heroine_run_2.png",
+		"res://assets/art/heroine/heroine_jump.png",
+		"res://assets/art/heroine/heroine_fall.png",
+		"res://assets/art/heroine/heroine_slash.png",
+		"res://assets/art/heroine/heroine_dash.png",
+		"res://assets/art/heroine/heroine_focus.png",
+		"res://assets/art/heroine/weapon_nail.png",
+		"res://assets/art/heroine/weapon_daggers.png",
+		"res://assets/art/heroine/weapon_greatsword.png",
+		"res://assets/audio/bgm_sanctuary.wav",
+		"res://assets/audio/bgm_explore.wav",
+		"res://assets/audio/bgm_boss.wav",
+		"res://assets/audio/parry_clang.wav",
+		"res://assets/audio/spell_howling_wraiths.wav",
+		"res://assets/audio/spell_desolate_dive.wav",
+		"res://assets/audio/shade_cloak.wav",
+	]:
+		_assert(FileAccess.file_exists(p), "Exhibition asset exists: " + p.get_file())
+
+	GameState.deserialize_meta(saved)
+
+
+func _collect_keys(dict: Dictionary, prefix: String = "") -> Array[String]:
+	var out: Array[String] = []
+	for k in dict.keys():
+		var full := String(k) if prefix == "" else "%s.%s" % [prefix, String(k)]
+		var v: Variant = dict[k]
+		if v is Dictionary:
+			out.append_array(_collect_keys(v as Dictionary, full))
+		else:
+			out.append(full)
+	out.sort()
+	return out
+
+
+func _test_localization() -> void:
+	print("[8] Localization & Settings Persistence (en / zh_CN)")
+	var en_tbl := LocaleManager.get_table("en")
+	var zh_tbl := LocaleManager.get_table("zh_CN")
+	_assert(not en_tbl.is_empty(), "en.json loaded")
+	_assert(not zh_tbl.is_empty(), "zh_CN.json loaded")
+
+	var en_keys := _collect_keys(en_tbl)
+	var zh_keys := _collect_keys(zh_tbl)
+	var missing_in_zh: Array[String] = []
+	for k in en_keys:
+		if not zh_keys.has(k):
+			missing_in_zh.append(k)
+	var missing_in_en: Array[String] = []
+	for k in zh_keys:
+		if not en_keys.has(k):
+			missing_in_en.append(k)
+	_assert(missing_in_zh.is_empty(), "zh_CN has all en keys (missing: %s)" % str(missing_in_zh))
+	_assert(missing_in_en.is_empty(), "en has all zh_CN keys (missing: %s)" % str(missing_in_en))
+
+	var orig_loc := LocaleManager.current_locale
+	var emitted := { "count": 0, "last": "" }
+	var cb := func(code: String):
+		emitted["count"] = int(emitted["count"]) + 1
+		emitted["last"] = code
+	LocaleManager.locale_changed.connect(cb)
+
+	LocaleManager.set_locale("en", false)
+	LocaleManager.set_locale("zh_CN", false)
+	_assert(int(emitted["count"]) >= 1 and String(emitted["last"]) == "zh_CN", "locale_changed emitted on switch to zh_CN")
+	for r in DataLoader.relics:
+		var rid := String(r["id"])
+		_assert(LocaleManager.entity_field("relics", rid, "name") != "relics.%s.name" % rid, "zh_CN relic localized: " + rid)
+	for w in DataLoader.weapons:
+		var wid := String(w["id"])
+		_assert(LocaleManager.entity_field("weapons", wid, "name") != "weapons.%s.name" % wid, "zh_CN weapon localized: " + wid)
+	for u in DataLoader.upgrades:
+		var uid := String(u["id"])
+		_assert(LocaleManager.entity_field("upgrades", uid, "name") != "upgrades.%s.name" % uid, "zh_CN upgrade localized: " + uid)
+	for rm in DataLoader.rooms:
+		var rmid := String(rm["id"])
+		_assert(LocaleManager.room_name(rmid) != "rooms.%s" % rmid, "zh_CN room localized: " + rmid)
+	_assert(LocaleManager.entity_field("enemies", "root_warden", "name").contains("根"), "zh_CN boss name localized")
+
+	# Verify settings save/load round-trip
+	var tmp_settings := "user://test_settings_roundtrip.json"
+	LocaleManager.set_locale("zh_CN", false)
+	_assert(LocaleManager.save_settings(tmp_settings), "save_settings succeeded")
+	LocaleManager.set_locale("en", false)
+	_assert(LocaleManager.load_settings(tmp_settings), "load_settings succeeded")
+	_assert(LocaleManager.current_locale == "zh_CN", "locale round-tripped (zh_CN)")
+	var dir := DirAccess.open("user://")
+	if dir != null and FileAccess.file_exists(tmp_settings):
+		dir.remove("test_settings_roundtrip.json")
+
+	LocaleManager.locale_changed.disconnect(cb)
+	LocaleManager.set_locale(orig_loc, false)
+
+
+func _test_phase2_and_3() -> void:
+	print("[9] Phase 2 & 3 Systems (Biome 2, Affixes, Synergies, Codex, Assist, Keybinds)")
+	_assert(DataLoader.weapons.size() >= 6, "At least 6 weapons defined (%d)" % DataLoader.weapons.size())
+	_assert(DataLoader.affixes.size() >= 6, "At least 6 weapon affixes defined (%d)" % DataLoader.affixes.size())
+	_assert(DataLoader.relics.size() >= 16, "At least 16 relics defined (%d)" % DataLoader.relics.size())
+	_assert(DataLoader.enemies.has("hollowed_stag") and DataLoader.enemies.has("mirror_warden"), "Biome 2 mini-boss & boss defined")
+
+	# Biome 2 Depth 2 run generation
+	var d2 := RunGenerator.generate_run(999, [], 2)
+	_assert(d2.size() == 5 and d2[1] == "conservatory_gallery" and d2[3] == "prism_vault" and d2[4] == "mirror_sanctum", "Depth 2 generates Conservatory biome sequence")
+
+	# Synergies & weapon affixes math
+	var saved_meta := GameState.serialize_meta()
+	GameState.start_new_run(777)
+	_assert(GameState.equip_weapon("thorn_halberd", "venomous"), "Can equip Thorn Halberd with Venomous affix")
+	var m1 := GameState.get_stat_modifiers()
+	_assert(float(m1["pogo_bonus_mult"]) >= 0.34, "Thorn Halberd grants pogo bonus")
+	_assert(float(m1["poison_dps"]) > 4.0, "Venomous affix grants poison DPS")
+
+	GameState.add_relic("aerial_ballet")
+	GameState.add_relic("cursed_frenzy")
+	GameState.add_relic("shatter_prism")
+	GameState.add_relic("parry_nova")
+	GameState.add_relic("executioners_vow")
+	GameState.apply_curse(2)
+	var m2 := GameState.get_stat_modifiers()
+	_assert(int(m2["extra_jumps"]) >= 1 and float(m2["air_damage_mult"]) >= 0.34, "Aerial Ballet grants triple jump & air bonus")
+	_assert(float(m2["damage_mult"]) >= 1.54, "Cursed Frenzy boosts dmg while cursed")
+	_assert(float(m2["frost_shatter_damage"]) > 30.0 and float(m2["parry_nova_damage"]) > 40.0, "Shatter Prism & Parry Nova active")
+	_assert(float(m2["execute_bonus_mult"]) >= 0.44, "Executioner's Vow bonus active")
+
+	# Ascension scaling
+	GameState.max_ascension_unlocked = 3
+	GameState.set_ascension(2, false)
+	var asc := GameState.get_ascension_modifiers()
+	_assert(float(asc["hp_mult"]) > 1.4 and float(asc["mote_mult"]) >= 1.49, "Ascension II scales foe HP & motes")
+
+	# Codex discovery & skin unlock persistence
+	GameState.total_kills = 20
+	GameState.record_discovery("lore", "lore_conservatory")
+	_assert(GameState.is_skin_unlocked("amethyst_veil"), "Amethyst Veil unlocks at 15 kills")
+	_assert(GameState.set_skin("amethyst_veil", false), "Can equip unlocked Amethyst Veil skin")
+	_assert(GameState.discovered_lore.has("lore_conservatory"), "Lore discovery recorded")
+
+	# SettingsManager assist & keybind save/load round-trip
+	var tmp_cfg := "user://test_settings_p3.json"
+	var saved_cfg := SettingsManager.serialize()
+	SettingsManager.set_assist(0.75, 0.85, 0.5, 0.6, false)
+	SettingsManager.key_bindings["jump"] = KEY_W
+	_assert(SettingsManager.save_settings(tmp_cfg), "SettingsManager save succeeded")
+	SettingsManager.deserialize({})
+	_assert(SettingsManager.load_settings(tmp_cfg), "SettingsManager load succeeded")
+	_assert(is_equal_approx(SettingsManager.assist_damage_mult, 0.75) and int(SettingsManager.key_bindings.get("jump", 0)) == KEY_W, "Assist & keybind round-tripped")
+	var dir := DirAccess.open("user://")
+	if dir != null and FileAccess.file_exists(tmp_cfg):
+		dir.remove("test_settings_p3.json")
+	SettingsManager.deserialize(saved_cfg)
+	GameState.deserialize_meta(saved_meta)
+	GameState.save_meta()
+
+	# Adaptive BGM WAV assets
+	_assert(FileAccess.file_exists("res://assets/audio/bgm_conservatory.wav"), "bgm_conservatory.wav exists")
+	_assert(FileAccess.file_exists("res://assets/audio/bgm_combat_layer.wav"), "bgm_combat_layer.wav exists")

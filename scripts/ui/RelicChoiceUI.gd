@@ -1,0 +1,121 @@
+class_name RelicChoiceUI
+extends CanvasLayer
+
+signal relic_chosen(relic_id: String)
+
+var _title_lbl: Label
+var _cards_row: HBoxContainer
+var _first_button: Button = null
+var _last_choices: Array = []
+
+
+func _ready() -> void:
+	layer = 20
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+	_build_ui()
+	LocaleManager.locale_changed.connect(func(_l):
+		if visible and not _last_choices.is_empty():
+			open_choices(_last_choices)
+	)
+
+
+func _build_ui() -> void:
+	var backdrop := ColorRect.new()
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.015, 0.05, 0.09, 0.78)
+	add_child(backdrop)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 30)
+	center.add_child(vbox)
+
+	_title_lbl = Label.new()
+	_title_lbl.text = LocaleManager.t("ui.relic.title", "CHOOSE A SPIRIT RELIC")
+	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_lbl.add_theme_font_override("font", LocaleManager.get_ui_font(true))
+	_title_lbl.add_theme_font_size_override("font_size", 36)
+	_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.96, 0.78))
+	vbox.add_child(_title_lbl)
+
+	_cards_row = HBoxContainer.new()
+	_cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_cards_row.add_theme_constant_override("separation", 28)
+	vbox.add_child(_cards_row)
+
+
+func open_choices(choices: Array) -> void:
+	_last_choices = choices.duplicate()
+	_title_lbl.text = LocaleManager.t("ui.relic.title", "CHOOSE A SPIRIT RELIC")
+	for c in _cards_row.get_children():
+		c.queue_free()
+	_first_button = null
+
+	for r in choices:
+		var rid := String(r["id"])
+		var col := Color(String(r.get("color", "#5ef2ff")))
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(300, 340)
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.04, 0.11, 0.17, 0.95)
+		st.border_color = col
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(6)
+		st.content_margin_left = 24
+		st.content_margin_right = 24
+		st.content_margin_top = 28
+		st.content_margin_bottom = 24
+		card.add_theme_stylebox_override("panel", st)
+
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 14)
+		card.add_child(vb)
+
+		var rar_key := String(r.get("rarity", "common")).to_lower()
+		var rarity := Label.new()
+		rarity.text = LocaleManager.t("ui.relic.rarity_" + rar_key, rar_key.to_upper())
+		rarity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rarity.add_theme_font_size_override("font_size", 14)
+		rarity.add_theme_color_override("font_color", col)
+		vb.add_child(rarity)
+
+		var name_lbl := Label.new()
+		name_lbl.text = LocaleManager.entity_field("relics", rid, "name", String(r.get("name", "Relic")))
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name_lbl.add_theme_font_override("font", LocaleManager.get_ui_font(true))
+		name_lbl.add_theme_font_size_override("font_size", 24)
+		name_lbl.add_theme_color_override("font_color", Color(0.96, 1.0, 1.0))
+		vb.add_child(name_lbl)
+
+		var desc := Label.new()
+		desc.text = LocaleManager.entity_field("relics", rid, "desc", String(r.get("description", "")))
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.custom_minimum_size = Vector2(240, 120)
+		desc.add_theme_font_size_override("font_size", 17)
+		desc.add_theme_color_override("font_color", Color(0.80, 0.92, 0.94))
+		desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		vb.add_child(desc)
+
+		var btn := Button.new()
+		btn.text = LocaleManager.t("ui.relic.bind", "Bind Relic")
+		btn.custom_minimum_size = Vector2(0, 44)
+		btn.pressed.connect(func():
+			AudioManager.play_sfx("relic_select", -2.0, 0.03)
+			visible = false
+			relic_chosen.emit(rid)
+		)
+		vb.add_child(btn)
+		if _first_button == null:
+			_first_button = btn
+
+		_cards_row.add_child(card)
+
+	visible = true
+	if _first_button != null:
+		_first_button.grab_focus()

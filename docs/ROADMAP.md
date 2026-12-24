@@ -1,0 +1,67 @@
+# Roadmap — Project Knight (`knight`)
+
+Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-pose hand-painted silver-haired heroine, adaptive orchestral BGM, full HK skill kit, Dead Cells roguelite loop). Visual Director **8.6/10 APPROVED**, Action **8.4/10**, Newcomer **8.4/10**, Audio **8.6/10**.
+
+---
+
+## Phase 1 — Exhibition Polish Completion (Short-Term / Next 1–2 Sessions)
+**Goal**: Close every remaining minor critic note and unify 100% of secondary art assets.
+- [ ] **Bespoke Wave 3 Painterly Sprites** (when image-gen quota opens):
+  - `char_thorn_sentinel.png` (+ `_n.png`) — moss-armored knight with jade-crystal briar tower shield.
+  - `char_vine_hopper.png` (+ `_n.png`) — coiled amethyst-emerald leaping predator.
+  - `npc_spirit_merchant.png` (+ `_n.png`) — hooded forest sage with amber blossom lantern.
+- [ ] **Shader & Lighting Micro-Polish**:
+  - Soften `VengefulSpiritWave` comet core so it matches `HowlingWraiths` wispy mist quality (`shaders/spell_wisp.gdshader`).
+  - Upgrade melee `SlashFX` crescent to use the same fbm dissolve gradient aesthetic.
+  - Dim remaining bright highlight on `WeaponRack` floating blade and platform hanging blossom in `sanctuary_start`.
+- [ ] **Visual Variety & UI Details**:
+  - Randomize flip/scale/flora density per floating mossy platform slab in `RoomBuilder.gd` to eliminate copy-paste staging.
+  - Add distinct crest/glyph icons on `ScrollChoiceUI` cards (Brutality sword, Tactics bolt, Survival shield).
+  - Add localized subtitle/tooltip hover badges on HUD relic chips.
+- [ ] **Re-run 5-BC Dead Cells Critic** to push Roguelite score `7.4 → 8.5+ APPROVED` (verify economy pacing, flask economy, and build synergies across Depth 1 → Depth 2).
+
+**Exit Criteria**: All 5 critic roles ≥ **8.4/10 (`APPROVED`)**, zero placeholder geometry in active rooms.
+
+---
+
+## Phase 2 — Steam Next Fest Content Expansion (Core Systems Completed!)
+**Goal**: Expand from a 1-biome 5-room vertical slice into a compelling **30–45 minute replayable Demo**.
+- [x] **Second Biome: Sunken Glass Conservatory** (`conservatory_gallery`, `prism_vault`, `moonlit_reliquary`, `mirror_sanctum`, sapphire-amethyst atmosphere tinting, pogoable crystal spike hazards, crumbling glass bridges).
+- [x] **Second Boss & Mini-Boss**:
+  - Mini-boss: *Hollowed Stag* (`scripts/enemies/HollowedStag.gd` — high-speed parryable antler charge + crystal stomp).
+  - Biome 2 Boss: *Warden of Mirrors* (`scripts/enemies/MirrorWarden.gd` — multi-phase prism volley + parryable cleave + mirage dash).
+- [x] **Build & Synergy Expansion**:
+  - Weapons expanded `3 → 6` (`thorn_halberd`, `sylph_whip`, `starfall_lantern`).
+  - Relics expanded `8 → 16` (poison, bleed, parry nova, cursed frenzy, frost shatter, soul mirror, triple-jump aerial ballet, executioner's vow).
+  - Dead Cells-style **Weapon Affix System** (`data/affixes.json` — 6 affixes rolled on Merchant weapons & active on HUD).
+- [x] **Meta-Progression Depth**:
+  - 4 Unlockable **Heroine Palette Skins** (`moonlit_silver`, `amethyst_veil`, `gilded_dawn`, `crimson_eclipse`).
+  - **Sanctuary Archive / Codex** (`scripts/ui/CodexUI.gd`, fully localized `en` / `zh_CN`).
+  - **Ascension 0–3** difficulty ladder with compounding foe HP/DMG/speed & mote rewards.
+
+**Exit Criteria**: 2 full biomes, 2 bosses + 1 mini-boss, 6 weapons, 16 relics, stable 20+ minute average run variety.
+
+---
+
+## Phase 3 — Game Feel, Audio Depth & Accessibility (Core Systems Completed!)
+**Goal**: Raise kinesthetics and accessibility to full commercial indie release quality.
+- [ ] **Full Animation Fluidity**: Secondary hand-painted heroine poses (`wall_slide`, `hurt`, `death`, `parry_stance`, `up_slash`, `down_pogo`) once image-gen quota opens. (Hurt recoil tilt & skin tinting active.)
+- [x] **Adaptive Music Layers**: Added `bgm_conservatory.wav` + phase-locked `bgm_combat_layer.wav` dynamically faded by `AudioManager.set_combat_intensity()` (45 WAVs total).
+- [x] **Accessibility & Controls**:
+  - In-game **Key Rebinding** menu (`SettingsManager` + `PauseUI`) persisted in `user://settings.json` with live prompt updates and Reset Defaults.
+  - **Assist Mode** sliders (Damage Taken `50–100%`, Enemy Speed `70–100%`, Screen Shake, Hitstop intensity).
+  - Optional **Traditional Chinese (`zh_TW`) & Japanese (`ja`)** localization tables deferred to Phase 4.
+- [x] **Diegetic Onboarding & Story Fragments**: Interactive `LoreTablet` steles (`lore_sanctuary`, `lore_conservatory`, `lore_reliquary`) with fading serif banner & Codex tracking.
+
+**Exit Criteria**: Full remapping + Assist Mode, 100% localized UI & codex, zero softlocks across 200+ seeded runs.
+
+---
+
+## Phase 4 — Cross-Platform Packaging, Performance & Release Prep
+**Goal**: Ship-ready macOS & Windows builds.
+- [ ] **Export Presets & CI Builds**: Add `export_presets.cfg` and GitHub Actions build jobs for macOS Universal (`.app`/`.dmg`, codesign/notarize ready) and Windows (`x86_64` `.exe`).
+- [ ] **Performance Profiling**: Target rock-solid `60–120 FPS` at `1080p` / `1440p` on M1 Air & mid-range GTX 1650; eliminate `ObjectDB` exit leak warnings (`6 instances / 3 resources`).
+- [ ] **Playtest Telemetry & QA**: Local run summary export, crash-safe atomic saves with schema migration, Steam Cloud save compatibility (`user://save_data.json` & `user://settings.json`).
+- [ ] **Storefront Pack**: Steam capsule art, 60-second gameplay trailer captured via scripted camera, localized English & Simplified Chinese store copy.
+
+**Exit Criteria**: Signed macOS + Windows demo packages tested on clean machines, ready for Steam Next Fest / exhibition booth submission.

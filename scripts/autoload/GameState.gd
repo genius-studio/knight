@@ -1,0 +1,722 @@
+extends Node
+
+signal hp_changed(current: float, maximum: float)
+signal rally_changed(rally_hp: float, maximum: float)
+signal soul_changed(current: float, maximum: float)
+signal flasks_changed(current: int, maximum: int)
+signal motes_changed(run_motes: int, bank_motes: int)
+signal relics_changed(relics: Array)
+signal scrolls_changed(scrolls: Dictionary)
+signal weapon_changed(weapon_data: Dictionary)
+signal streak_changed(streak: int)
+signal curse_changed(remaining: int)
+signal shade_cloak_changed(ready: bool, progress: float)
+signal skin_changed(skin_id: String)
+signal ascension_changed(level: int)
+signal codex_updated
+signal room_changed(depth: int, room_index: int, total_rooms: int, room_name: String, room_type: String)
+signal boss_updated(active: bool, boss_name: String, current: float, maximum: float)
+signal run_ended(victory: bool, summary: Dictionary)
+
+const SAVE_PATH := "user://save_data.json"
+const SAVE_VERSION := 3
+
+const SKIN_DEFS: Array[Dictionary] = [
+	{ "id": "moonlit_silver", "tint": "#ffffff", "rim": "#8cf5ff", "aura": "#72f5ff", "req_type": "default", "req_val": 0 },
+	{ "id": "amethyst_veil", "tint": "#e6d8ff", "rim": "#c890ff", "aura": "#b47aff", "req_type": "kills", "req_val": 15 },
+	{ "id": "gilded_dawn", "tint": "#fff2dc", "rim": "#ffd472", "aura": "#ffcf66", "req_type": "depth", "req_val": 2 },
+	{ "id": "crimson_eclipse", "tint": "#ffd8de", "rim": "#ff6a82", "aura": "#ff4d6d", "req_type": "streak", "req_val": 8 },
+]
+
+const BASE_MAX_HP := 100.0
+const MAX_SOUL := 99.0
+const SPELL_SOUL_COST := 33.0
+const BASE_FLASKS := 2
+const BASE_MOVE_SPEED := 445.0
+const BASE_DASH_COOLDOWN := 0.44
+const RALLY_WINDOW_SEC := 3.5
+
+# Persistent meta data
+var bank_motes: int = 0
+var upgrade_ranks: Dictionary = {}
+var best_depth: int = 1
+var best_streak: int = 0
+var total_runs: int = 0
+var total_kills: int = 0
+var ascension_level: int = 0
+var max_ascension_unlocked: int = 1
+var active_skin_id: String = "moonlit_silver"
+var discovered_relics: Dictionary = {}
+var discovered_weapons: Dictionary = { "luminous_nail": true }
+var discovered_enemies: Dictionary = {}
+var discovered_lore: Dictionary = {}
+
+# Active run state
+var in_run: bool = false
+var run_seed: int = 0
+var depth: int = 1
+var room_index: int = 0
+var run_rooms: Array = []
+var current_room_id: String = "sanctuary_start"
+
+var hp: float = BASE_MAX_HP
+var max_hp: float = BASE_MAX_HP
+var rally_hp: float = 0.0
+var rally_timer: float = 0.0
+var soul: float = 66.0
+var flasks: int = BASE_FLASKS
+var max_flasks: int = BASE_FLASKS
+
+# Dead Cells systems
+var scrolls: Dictionary = { "brutality": 0, "tactics": 0, "survival": 0 }
+var current_weapon_id: String = "luminous_nail"
+var current_weapon_affix: String = ""
+var kill_streak: int = 0
+var curse_remaining: int = 0
+
+var run_motes: int = 0
+var run_kills: int = 0
+var rooms_cleared: int = 0
+var run_bonus_flasks: int = 0
+var relics: Array = []
+var relic_ids: Dictionary = {}
+
+
+func _ready() -> void:
+	load_meta()
+
+
+func _process(delta: float) -> void:
+	if rally_hp > 0.0 and rally_timer > 0.0:
+		rally_timer -= delta
+		if rally_timer <= 0.0:
+			rally_hp = 0.0
+			rally_changed.emit(rally_hp, max_hp)
+
+
+func start_new_run(seed_value: int = 0) -> void:
+	run_seed = (int(Time.get_unix_time_from_system()) & 0x7FFFFFFF) if seed_value == 0 else seed_value
+	depth = 1
+	room_index = 0
+	run_motes = 0
+	run_kills = 0
+	rooms_cleared = 0
+	run_bonus_flasks = 0
+	kill_streak = 0
+	curse_remaining = 0
+	rally_hp = 0.0
+	rally_timer = 0.0
+	scrolls = { "brutality": 0, "tactics": 0, "survival": 0 }
+	current_weapon_id = "luminous_nail"
+	current_weapon_affix = ""
+	record_discovery("weapons", "luminous_nail")
+	relics.clear()
+	relic_ids.clear()
+	in_run = true
+	total_runs += 1
+
+	var mods := get_stat_modifiers()
+	max_hp = mods["max_hp"]
+	hp = max_hp
+	soul = 66.0
+	max_flasks = mods["max_flasks"]
+	flasks = max_flasks
+
+	_emit_all_stats()
+	save_meta()
+
+
+func end_run(victory: bool = false) -> void:
+	in_run = false
+	bank_motes += run_motes
+	if depth > best_depth:
+		best_depth = depth
+	if kill_streak > best_streak:
+		best_streak = kill_streak
+	if victory or depth >= 2:
+		max_ascension_unlocked = maxi(max_ascension_unlocked, mini(3, ascension_level + 1))
+	save_meta()
+	var summary := {
+		"depth": depth,
+		"rooms_cleared": rooms_cleared,
+		"kills": run_kills,
+		"best_streak": best_streak,
+		"motes_earned": run_motes,
+		"bank_motes": bank_motes,
+		"relics": relics.duplicate(true),
+		"scrolls": scrolls.duplicate(),
+		"weapon": get_active_weapon().get("name", "Luminous Nail"),
+		"victory": victory,
+	}
+	boss_updated.emit(false, "", 0.0, 1.0)
+	run_ended.emit(victory, summary)
+
+
+func get_active_weapon() -> Dictionary:
+	var w := DataLoader.get_weapon(current_weapon_id)
+	if w.is_empty():
+		return {
+			"id": "luminous_nail",
+			"name": "Luminous Nail",
+			"color": "#64f8ff",
+			"combo_damages": [18, 22, 29],
+			"cooldown": 0.19,
+			"range_mult": 1.0,
+			"crit_mult": 1.0,
+			"breaks_shields": false,
+			"shade_crit": false,
+			"sprite": "res://assets/art/heroine/weapon_nail.png",
+		}
+	return w
+
+
+func equip_weapon(weapon_id: String, affix_id: String = "") -> bool:
+	var w := DataLoader.get_weapon(weapon_id)
+	if w.is_empty():
+		return false
+	current_weapon_id = weapon_id
+	current_weapon_affix = affix_id if DataLoader.get_affix(affix_id).size() > 0 else ""
+	record_discovery("weapons", weapon_id)
+	weapon_changed.emit(get_active_weapon())
+	return true
+
+
+func get_active_affix() -> Dictionary:
+	if current_weapon_affix == "":
+		return {}
+	return DataLoader.get_affix(current_weapon_affix)
+
+
+func roll_affix_for_seed(salt: int = 0) -> String:
+	if DataLoader.affixes.is_empty():
+		return ""
+	var idx := absi(run_seed + depth * 37 + room_index * 13 + salt) % DataLoader.affixes.size()
+	return String(DataLoader.affixes[idx].get("id", ""))
+
+
+func set_ascension(level: int, persist: bool = true) -> void:
+	ascension_level = clampi(level, 0, max_ascension_unlocked)
+	ascension_changed.emit(ascension_level)
+	if persist:
+		save_meta()
+
+
+func get_ascension_modifiers() -> Dictionary:
+	var lvl := float(ascension_level)
+	return {
+		"hp_mult": 1.0 + lvl * 0.22,
+		"dmg_mult": 1.0 + lvl * 0.16,
+		"speed_mult": 1.0 + lvl * 0.06,
+		"mote_mult": 1.0 + lvl * 0.25,
+	}
+
+
+func get_skin_def(skin_id: String = "") -> Dictionary:
+	var sid := active_skin_id if skin_id == "" else skin_id
+	for s in SKIN_DEFS:
+		if String(s["id"]) == sid:
+			return s
+	return SKIN_DEFS[0]
+
+
+func is_skin_unlocked(skin_id: String) -> bool:
+	var d := get_skin_def(skin_id)
+	var req := String(d.get("req_type", "default"))
+	var val := int(d.get("req_val", 0))
+	match req:
+		"kills": return total_kills >= val
+		"depth": return best_depth >= val
+		"streak": return best_streak >= val
+		_: return true
+
+
+func set_skin(skin_id: String, persist: bool = true) -> bool:
+	if not is_skin_unlocked(skin_id):
+		return false
+	active_skin_id = skin_id
+	skin_changed.emit(active_skin_id)
+	if persist:
+		save_meta()
+	return true
+
+
+func record_discovery(category: String, id: String) -> void:
+	if id == "":
+		return
+	var changed := false
+	match category:
+		"relics":
+			if not discovered_relics.has(id):
+				discovered_relics[id] = true
+				changed = true
+		"weapons":
+			if not discovered_weapons.has(id):
+				discovered_weapons[id] = true
+				changed = true
+		"enemies":
+			if not discovered_enemies.has(id):
+				discovered_enemies[id] = true
+				changed = true
+		"lore":
+			if not discovered_lore.has(id):
+				discovered_lore[id] = true
+				changed = true
+	if changed:
+		codex_updated.emit()
+
+
+func add_scroll(stat_name: String) -> void:
+	if not scrolls.has(stat_name):
+		return
+	var prev_max := max_hp
+	scrolls[stat_name] = int(scrolls[stat_name]) + 1
+	var mods := get_stat_modifiers()
+	max_hp = mods["max_hp"]
+	if max_hp > prev_max:
+		hp += (max_hp - prev_max)
+	hp = clampf(hp, 1.0, max_hp)
+	scrolls_changed.emit(scrolls)
+	hp_changed.emit(hp, max_hp)
+
+
+func apply_curse(kills_required: int = 3) -> void:
+	curse_remaining += kills_required
+	curse_changed.emit(curse_remaining)
+
+
+func add_motes(amount: int) -> void:
+	if amount <= 0:
+		return
+	run_motes += amount
+	motes_changed.emit(run_motes, bank_motes)
+
+
+func add_soul(amount: float) -> void:
+	soul = clampf(soul + amount, 0.0, MAX_SOUL)
+	soul_changed.emit(soul, MAX_SOUL)
+
+
+func spend_soul(amount: float = SPELL_SOUL_COST) -> bool:
+	if soul < amount:
+		return false
+	soul = maxf(0.0, soul - amount)
+	soul_changed.emit(soul, MAX_SOUL)
+	return true
+
+
+func heal(amount: float) -> void:
+	hp = clampf(hp + amount, 0.0, max_hp)
+	rally_hp = maxf(0.0, rally_hp - amount)
+	hp_changed.emit(hp, max_hp)
+	rally_changed.emit(rally_hp, max_hp)
+
+
+func recover_rally(amount: float) -> float:
+	if rally_hp <= 0.0 or amount <= 0.0:
+		return 0.0
+	var gain := minf(rally_hp, amount)
+	rally_hp -= gain
+	hp = clampf(hp + gain, 0.0, max_hp)
+	hp_changed.emit(hp, max_hp)
+	rally_changed.emit(rally_hp, max_hp)
+	return gain
+
+
+func take_damage(amount: float) -> bool:
+	if curse_remaining > 0:
+		hp = 0.0
+		rally_hp = 0.0
+		kill_streak = 0
+		curse_remaining = 0
+		streak_changed.emit(kill_streak)
+		curse_changed.emit(curse_remaining)
+		hp_changed.emit(hp, max_hp)
+		rally_changed.emit(rally_hp, max_hp)
+		return true
+
+	var actual := minf(hp, amount)
+	hp = maxf(0.0, hp - amount)
+	var s_lvl := int(scrolls.get("survival", 0))
+	var rally_ratio := minf(0.96, 0.85 + float(s_lvl) * 0.03)
+	rally_hp = minf(max_hp - hp, rally_hp + actual * rally_ratio)
+	rally_timer = RALLY_WINDOW_SEC + float(s_lvl) * 0.25
+	kill_streak = 0
+	streak_changed.emit(kill_streak)
+	hp_changed.emit(hp, max_hp)
+	rally_changed.emit(rally_hp, max_hp)
+	return hp <= 0.0
+
+
+func use_flask() -> bool:
+	if flasks <= 0 or hp >= max_hp:
+		return false
+	flasks -= 1
+	heal(max_hp * 0.45)
+	flasks_changed.emit(flasks, max_flasks)
+	return true
+
+
+func add_relic(relic_id: String) -> bool:
+	if relic_ids.has(relic_id):
+		return false
+	var data := DataLoader.get_relic(relic_id)
+	if data.is_empty():
+		return false
+	relic_ids[relic_id] = true
+	relics.append(data)
+
+	var prev_max := max_hp
+	var mods := get_stat_modifiers()
+	max_hp = mods["max_hp"]
+	if max_hp > prev_max:
+		hp += (max_hp - prev_max)
+	hp = clampf(hp, 1.0, max_hp)
+	max_flasks = mods["max_flasks"]
+
+	hp_changed.emit(hp, max_hp)
+	flasks_changed.emit(flasks, max_flasks)
+	relics_changed.emit(relics)
+	return true
+
+
+func has_relic(relic_id: String) -> bool:
+	return relic_ids.has(relic_id)
+
+
+func pick_relic_choices(count: int = 3, rng: RandomNumberGenerator = null, min_rarity: String = "") -> Array:
+	var pool: Array = []
+	for r in DataLoader.relics:
+		if r is Dictionary and not relic_ids.has(String(r["id"])):
+			if min_rarity == "" or String(r.get("rarity", "")) == min_rarity:
+				pool.append(r)
+	if pool.is_empty() and min_rarity != "":
+		return pick_relic_choices(count, rng, "")
+	if pool.is_empty():
+		return []
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	var shuffled := pool.duplicate()
+	for i in range(shuffled.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: Variant = shuffled[i]
+		shuffled[i] = shuffled[j]
+		shuffled[j] = tmp
+	return shuffled.slice(0, mini(count, shuffled.size()))
+
+
+func get_stat_modifiers() -> Dictionary:
+	var vit_rank := int(upgrade_ranks.get("vitality_bloom", 0))
+	var edge_rank := int(upgrade_ranks.get("spirit_edge", 0))
+	var dew_rank := int(upgrade_ranks.get("dew_vessel", 0))
+
+	var b_lvl := int(scrolls.get("brutality", 0))
+	var t_lvl := int(scrolls.get("tactics", 0))
+	var s_lvl := int(scrolls.get("survival", 0))
+
+	# Dead Cells compounding Power Scroll scaling
+	var melee_scroll_mult := pow(1.15, float(b_lvl))
+	var spell_scroll_mult := pow(1.15, float(t_lvl))
+	var scroll_hp_mult := pow(1.12, float(s_lvl)) * pow(1.05, float(b_lvl + t_lvl))
+
+	var hp_mult := 1.0
+	var dmg_mult := 1.0
+	var move_mult := 1.0
+	var dash_cd_mult := 1.0
+	var finisher_bonus := 0.0
+	var combo_shockwave := false
+	var dash_burst_dmg := 0.0
+	var dash_burst_radius := 115.0
+	var pogo_reset_dash := false
+	var pogo_energy := 0.0
+	var kill_heal := 0.0
+	var chill_dur := 0.0
+	var chill_slow := 0.0
+	var chilled_bonus_mult := 0.0
+	var lance_chain_count := 0
+	var lance_chain_mult := 0.6
+	var lance_chain_range := 260.0
+	var poison_dps := 0.0
+	var poison_duration := 0.0
+	var poisoned_bonus_mult := 0.0
+	var bleed_dps := 0.0
+	var bleed_duration := 0.0
+	var parry_nova_dmg := 0.0
+	var cursed_dmg_mult := 0.0
+	var cursed_speed_mult := 0.0
+	var frost_shatter_dmg := 0.0
+	var spell_soul_refund := 0.0
+	var spell_ward_dur := 0.0
+	var extra_jumps := 0
+	var air_dmg_mult := 0.0
+	var execute_bonus_mult := 0.0
+	var affix_breaks_shields := false
+	var affix_soul_on_hit := 0.0
+	var affix_rally_bonus := 0.0
+	var affix_finisher_heal := 0.0
+
+	for r in relics:
+		var fx: Dictionary = r.get("effects", {})
+		hp_mult += float(fx.get("max_hp_mult", 0.0))
+		dmg_mult += float(fx.get("damage_mult", 0.0))
+		move_mult += float(fx.get("move_speed_mult", 0.0))
+		dash_cd_mult += float(fx.get("dash_cooldown_mult", 0.0))
+		finisher_bonus += float(fx.get("combo_finisher_mult", 0.0))
+		if bool(fx.get("combo_shockwave", false)):
+			combo_shockwave = true
+		dash_burst_dmg += float(fx.get("dash_burst_damage", 0.0))
+		if fx.has("dash_burst_radius"):
+			dash_burst_radius = maxf(dash_burst_radius, float(fx.get("dash_burst_radius", 115.0)))
+		if bool(fx.get("pogo_reset_dash", false)):
+			pogo_reset_dash = true
+		pogo_energy += float(fx.get("pogo_energy_gain", 0.0))
+		kill_heal += float(fx.get("kill_heal", 0.0))
+		chill_dur = maxf(chill_dur, float(fx.get("chill_duration", 0.0)))
+		chill_slow = maxf(chill_slow, float(fx.get("chill_slow", 0.0)))
+		chilled_bonus_mult += float(fx.get("chilled_bonus_mult", 0.0))
+		lance_chain_count += int(fx.get("lance_chain_count", 0))
+		if fx.has("lance_chain_mult"):
+			lance_chain_mult = float(fx.get("lance_chain_mult", 0.6))
+		if fx.has("lance_chain_range"):
+			lance_chain_range = float(fx.get("lance_chain_range", 260.0))
+		poison_dps += float(fx.get("poison_dps", 0.0))
+		poison_duration = maxf(poison_duration, float(fx.get("poison_duration", 0.0)))
+		poisoned_bonus_mult += float(fx.get("poisoned_bonus_mult", 0.0))
+		bleed_dps += float(fx.get("bleed_dps", 0.0))
+		bleed_duration = maxf(bleed_duration, float(fx.get("bleed_duration", 0.0)))
+		parry_nova_dmg += float(fx.get("parry_nova_damage", 0.0))
+		cursed_dmg_mult += float(fx.get("cursed_dmg_mult", 0.0))
+		cursed_speed_mult += float(fx.get("cursed_speed_mult", 0.0))
+		frost_shatter_dmg += float(fx.get("frost_shatter_damage", 0.0))
+		spell_soul_refund += float(fx.get("spell_soul_refund", 0.0))
+		spell_ward_dur = maxf(spell_ward_dur, float(fx.get("spell_ward_duration", 0.0)))
+		extra_jumps += int(fx.get("extra_jumps", 0))
+		air_dmg_mult += float(fx.get("air_damage_mult", 0.0))
+		execute_bonus_mult += float(fx.get("execute_bonus_mult", 0.0))
+
+	var w := get_active_weapon()
+	var aff := get_active_affix()
+	if not aff.is_empty():
+		poison_dps += float(aff.get("poison_dps", 0.0))
+		poison_duration = maxf(poison_duration, float(aff.get("poison_duration", 0.0)))
+		bleed_dps += float(aff.get("bleed_dps", 0.0))
+		bleed_duration = maxf(bleed_duration, float(aff.get("bleed_duration", 0.0)))
+		if bool(aff.get("breaks_shields", false)):
+			affix_breaks_shields = true
+		affix_soul_on_hit += float(aff.get("soul_on_hit", 0.0))
+		chill_dur = maxf(chill_dur, float(aff.get("chill_duration", 0.0)))
+		chill_slow = maxf(chill_slow, float(aff.get("chill_slow", 0.0)))
+		affix_rally_bonus += float(aff.get("rally_bonus_mult", 0.0))
+		affix_finisher_heal += float(aff.get("finisher_kill_heal", 0.0))
+	if bool(w.get("innate_bleed", false)):
+		bleed_dps = maxf(bleed_dps, 6.0)
+		bleed_duration = maxf(bleed_duration, 3.0)
+
+	if curse_remaining > 0:
+		dmg_mult += cursed_dmg_mult
+		move_mult += cursed_speed_mult
+
+	var w_combo: Array = w.get("combo_damages", [18.0, 22.0, 29.0])
+	var edge_mult := 1.0 + float(edge_rank) * 0.08
+	var best_scroll_mult := maxf(melee_scroll_mult, spell_scroll_mult)
+	var combo_dmgs := [
+		float(w_combo[0]) * edge_mult * dmg_mult * melee_scroll_mult,
+		float(w_combo[1]) * edge_mult * dmg_mult * melee_scroll_mult,
+		float(w_combo[2]) * edge_mult * dmg_mult * melee_scroll_mult * (1.0 + finisher_bonus),
+	]
+
+	var calc_max_hp := maxf(30.0, (BASE_MAX_HP + vit_rank * 20.0) * maxf(0.3, hp_mult) * scroll_hp_mult)
+
+	return {
+		"max_hp": roundf(calc_max_hp),
+		"max_flasks": BASE_FLASKS + dew_rank + run_bonus_flasks,
+		"damage_mult": dmg_mult,
+		"melee_scroll_mult": melee_scroll_mult,
+		"spell_scroll_mult": spell_scroll_mult,
+		"rally_recovery_mult": 1.0 + float(s_lvl) * 0.18 + affix_rally_bonus,
+		"parry_stagger_dur": 1.6 + float(s_lvl) * 0.30,
+		"parry_soul_gain": 20.0 + float(s_lvl) * 4.0,
+		"parry_nova_damage": parry_nova_dmg * edge_mult * dmg_mult * best_scroll_mult,
+		"combo_damages": combo_dmgs,
+		"weapon_cooldown": float(w.get("cooldown", 0.19)),
+		"weapon_range_mult": float(w.get("range_mult", 1.0)),
+		"weapon_crit_mult": float(w.get("crit_mult", 1.0)),
+		"pogo_bonus_mult": float(w.get("pogo_bonus_mult", 0.0)),
+		"soul_bonus_on_hit": float(w.get("soul_bonus_on_hit", 0.0)) + affix_soul_on_hit,
+		"breaks_shields": bool(w.get("breaks_shields", false)) or affix_breaks_shields,
+		"shade_crit": bool(w.get("shade_crit", false)),
+		"spell_damage": 38.0 * edge_mult * dmg_mult * spell_scroll_mult,
+		"lance_damage": 38.0 * edge_mult * dmg_mult * spell_scroll_mult,
+		"spell_soul_refund": spell_soul_refund,
+		"spell_ward_duration": spell_ward_dur,
+		"move_speed": BASE_MOVE_SPEED * maxf(0.5, move_mult),
+		"dash_cooldown": maxf(0.18, BASE_DASH_COOLDOWN * maxf(0.35, dash_cd_mult)),
+		"extra_jumps": extra_jumps,
+		"air_damage_mult": air_dmg_mult,
+		"execute_bonus_mult": execute_bonus_mult,
+		"combo_shockwave": combo_shockwave,
+		"dash_burst_damage": dash_burst_dmg * edge_mult * dmg_mult * best_scroll_mult,
+		"dash_burst_radius": dash_burst_radius,
+		"pogo_reset_dash": pogo_reset_dash,
+		"pogo_energy_gain": pogo_energy,
+		"kill_heal": kill_heal + affix_finisher_heal,
+		"chill_duration": chill_dur,
+		"chill_slow": chill_slow,
+		"chilled_bonus_mult": chilled_bonus_mult,
+		"frost_shatter_damage": frost_shatter_dmg * edge_mult * dmg_mult * best_scroll_mult,
+		"poison_dps": poison_dps * edge_mult * dmg_mult,
+		"poison_duration": poison_duration,
+		"poisoned_bonus_mult": poisoned_bonus_mult,
+		"bleed_dps": bleed_dps * edge_mult * dmg_mult,
+		"bleed_duration": bleed_duration,
+		"lance_chain_count": lance_chain_count,
+		"lance_chain_mult": lance_chain_mult,
+		"lance_chain_range": lance_chain_range,
+	}
+
+
+func get_upgrade_cost(upgrade_id: String) -> int:
+	var u := DataLoader.get_upgrade(upgrade_id)
+	if u.is_empty():
+		return 999999
+	var rank := int(upgrade_ranks.get(upgrade_id, 0))
+	return int(u.get("base_cost", 30)) + rank * int(u.get("cost_step", 25))
+
+
+func buy_upgrade(upgrade_id: String) -> bool:
+	var u := DataLoader.get_upgrade(upgrade_id)
+	if u.is_empty():
+		return false
+	var rank := int(upgrade_ranks.get(upgrade_id, 0))
+	var max_rank := int(u.get("max_rank", 1))
+	if rank >= max_rank:
+		return false
+	var cost := get_upgrade_cost(upgrade_id)
+	# Sanctuary meta upgrades strictly spend permanent bank_motes!
+	if bank_motes < cost:
+		return false
+	bank_motes -= cost
+	upgrade_ranks[upgrade_id] = rank + 1
+
+	var prev_max := max_hp
+	var prev_flasks := max_flasks
+	var mods := get_stat_modifiers()
+	max_hp = mods["max_hp"]
+	if max_hp > prev_max:
+		hp += (max_hp - prev_max)
+	max_flasks = mods["max_flasks"]
+	if max_flasks > prev_flasks:
+		flasks += (max_flasks - prev_flasks)
+
+	_emit_all_stats()
+	save_meta()
+	return true
+
+
+func record_kill(motes: int) -> bool:
+	run_kills += 1
+	total_kills += 1
+	kill_streak += 1
+	if kill_streak > best_streak:
+		best_streak = kill_streak
+	streak_changed.emit(kill_streak)
+
+	if curse_remaining > 0:
+		curse_remaining = maxi(0, curse_remaining - 1)
+		curse_changed.emit(curse_remaining)
+
+	add_motes(motes)
+	var mods := get_stat_modifiers()
+	if mods["kill_heal"] > 0.0:
+		heal(mods["kill_heal"])
+
+	# Flawless Kill Streak milestones (Dead Cells style!)
+	var milestone_hit := false
+	if kill_streak == 5 or kill_streak == 10 or (kill_streak > 10 and kill_streak % 10 == 0):
+		add_motes(25)
+		heal(12.0)
+		milestone_hit = true
+	return milestone_hit
+
+
+func serialize_meta() -> Dictionary:
+	return {
+		"version": SAVE_VERSION,
+		"bank_motes": bank_motes,
+		"upgrade_ranks": upgrade_ranks.duplicate(),
+		"best_depth": best_depth,
+		"best_streak": best_streak,
+		"total_runs": total_runs,
+		"total_kills": total_kills,
+		"ascension_level": ascension_level,
+		"max_ascension_unlocked": max_ascension_unlocked,
+		"active_skin_id": active_skin_id,
+		"discovered_relics": discovered_relics.duplicate(),
+		"discovered_weapons": discovered_weapons.duplicate(),
+		"discovered_enemies": discovered_enemies.duplicate(),
+		"discovered_lore": discovered_lore.duplicate(),
+	}
+
+
+func deserialize_meta(data: Dictionary) -> void:
+	bank_motes = maxi(0, int(data.get("bank_motes", 0)))
+	var ur: Variant = data.get("upgrade_ranks", {})
+	upgrade_ranks = ur.duplicate() if ur is Dictionary else {}
+	best_depth = maxi(1, int(data.get("best_depth", 1)))
+	best_streak = maxi(0, int(data.get("best_streak", 0)))
+	total_runs = maxi(0, int(data.get("total_runs", 0)))
+	total_kills = maxi(0, int(data.get("total_kills", 0)))
+	max_ascension_unlocked = clampi(int(data.get("max_ascension_unlocked", 1)), 1, 3)
+	ascension_level = clampi(int(data.get("ascension_level", 0)), 0, max_ascension_unlocked)
+	active_skin_id = String(data.get("active_skin_id", "moonlit_silver"))
+	var dr: Variant = data.get("discovered_relics", {})
+	discovered_relics = dr.duplicate() if dr is Dictionary else {}
+	var dw: Variant = data.get("discovered_weapons", { "luminous_nail": true })
+	discovered_weapons = dw.duplicate() if dw is Dictionary else { "luminous_nail": true }
+	var de: Variant = data.get("discovered_enemies", {})
+	discovered_enemies = de.duplicate() if de is Dictionary else {}
+	var dl: Variant = data.get("discovered_lore", {})
+	discovered_lore = dl.duplicate() if dl is Dictionary else {}
+
+
+func save_meta(path: String = SAVE_PATH) -> bool:
+	var tmp_path := path + ".tmp"
+	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(serialize_meta(), "  "))
+	file.close()
+	var dir := DirAccess.open(path.get_base_dir())
+	if dir != null:
+		if FileAccess.file_exists(path):
+			dir.remove(path.get_file())
+		var err := dir.rename(tmp_path.get_file(), path.get_file())
+		return err == OK
+	return false
+
+
+func load_meta(path: String = SAVE_PATH) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return false
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if parsed is Dictionary:
+		deserialize_meta(parsed)
+		return true
+	return false
+
+
+func _emit_all_stats() -> void:
+	hp_changed.emit(hp, max_hp)
+	rally_changed.emit(rally_hp, max_hp)
+	soul_changed.emit(soul, MAX_SOUL)
+	flasks_changed.emit(flasks, max_flasks)
+	motes_changed.emit(run_motes, bank_motes)
+	relics_changed.emit(relics)
+	scrolls_changed.emit(scrolls)
+	weapon_changed.emit(get_active_weapon())
+	streak_changed.emit(kill_streak)
+	curse_changed.emit(curse_remaining)

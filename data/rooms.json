@@ -1,0 +1,428 @@
+{
+  "rooms": [
+    {
+      "id": "sanctuary_start",
+      "name": "Glimmerwood Sanctuary",
+      "biome": "glimmerwood",
+      "type": "sanctuary",
+      "width": 2000,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [280, 860],
+      "portal": [1740, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2240, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2000, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2240, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 480, "y": 700, "w": 260 },
+        { "x": 1220, "y": 700, "w": 280 },
+        { "x": 830, "y": 555, "w": 280 }
+      ],
+      "altar": [820, 860],
+      "weapon_rack": [1120, 860],
+      "lore_tablet": [1460, 860, "lore_sanctuary"],
+      "signposts": [
+        { "x": 540, "y": 790, "key": "combat_basics" },
+        { "x": 1420, "y": 790, "key": "spells_basics" }
+      ],
+      "water_pools": [
+        { "x": 1280, "w": 360 }
+      ],
+      "crystals": [
+        [1360, 700],
+        [1520, 860]
+      ],
+      "enemies": [],
+      "lights": [
+        { "x": 280, "y": 640, "color": "#5ef2ff", "energy": 1.35, "scale": 3.4 },
+        { "x": 820, "y": 690, "color": "#ffe699", "energy": 1.5, "scale": 3.8 },
+        { "x": 1120, "y": 740, "color": "#c99cff", "energy": 1.25, "scale": 3.0 },
+        { "x": 1740, "y": 700, "color": "#7dffb3", "energy": 1.4, "scale": 3.5 }
+      ]
+    },
+    {
+      "id": "mossy_canopy",
+      "name": "Mossy Canopy",
+      "biome": "glimmerwood",
+      "type": "combat",
+      "width": 2360,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [190, 860],
+      "portal": [2160, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2600, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2360, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2600, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 420, "y": 695, "w": 300 },
+        { "x": 860, "y": 545, "w": 310 },
+        { "x": 1280, "y": 695, "w": 320 },
+        { "x": 1680, "y": 555, "w": 280 }
+      ],
+      "scroll_pedestal": [1015, 545],
+      "crystals": [
+        [560, 695],
+        [1820, 555],
+        [620, 860]
+      ],
+      "enemies": [
+        { "type": "bramble_stalker", "x": 790, "y": 860 },
+        { "type": "spore_wisp", "x": 1120, "y": 420 },
+        { "type": "thorn_sentinel", "x": 1520, "y": 860 },
+        { "type": "vine_hopper", "x": 1820, "y": 860 }
+      ],
+      "lights": [
+        { "x": 540, "y": 620, "color": "#5ef2ff", "energy": 1.25, "scale": 3.4 },
+        { "x": 1020, "y": 440, "color": "#ffe699", "energy": 1.35, "scale": 3.8 },
+        { "x": 1760, "y": 490, "color": "#7dffb3", "energy": 1.2, "scale": 3.2 },
+        { "x": 2160, "y": 710, "color": "#5ef2ff", "energy": 1.3, "scale": 3.4 }
+      ]
+    },
+    {
+      "id": "sunken_ruins",
+      "name": "Sunken Ruins",
+      "biome": "glimmerwood",
+      "type": "combat",
+      "width": 2520,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [190, 860],
+      "portal": [2320, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2760, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2520, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2760, "h": 200 },
+        { "x": 1080, "y": 725, "w": 240, "h": 140 }
+      ],
+      "one_way": [
+        { "x": 380, "y": 695, "w": 260 },
+        { "x": 740, "y": 540, "w": 270 },
+        { "x": 1110, "y": 420, "w": 220 },
+        { "x": 1450, "y": 560, "w": 290 },
+        { "x": 1820, "y": 695, "w": 280 }
+      ],
+      "cursed_chest": [1220, 420],
+      "scroll_pedestal": [1590, 560],
+      "water_pools": [
+        { "x": 620, "w": 420 }
+      ],
+      "crystals": [
+        [920, 860],
+        [1940, 695]
+      ],
+      "enemies": [
+        { "type": "bramble_stalker", "x": 720, "y": 860 },
+        { "type": "spore_wisp", "x": 960, "y": 390 },
+        { "type": "thorn_sentinel", "x": 1580, "y": 860 },
+        { "type": "vine_hopper", "x": 1950, "y": 860 }
+      ],
+      "lights": [
+        { "x": 500, "y": 600, "color": "#5ef2ff", "energy": 1.3, "scale": 3.5 },
+        { "x": 1200, "y": 360, "color": "#c99cff", "energy": 1.45, "scale": 4.0 },
+        { "x": 1860, "y": 610, "color": "#7dffb3", "energy": 1.25, "scale": 3.4 },
+        { "x": 2320, "y": 700, "color": "#5ef2ff", "energy": 1.3, "scale": 3.4 }
+      ]
+    },
+    {
+      "id": "glowing_chasm",
+      "name": "Glowing Chasm",
+      "biome": "glimmerwood",
+      "type": "combat",
+      "width": 2440,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [190, 860],
+      "portal": [2240, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2680, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2440, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2680, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 360, "y": 700, "w": 240 },
+        { "x": 640, "y": 540, "w": 240 },
+        { "x": 960, "y": 390, "w": 280 },
+        { "x": 1320, "y": 540, "w": 260 },
+        { "x": 1680, "y": 695, "w": 260 },
+        { "x": 1040, "y": 695, "w": 260 }
+      ],
+      "scroll_pedestal": [1100, 390],
+      "cursed_chest": [1820, 695],
+      "crystals": [
+        [1160, 695],
+        [460, 700]
+      ],
+      "enemies": [
+        { "type": "spore_wisp", "x": 760, "y": 420 },
+        { "type": "vine_hopper", "x": 1080, "y": 860 },
+        { "type": "spore_wisp", "x": 1480, "y": 380 },
+        { "type": "thorn_sentinel", "x": 1820, "y": 860 }
+      ],
+      "lights": [
+        { "x": 450, "y": 610, "color": "#7dffb3", "energy": 1.3, "scale": 3.5 },
+        { "x": 1100, "y": 320, "color": "#5ef2ff", "energy": 1.5, "scale": 4.2 },
+        { "x": 1760, "y": 600, "color": "#ffe699", "energy": 1.25, "scale": 3.4 },
+        { "x": 2240, "y": 700, "color": "#5ef2ff", "energy": 1.35, "scale": 3.5 }
+      ]
+    },
+    {
+      "id": "relic_shrine",
+      "name": "Twilight Shrine",
+      "biome": "glimmerwood",
+      "type": "relic",
+      "width": 1960,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [240, 860],
+      "portal": [1710, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2200, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 1960, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2200, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 540, "y": 700, "w": 240 },
+        { "x": 1180, "y": 700, "w": 240 },
+        { "x": 850, "y": 545, "w": 260 }
+      ],
+      "relic_pedestal": [980, 860],
+      "heal_spring": [580, 860],
+      "merchant": [1320, 860],
+      "water_pools": [
+        { "x": 420, "w": 400 }
+      ],
+      "crystals": [
+        [980, 545],
+        [1520, 860]
+      ],
+      "enemies": [],
+      "lights": [
+        { "x": 580, "y": 720, "color": "#7dffb3", "energy": 1.35, "scale": 3.2 },
+        { "x": 980, "y": 650, "color": "#ffe699", "energy": 1.75, "scale": 4.4 },
+        { "x": 1320, "y": 720, "color": "#c99cff", "energy": 1.4, "scale": 3.4 },
+        { "x": 1710, "y": 700, "color": "#5ef2ff", "energy": 1.35, "scale": 3.4 }
+      ]
+    },
+    {
+      "id": "warden_glade",
+      "name": "Root Warden's Glade",
+      "biome": "glimmerwood",
+      "type": "boss",
+      "width": 2200,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [280, 860],
+      "portal": [1960, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2440, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2200, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2440, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 420, "y": 670, "w": 280 },
+        { "x": 1480, "y": 670, "w": 280 },
+        { "x": 940, "y": 510, "w": 320 }
+      ],
+      "water_pools": [
+        { "x": 860, "w": 480 }
+      ],
+      "crystals": [
+        [520, 670],
+        [1640, 670]
+      ],
+      "enemies": [
+        { "type": "root_warden", "x": 1360, "y": 860 }
+      ],
+      "lights": [
+        { "x": 560, "y": 590, "color": "#5ef2ff", "energy": 1.2, "scale": 3.6 },
+        { "x": 1100, "y": 460, "color": "#ffe699", "energy": 1.5, "scale": 4.4 },
+        { "x": 1620, "y": 590, "color": "#ff6e42", "energy": 1.15, "scale": 3.4 },
+        { "x": 1960, "y": 700, "color": "#7dffb3", "energy": 1.35, "scale": 3.5 }
+      ]
+    },
+    {
+      "id": "conservatory_gallery",
+      "name": "Sunken Glass Conservatory",
+      "biome": "conservatory",
+      "type": "combat",
+      "width": 2440,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [190, 860],
+      "portal": [2240, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2680, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2440, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2680, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 380, "y": 700, "w": 260 },
+        { "x": 760, "y": 555, "w": 280 },
+        { "x": 1340, "y": 555, "w": 280 },
+        { "x": 1760, "y": 700, "w": 280 }
+      ],
+      "crumbling_platforms": [
+        { "x": 1060, "y": 685, "w": 230 }
+      ],
+      "crystal_hazards": [
+        { "x": 960, "y": 860, "w": 120 },
+        { "x": 1520, "y": 860, "w": 120 }
+      ],
+      "scroll_pedestal": [900, 555],
+      "lore_tablet": [480, 860, "lore_conservatory"],
+      "water_pools": [
+        { "x": 580, "w": 320 }
+      ],
+      "crystals": [
+        [1460, 555],
+        [1900, 700]
+      ],
+      "enemies": [
+        { "type": "vine_hopper", "x": 760, "y": 860 },
+        { "type": "spore_wisp", "x": 1160, "y": 420 },
+        { "type": "thorn_sentinel", "x": 1680, "y": 860 },
+        { "type": "spore_wisp", "x": 1920, "y": 460 }
+      ],
+      "lights": [
+        { "x": 520, "y": 620, "color": "#7ce8ff", "energy": 1.35, "scale": 3.8 },
+        { "x": 1160, "y": 460, "color": "#c99cff", "energy": 1.5, "scale": 4.2 },
+        { "x": 1820, "y": 620, "color": "#64b8ff", "energy": 1.35, "scale": 3.6 },
+        { "x": 2240, "y": 700, "color": "#9be7ff", "energy": 1.4, "scale": 3.5 }
+      ]
+    },
+    {
+      "id": "prism_vault",
+      "name": "Prism Vault",
+      "biome": "conservatory",
+      "type": "combat",
+      "width": 2360,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [190, 860],
+      "portal": [2160, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2600, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2360, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2600, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 420, "y": 690, "w": 260 },
+        { "x": 1620, "y": 690, "w": 260 },
+        { "x": 960, "y": 540, "w": 360 }
+      ],
+      "crumbling_platforms": [
+        { "x": 700, "y": 620, "w": 210 },
+        { "x": 1360, "y": 620, "w": 210 }
+      ],
+      "crystal_hazards": [
+        { "x": 820, "y": 860, "w": 110 }
+      ],
+      "cursed_chest": [1140, 540],
+      "crystals": [
+        [520, 690],
+        [1740, 690]
+      ],
+      "enemies": [
+        { "type": "hollowed_stag", "x": 1320, "y": 860 },
+        { "type": "spore_wisp", "x": 1680, "y": 420 }
+      ],
+      "lights": [
+        { "x": 620, "y": 610, "color": "#88d8ff", "energy": 1.3, "scale": 3.8 },
+        { "x": 1140, "y": 450, "color": "#d88aff", "energy": 1.55, "scale": 4.4 },
+        { "x": 1700, "y": 600, "color": "#7ce8ff", "energy": 1.3, "scale": 3.6 }
+      ]
+    },
+    {
+      "id": "moonlit_reliquary",
+      "name": "Moonlit Reliquary",
+      "biome": "conservatory",
+      "type": "relic",
+      "width": 1960,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [240, 860],
+      "portal": [1710, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2200, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 1960, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2200, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 540, "y": 700, "w": 240 },
+        { "x": 1180, "y": 700, "w": 240 },
+        { "x": 850, "y": 545, "w": 260 }
+      ],
+      "relic_pedestal": [980, 860],
+      "heal_spring": [580, 860],
+      "merchant": [1320, 860],
+      "lore_tablet": [1490, 860, "lore_reliquary"],
+      "water_pools": [
+        { "x": 420, "w": 420 }
+      ],
+      "crystals": [
+        [980, 545]
+      ],
+      "enemies": [],
+      "lights": [
+        { "x": 580, "y": 720, "color": "#7ce8ff", "energy": 1.35, "scale": 3.4 },
+        { "x": 980, "y": 650, "color": "#d8a8ff", "energy": 1.65, "scale": 4.2 },
+        { "x": 1320, "y": 720, "color": "#88c8ff", "energy": 1.35, "scale": 3.6 }
+      ]
+    },
+    {
+      "id": "mirror_sanctum",
+      "name": "Mirror Sanctum",
+      "biome": "conservatory",
+      "type": "boss",
+      "width": 2240,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [260, 860],
+      "portal": [1990, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2480, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2240, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2480, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 420, "y": 670, "w": 280 },
+        { "x": 1520, "y": 670, "w": 280 },
+        { "x": 960, "y": 515, "w": 320 }
+      ],
+      "crumbling_platforms": [
+        { "x": 720, "y": 605, "w": 200 },
+        { "x": 1300, "y": 605, "w": 200 }
+      ],
+      "water_pools": [
+        { "x": 860, "w": 520 }
+      ],
+      "crystals": [
+        [520, 670],
+        [1680, 670]
+      ],
+      "enemies": [
+        { "type": "mirror_warden", "x": 1400, "y": 860 }
+      ],
+      "lights": [
+        { "x": 580, "y": 590, "color": "#7ce8ff", "energy": 1.35, "scale": 3.8 },
+        { "x": 1120, "y": 460, "color": "#d098ff", "energy": 1.6, "scale": 4.6 },
+        { "x": 1660, "y": 590, "color": "#64b8ff", "energy": 1.35, "scale": 3.8 },
+        { "x": 1990, "y": 700, "color": "#9be7ff", "energy": 1.4, "scale": 3.6 }
+      ]
+    }
+  ]
+}

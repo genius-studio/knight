@@ -1,0 +1,10 @@
+.godot/
+*.tmp
+*.log
+builds/
+.preview_captures/
+.DS_Store
+__pycache__/
+*.pyc
+export_presets.cfg
+assets/art/raw/

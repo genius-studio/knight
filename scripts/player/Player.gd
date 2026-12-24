@@ -1,0 +1,804 @@
+class_name Player
+extends CharacterBody2D
+
+signal player_died
+signal interact_prompt_changed(text: String)
+signal shockwave_requested(world_pos: Vector2, strength: float)
+
+const GRAVITY := 1580.0
+const MAX_FALL_SPEED := 940.0
+const JUMP_VELOCITY := -625.0
+const DOUBLE_JUMP_VELOCITY := -565.0
+const WALL_SLIDE_MAX_SPEED := 150.0
+const WALL_JUMP_VX := 450.0
+const WALL_JUMP_VY := -605.0
+const DASH_SPEED := 890.0
+const DASH_DURATION := 0.16
+const SHADE_CLOAK_COOLDOWN := 1.6
+const COYOTE_TIME := 0.115
+const JUMP_BUFFER_TIME := 0.13
+const HURT_INVULN_TIME := 0.85
+const NAIL_ART_CHARGE_TIME := 0.58
+const FOCUS_CHANNEL_TIME := 0.55
+
+var facing: float = 1.0
+var controls_enabled: bool = true
+var camera_rig: CameraRig = null
+var fx_container: Node2D = null
+
+var _rig: HeroineRig
+var _coyote_timer: float = 0.0
+var _jump_buffer: float = 0.0
+var _jumps_left: int = 2
+var _wall_slide_dir: float = 0.0
+var _wall_jump_lock: float = 0.0
+
+var _is_dashing: bool = false
+var _dash_timer: float = 0.0
+var _dash_cooldown: float = 0.0
+var _dash_dir: float = 1.0
+var _air_dash_available: bool = true
+var _afterimage_timer: float = 0.0
+var _last_dash_end_age: float = 9.0
+
+var _shade_cloak_ready: bool = true
+var _shade_cloak_timer: float = 0.0
+var _is_shade_dashing: bool = false
+var _shade_crit_timer: float = 0.0
+var _spell_ward_timer: float = 0.0
+
+var _combo_index: int = 0
+var _combo_reset_timer: float = 0.0
+var _attack_cooldown: float = 0.0
+var _attack_hold_time: float = 0.0
+var _nail_art_charged: bool = false
+
+var _is_diving: bool = false
+var _dive_timer: float = 0.0
+var _heal_hold_time: float = 0.0
+var _is_focusing: bool = false
+
+var _invuln_timer: float = 0.0
+var _drop_through_timer: float = 0.0
+var _was_grounded: bool = true
+var _dead: bool = false
+var _interactables: Array[Node] = []
+var _footstep_timer: float = 0.0
+var _focus_hum_played: bool = false
+
+
+func _ready() -> void:
+	add_to_group("player")
+	collision_layer = 4 # Player (Layer 3)
+	collision_mask = 1 | 2 # World + OneWay
+	floor_snap_length = 8.0
+
+	var col := CollisionShape2D.new()
+	var shape := CapsuleShape2D.new()
+	shape.radius = 14.0
+	shape.height = 46.0
+	col.shape = shape
+	col.position = Vector2(0, -37.0)
+	add_child(col)
+
+	_rig = HeroineRig.new()
+	add_child(_rig)
+
+	var shadow := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in range(16):
+		var a := float(i) / 16.0 * TAU
+		pts.append(Vector2(cos(a) * 20.0, sin(a) * 5.0))
+	shadow.polygon = pts
+	shadow.color = Color(0.0, 0.04, 0.08, 0.45)
+	shadow.z_index = -1
+	add_child(shadow)
+
+	InputDeviceTracker.device_changed.connect(_on_device_changed)
+	LocaleManager.locale_changed.connect(func(_l): _update_interact_prompt())
+	GameState.weapon_changed.connect(func(w: Dictionary):
+		if _rig != null:
+			_rig.set_weapon_data(w)
+	)
+
+
+func reset_for_room(spawn_pos: Vector2) -> void:
+	global_position = spawn_pos
+	velocity = Vector2.ZERO
+	_dead = false
+	_is_dashing = false
+	_is_shade_dashing = false
+	_is_diving = false
+	_is_focusing = false
+	_nail_art_charged = false
+	_attack_hold_time = 0.0
+	_heal_hold_time = 0.0
+	_dash_timer = 0.0
+	_dash_cooldown = 0.0
+	_attack_cooldown = 0.0
+	_invuln_timer = 0.0
+	_jumps_left = 2 + int(GameState.get_stat_modifiers().get("extra_jumps", 0))
+	_spell_ward_timer = 0.0
+	_air_dash_available = true
+	_interactables.clear()
+	interact_prompt_changed.emit("")
+	visible = true
+
+
+func register_interactable(node: Node) -> void:
+	if not _interactables.has(node):
+		_interactables.append(node)
+	_update_interact_prompt()
+
+
+func unregister_interactable(node: Node) -> void:
+	_interactables.erase(node)
+	_update_interact_prompt()
+
+
+func _on_device_changed(_d: String) -> void:
+	_update_interact_prompt()
+
+
+func _update_interact_prompt() -> void:
+	var best := _get_nearest_interactable()
+	if best == null:
+		interact_prompt_changed.emit("")
+	elif best.has_method("get_prompt_text"):
+		interact_prompt_changed.emit(String(best.get_prompt_text()))
+	else:
+		interact_prompt_changed.emit("%s Interact" % InputDeviceTracker.get_prompt("interact"))
+
+
+func _get_nearest_interactable() -> Node:
+	var best: Node = null
+	var best_d := 999999.0
+	for n in _interactables:
+		if is_instance_valid(n) and n is Node2D:
+			var d := global_position.distance_squared_to((n as Node2D).global_position)
+			if d < best_d:
+				best_d = d
+				best = n
+	return best
+
+
+func _physics_process(delta: float) -> void:
+	if _dead:
+		return
+
+	var mods := GameState.get_stat_modifiers()
+	var move_speed := float(mods["move_speed"])
+
+	if _dash_cooldown > 0.0:
+		_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	if _attack_cooldown > 0.0:
+		_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	if _combo_reset_timer > 0.0:
+		_combo_reset_timer -= delta
+		if _combo_reset_timer <= 0.0:
+			_combo_index = 0
+	if _invuln_timer > 0.0:
+		_invuln_timer = maxf(0.0, _invuln_timer - delta)
+	if _wall_jump_lock > 0.0:
+		_wall_jump_lock = maxf(0.0, _wall_jump_lock - delta)
+	if _shade_crit_timer > 0.0:
+		_shade_crit_timer = maxf(0.0, _shade_crit_timer - delta)
+	_last_dash_end_age += delta
+	if _drop_through_timer > 0.0:
+		_drop_through_timer -= delta
+		if _drop_through_timer <= 0.0:
+			collision_mask = 1 | 2
+
+	# Shade Cloak recharge
+	if not _shade_cloak_ready:
+		_shade_cloak_timer -= delta
+		if _shade_cloak_timer <= 0.0:
+			_shade_cloak_ready = true
+			GameState.shade_cloak_changed.emit(true, 1.0)
+		else:
+			GameState.shade_cloak_changed.emit(false, 1.0 - _shade_cloak_timer / SHADE_CLOAK_COOLDOWN)
+
+	var move_x := 0.0
+	var aim_y := 0.0
+	if controls_enabled:
+		move_x = Input.get_axis("move_left", "move_right")
+		aim_y = Input.get_axis("move_up", "move_down")
+		if absf(move_x) > 0.12 and _wall_jump_lock <= 0.0 and not _is_dashing and not _is_diving:
+			facing = 1.0 if move_x > 0.0 else -1.0
+
+		# Interact priority
+		if Input.is_action_just_pressed("interact"):
+			var target := _get_nearest_interactable()
+			if target != null and target.has_method("interact"):
+				target.interact(self)
+				_sync_rig(delta, false)
+				return
+
+		# Healing: Quick Tap (< 0.35s) = Dead Cells Flask, Hold >= 0.55s with SOUL = HK Focus!
+		var can_focus := is_on_floor() and absf(move_x) < 0.25 and GameState.soul >= GameState.SPELL_SOUL_COST and GameState.hp < GameState.max_hp
+		if Input.is_action_pressed("heal"):
+			if can_focus:
+				_heal_hold_time += delta
+				_is_focusing = _heal_hold_time > 0.12
+				if _is_focusing and not _focus_hum_played:
+					_focus_hum_played = true
+					AudioManager.play_sfx("focus_channel", -6.0, 0.03)
+				if _heal_hold_time >= FOCUS_CHANNEL_TIME:
+					if GameState.spend_soul(GameState.SPELL_SOUL_COST):
+						GameState.heal(36.0)
+						AudioManager.play_sfx("focus_complete", -2.0, 0.04)
+						_spawn_heal_burst()
+					_heal_hold_time = 0.0
+					_is_focusing = false
+					_focus_hum_played = false
+		elif Input.is_action_just_released("heal"):
+			# Zero deadzone: if Focus didn't trigger and HP < max, pop Flask cleanly!
+			if not _is_focusing and GameState.hp < GameState.max_hp and GameState.use_flask():
+				AudioManager.play_sfx("heal_flask", -2.0, 0.04)
+				_spawn_heal_burst()
+			_heal_hold_time = 0.0
+			_is_focusing = false
+			_focus_hum_played = false
+		else:
+			_heal_hold_time = 0.0
+			_is_focusing = false
+			_focus_hum_played = false
+
+		# Dash / Shade Cloak
+		if Input.is_action_just_pressed("dash") and _dash_cooldown <= 0.0 and (_air_dash_available or is_on_floor()) and not _is_diving:
+			_start_dash(move_x, mods)
+
+		# Attack & Nail Arts charging
+		if Input.is_action_just_pressed("attack") and _attack_cooldown <= 0.0 and not _is_diving:
+			_perform_attack(aim_y, mods)
+			_attack_hold_time = 0.0
+			_nail_art_charged = false
+		elif Input.is_action_pressed("attack") and not _is_diving:
+			_attack_hold_time += delta
+			if _attack_hold_time >= NAIL_ART_CHARGE_TIME and not _nail_art_charged:
+				_nail_art_charged = true
+				AudioManager.play_sfx("nail_charge_ready", -3.0, 0.03)
+		elif Input.is_action_just_released("attack"):
+			if _nail_art_charged:
+				_execute_nail_art(aim_y, mods)
+			_attack_hold_time = 0.0
+			_nail_art_charged = false
+
+		# Hollow Knight SOUL Spells (Cost 33 SOUL)
+		if Input.is_action_just_pressed("skill") and _attack_cooldown <= 0.0 and not _is_diving:
+			if aim_y < -0.55:
+				if GameState.spend_soul(GameState.SPELL_SOUL_COST):
+					_cast_howling_wraiths(mods)
+			elif aim_y > 0.55 and not is_on_floor():
+				if GameState.spend_soul(GameState.SPELL_SOUL_COST):
+					_cast_desolate_dive()
+			else:
+				if GameState.spend_soul(GameState.SPELL_SOUL_COST):
+					_cast_vengeful_spirit(mods)
+
+		# Jump buffer & drop-through
+		if Input.is_action_just_pressed("jump"):
+			if aim_y > 0.55 and is_on_floor():
+				_drop_through_timer = 0.22
+				collision_mask = 1
+				velocity.y = 140.0
+				position.y += 4.0
+			else:
+				_jump_buffer = JUMP_BUFFER_TIME
+		else:
+			_jump_buffer = maxf(0.0, _jump_buffer - delta)
+
+		if Input.is_action_just_released("jump") and velocity.y < -190.0 and not _is_dashing and not _is_diving:
+			velocity.y *= 0.45
+	else:
+		_jump_buffer = 0.0
+
+	var grounded := is_on_floor()
+	if grounded:
+		if _is_diving:
+			_finish_desolate_dive(mods)
+		elif not _was_grounded:
+			_rig.trigger_land_squash()
+			AudioManager.play_sfx("land_thud", -7.5, 0.10)
+			_spawn_dust_burst(global_position, 6)
+		elif absf(move_x) > 0.25 and not _is_dashing:
+			_footstep_timer -= delta
+			if _footstep_timer <= 0.0:
+				_footstep_timer = 0.24
+				AudioManager.play_sfx("footstep", -11.0, 0.14)
+		_coyote_timer = COYOTE_TIME
+		_jumps_left = 2 + int(mods["extra_jumps"])
+		_air_dash_available = true
+	else:
+		_coyote_timer = maxf(0.0, _coyote_timer - delta)
+	if _spell_ward_timer > 0.0:
+		_spell_ward_timer = maxf(0.0, _spell_ward_timer - delta)
+	_was_grounded = grounded
+
+	# Mantis Claw wall slide detection
+	_wall_slide_dir = 0.0
+	if not grounded and is_on_wall() and velocity.y > 0.0 and absf(move_x) > 0.15 and not _is_diving:
+		var wall_normal := get_wall_normal()
+		if (move_x < 0.0 and wall_normal.x > 0.5) or (move_x > 0.0 and wall_normal.x < -0.5):
+			_wall_slide_dir = -signf(wall_normal.x)
+
+	if _is_diving:
+		_dive_timer -= delta
+		velocity = Vector2(0.0, 1280.0)
+		_invuln_timer = maxf(_invuln_timer, 0.2)
+		if _dive_timer <= 0.0:
+			_finish_desolate_dive(mods)
+	elif _is_dashing:
+		_dash_timer -= delta
+		velocity = Vector2(_dash_dir * DASH_SPEED, 0.0)
+		_afterimage_timer -= delta
+		if _afterimage_timer <= 0.0:
+			_afterimage_timer = 0.030
+			_spawn_afterimage(_is_shade_dashing)
+		if _dash_timer <= 0.0:
+			_is_dashing = false
+			_is_shade_dashing = false
+			_last_dash_end_age = 0.0
+			velocity.x *= 0.55
+	else:
+		if _jump_buffer > 0.0:
+			if _coyote_timer > 0.0:
+				velocity.y = JUMP_VELOCITY
+				_coyote_timer = 0.0
+				_jump_buffer = 0.0
+				_jumps_left = 1
+				_rig.trigger_jump_squash()
+				AudioManager.play_sfx("jump", -6.0, 0.06)
+				_spawn_dust_burst(global_position, 5)
+			elif _wall_slide_dir != 0.0:
+				velocity.x = -_wall_slide_dir * WALL_JUMP_VX
+				velocity.y = WALL_JUMP_VY
+				facing = -_wall_slide_dir
+				_wall_jump_lock = 0.13
+				_jump_buffer = 0.0
+				_jumps_left = 1
+				_rig.trigger_jump_squash()
+				AudioManager.play_sfx("jump", -5.0, 0.08)
+				_spawn_dust_burst(global_position + Vector2(_wall_slide_dir * 12.0, -24.0), 5)
+			elif _jumps_left > 0:
+				velocity.y = DOUBLE_JUMP_VELOCITY
+				_jumps_left -= 1
+				_jump_buffer = 0.0
+				_rig.trigger_double_jump_spin()
+				AudioManager.play_sfx("double_jump", -5.0, 0.06)
+				var wings := SpellFX.MonarchWingsFX.new()
+				wings.global_position = global_position + Vector2(0, -40)
+				_add_fx(wings)
+
+		# Snappy Hollow Knight horizontal acceleration & stopping
+		if _wall_jump_lock <= 0.0 and not _is_focusing:
+			var target_vx := move_x * move_speed
+			var accel := 5600.0 if grounded else 3400.0
+			var decel := 6200.0 if grounded else 2400.0
+			velocity.x = move_toward(velocity.x, target_vx, (accel if absf(move_x) > 0.1 else decel) * delta)
+		elif _is_focusing:
+			velocity.x = move_toward(velocity.x, 0.0, 6200.0 * delta)
+
+		velocity.y += GRAVITY * delta
+		if _wall_slide_dir != 0.0 and velocity.y > WALL_SLIDE_MAX_SPEED:
+			velocity.y = WALL_SLIDE_MAX_SPEED
+		elif velocity.y > MAX_FALL_SPEED:
+			velocity.y = MAX_FALL_SPEED
+
+	move_and_slide()
+	_sync_rig(delta, _wall_slide_dir != 0.0)
+
+
+func _sync_rig(delta: float, wall_sliding: bool) -> void:
+	_rig.is_shade_dashing = _is_shade_dashing
+	_rig.is_focusing = _is_focusing
+	_rig.nail_art_charged = _nail_art_charged
+	_rig.shade_cloak_ready = _shade_cloak_ready
+	_rig.update_visuals(delta, velocity, facing, is_on_floor(), wall_sliding, _is_dashing, _invuln_timer)
+
+
+func _start_dash(move_x: float, mods: Dictionary) -> void:
+	_is_dashing = true
+	_dash_timer = DASH_DURATION
+	_dash_cooldown = float(mods["dash_cooldown"])
+	_dash_dir = signf(move_x) if absf(move_x) > 0.15 else facing
+	facing = _dash_dir
+	if not is_on_floor():
+		_air_dash_available = false
+	_afterimage_timer = 0.0
+
+	if _shade_cloak_ready:
+		_is_shade_dashing = true
+		_shade_cloak_ready = false
+		_shade_cloak_timer = SHADE_CLOAK_COOLDOWN
+		_invuln_timer = maxf(_invuln_timer, DASH_DURATION + 0.14)
+		_shade_crit_timer = 0.85
+		GameState.shade_cloak_changed.emit(false, 0.0)
+		AudioManager.play_sfx("shade_cloak", -3.0, 0.06)
+		_spawn_ring_burst(global_position + Vector2(0, -38), Color(0.55, 0.40, 1.0, 0.90), 54.0)
+	else:
+		# Normal Mothwing Dash: fast positioning burst WITHOUT phasing through attacks!
+		_is_shade_dashing = false
+		AudioManager.play_sfx("dash", -4.0, 0.06)
+		_spawn_ring_burst(global_position + Vector2(0, -38), Color(0.45, 0.98, 1.0, 0.85), 38.0)
+
+	var burst_dmg := float(mods["dash_burst_damage"])
+	if burst_dmg > 0.0:
+		_trigger_dash_detonation(global_position + Vector2(0, -36), float(mods["dash_burst_radius"]), burst_dmg)
+
+
+func _trigger_dash_detonation(center: Vector2, radius: float, dmg: float) -> void:
+	_spawn_ring_burst(center, Color(0.38, 0.96, 1.0, 0.95), radius * 1.15)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e is Node2D and center.distance_to((e as Node2D).global_position) <= radius:
+			if e.has_method("take_damage"):
+				e.take_damage(dmg, ((e as Node2D).global_position - center).normalized() * 240.0, false, { "breaks_shields": true })
+
+
+func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_dash_slash: bool = false) -> void:
+	var range_mult := float(mods["weapon_range_mult"]) * (1.42 if is_great else (1.55 if is_dash_slash else 1.0))
+	var slash_type := "side"
+	var offset := Vector2(facing * 68.0 * range_mult, -38.0)
+	var hit_radius := 64.0 * range_mult
+	var combo_dmgs: Array = mods["combo_damages"]
+	var dmg := float(combo_dmgs[_combo_index])
+	var is_finisher := (_combo_index == 2) or is_great or is_dash_slash
+
+	if is_great:
+		dmg = float(combo_dmgs[2]) * 2.1
+	elif is_dash_slash:
+		dmg = float(combo_dmgs[2]) * 1.9
+		velocity.x = facing * 520.0
+	elif not is_on_floor() and aim_y > 0.55:
+		slash_type = "down"
+		offset = Vector2(0.0, 14.0)
+		hit_radius = 66.0 * range_mult
+		dmg = float(combo_dmgs[1]) * 0.95
+	elif aim_y < -0.55:
+		slash_type = "up"
+		offset = Vector2(0.0, -90.0)
+		hit_radius = 66.0 * range_mult
+		dmg = float(combo_dmgs[0]) * 1.08
+
+	_attack_cooldown = float(mods["weapon_cooldown"]) * (1.28 if is_finisher and not is_great else 1.0)
+	_combo_reset_timer = 0.62
+	var swing_idx := 3 if slash_type == "up" else (4 if slash_type == "down" else _combo_index)
+	_rig.trigger_swing(swing_idx)
+
+	if is_great or is_dash_slash:
+		AudioManager.play_sfx("great_slash", -1.5, 0.04)
+		shockwave_requested.emit(global_position + offset, 0.72)
+	elif slash_type == "up":
+		AudioManager.play_sfx("nail_swing_up", -4.0, 0.08)
+	elif slash_type == "down":
+		AudioManager.play_sfx("nail_swing_down", -4.0, 0.08)
+	else:
+		AudioManager.play_sfx("slash_%d" % (_combo_index + 1), -4.0, 0.08)
+
+	var fx := SlashFX.new()
+	fx.setup(facing, slash_type, 2 if is_great or is_dash_slash else _combo_index, false)
+	fx.scale = Vector2.ONE * clampf(range_mult, 0.85, 1.55)
+	fx.global_position = global_position + Vector2(0, -38.0)
+	_add_fx(fx)
+
+	var hit_center := global_position + offset
+	var hit_anything := false
+	var pogo_hit := false
+	var parried := false
+	var hit_info := {
+		"chill_duration": float(mods["chill_duration"]),
+		"chill_slow": float(mods["chill_slow"]),
+		"chilled_bonus_mult": float(mods["chilled_bonus_mult"]),
+		"frost_shatter_damage": float(mods["frost_shatter_damage"]),
+		"can_shatter": is_finisher or is_great or is_dash_slash,
+		"poison_dps": float(mods["poison_dps"]),
+		"poison_duration": float(mods["poison_duration"]),
+		"poisoned_bonus_mult": float(mods["poisoned_bonus_mult"]),
+		"bleed_dps": float(mods["bleed_dps"]),
+		"bleed_duration": float(mods["bleed_duration"]),
+		"execute_bonus_mult": float(mods["execute_bonus_mult"]),
+		"breaks_shields": bool(mods["breaks_shields"]) or is_great or is_dash_slash,
+		"attacker_x": global_position.x,
+	}
+
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or not (e is Node2D):
+			continue
+		var e_pos := (e as Node2D).global_position + Vector2(0, -36.0)
+		if hit_center.distance_to(e_pos) <= hit_radius + _get_enemy_hit_padding(e):
+			# Hollow Knight PARRY CLASH check (NEVER hijack down-pogo strikes!)
+			if slash_type != "down" and e.has_method("is_parryable_attack") and bool(e.is_parryable_attack()):
+				_trigger_parry(e as Node2D)
+				parried = true
+				hit_anything = true
+				continue
+
+			# Fixed Crescent Twins Backstab / Shade Crit check (against enemy's actual facing!)
+			var final_dmg := dmg
+			if slash_type == "down":
+				final_dmg *= (1.0 + float(mods["pogo_bonus_mult"]))
+			if not is_on_floor():
+				final_dmg *= (1.0 + float(mods["air_damage_mult"]))
+			var is_crit := is_finisher
+			if bool(mods["shade_crit"]):
+				var e_facing := float(e.get("_facing")) if "_facing" in e else 0.0
+				var behind := (e_facing > 0.0 and global_position.x < e_pos.x) or (e_facing < 0.0 and global_position.x > e_pos.x)
+				if _shade_crit_timer > 0.0 or behind:
+					final_dmg *= float(mods["weapon_crit_mult"])
+					is_crit = true
+
+			var kb := Vector2(facing * (300.0 if is_crit else 195.0), -90.0)
+			if slash_type == "down":
+				kb = Vector2(0.0, 120.0)
+			if e.has_method("take_damage"):
+				e.take_damage(final_dmg, kb, is_crit, hit_info)
+				hit_anything = true
+				if slash_type == "down":
+					pogo_hit = true
+				# Authentic HK SOUL gain + Weapon/Affix bonus + Survival-scaled Rally recovery!
+				GameState.add_soul((11.0 if not is_crit else 15.0) + float(mods["soul_bonus_on_hit"]))
+				GameState.recover_rally((12.0 if not is_crit else 18.0) * float(mods["rally_recovery_mult"]))
+
+	for c in get_tree().get_nodes_in_group("crystals"):
+		if is_instance_valid(c) and c is Node2D:
+			if hit_center.distance_to((c as Node2D).global_position + Vector2(0, -24.0)) <= hit_radius + 26.0 and c.has_method("take_hit"):
+				c.take_hit(dmg)
+				hit_anything = true
+				if slash_type == "down":
+					pogo_hit = true
+
+	# Deflect enemy projectiles (also counts as Parry!)
+	for p in get_tree().get_nodes_in_group("enemy_projectiles"):
+		if is_instance_valid(p) and p is Node2D:
+			if hit_center.distance_to((p as Node2D).global_position) <= hit_radius + 20.0 and p.has_method("deflect"):
+				p.deflect(facing)
+				_trigger_parry(null)
+				parried = true
+				hit_anything = true
+				if slash_type == "down":
+					pogo_hit = true
+
+	if is_finisher and bool(mods["combo_shockwave"]):
+		var sw := SlashFX.new()
+		sw.setup(facing, "side", 2, true)
+		sw.global_position = hit_center
+		_add_fx(sw)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(e) and e is Node2D and hit_center.distance_to((e as Node2D).global_position + Vector2(0, -34.0)) <= 155.0:
+				if e.has_method("take_damage"):
+					e.take_damage(dmg * 0.45, Vector2(facing * 240.0, -70.0), false, hit_info)
+
+	if hit_anything:
+		if pogo_hit:
+			velocity.y = -550.0
+			_jumps_left = 1 + int(mods["extra_jumps"])
+			if bool(mods["pogo_reset_dash"]):
+				_air_dash_available = true
+				_dash_cooldown = 0.0
+			if float(mods["pogo_energy_gain"]) > 0.0:
+				GameState.add_soul(float(mods["pogo_energy_gain"]))
+			AudioManager.play_sfx("pogo_bounce", -3.0, 0.05)
+		elif slash_type == "side" and not parried and not is_dash_slash:
+			# Subtle crisp Hollow Knight horizontal nail recoil (never cancels Dash Slash!)
+			velocity.x = -facing * 125.0
+			AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", -3.0, 0.07)
+		elif not parried:
+			AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", -3.0, 0.07)
+
+		if camera_rig != null and not parried:
+			camera_rig.hitstop(0.055 if is_finisher else 0.032)
+			camera_rig.add_shake(0.38 if is_finisher else 0.22, Vector2(facing, 0.0))
+
+	if slash_type == "side":
+		_combo_index = (_combo_index + 1) % 3
+
+
+func _trigger_parry(enemy: Node2D) -> void:
+	var mods := GameState.get_stat_modifiers()
+	_invuln_timer = maxf(_invuln_timer, 0.30)
+	GameState.add_soul(float(mods["parry_soul_gain"]))
+	GameState.recover_rally(24.0 * float(mods["rally_recovery_mult"]))
+	AudioManager.play_sfx("parry_clang", -0.5, 0.03)
+	AudioManager.duck_bgm(-8.0, 0.45)
+	var pf := SpellFX.ParryFlashFX.new()
+	pf.global_position = global_position + Vector2(facing * 42.0, -38.0)
+	_add_fx(pf)
+	shockwave_requested.emit(pf.global_position, 0.92)
+	if camera_rig != null:
+		camera_rig.hitstop(0.09, 0.04)
+		camera_rig.add_shake(0.62, Vector2(-facing, 0.0))
+	if enemy != null and enemy.has_method("apply_stagger"):
+		enemy.apply_stagger(float(mods["parry_stagger_dur"]))
+	var nova_dmg := float(mods["parry_nova_damage"])
+	if nova_dmg > 0.0:
+		_spawn_ring_burst(pf.global_position, Color(1.0, 0.88, 0.42, 0.95), 180.0)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(e) and e is Node2D and pf.global_position.distance_to((e as Node2D).global_position) <= 190.0:
+				if e.has_method("take_damage"):
+					e.take_damage(nova_dmg, Vector2(signf((e as Node2D).global_position.x - global_position.x) * 280.0, -140.0), true, { "breaks_shields": true })
+
+
+func _execute_nail_art(aim_y: float, mods: Dictionary) -> void:
+	if _last_dash_end_age <= 0.28:
+		_perform_attack(0.0, mods, false, true) # Dash Slash
+	elif absf(aim_y) > 0.45:
+		# Cyclone Slash (rapid 360 spinning vortex)
+		AudioManager.play_sfx("cyclone_slash", -1.5, 0.05)
+		var cyc := SpellFX.CycloneSlashFX.new()
+		cyc.global_position = global_position + Vector2(0, -40)
+		_add_fx(cyc)
+		var dmg := float(mods["combo_damages"][1]) * 1.4
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(e) and e is Node2D and global_position.distance_to((e as Node2D).global_position) <= 135.0:
+				if e.has_method("take_damage"):
+					e.take_damage(dmg, Vector2(signf((e as Node2D).global_position.x - global_position.x) * 240.0, -110.0), true, { "breaks_shields": true })
+					GameState.add_soul(8.0)
+					GameState.recover_rally(16.0 * float(mods["rally_recovery_mult"]))
+		shockwave_requested.emit(global_position + Vector2(0, -40), 0.55)
+	else:
+		_perform_attack(0.0, mods, true, false) # Great Slash
+
+
+func _cast_vengeful_spirit(mods: Dictionary) -> void:
+	_attack_cooldown = 0.22
+	velocity.x = -facing * 180.0
+	if float(mods["spell_ward_duration"]) > 0.0:
+		_spell_ward_timer = float(mods["spell_ward_duration"])
+	if float(mods["spell_soul_refund"]) > 0.0:
+		GameState.add_soul(float(mods["spell_soul_refund"]))
+	AudioManager.play_sfx("spirit_lance", -1.5, 0.05)
+	if camera_rig != null:
+		camera_rig.add_shake(0.28, Vector2(-facing, 0.0))
+	var wave := SpellFX.VengefulSpiritWave.new()
+	wave.global_position = global_position + Vector2(facing * 32.0, -42.0)
+	wave.setup(facing, float(mods["spell_damage"]), int(mods["lance_chain_count"]), float(mods["lance_chain_mult"]), float(mods["lance_chain_range"]))
+	_add_fx(wave)
+
+
+func _cast_howling_wraiths(mods: Dictionary) -> void:
+	_attack_cooldown = 0.34
+	velocity.y = minf(velocity.y, -120.0)
+	AudioManager.play_sfx("spell_howling_wraiths", -1.0, 0.04)
+	AudioManager.duck_bgm(-6.0, 0.5)
+	shockwave_requested.emit(global_position + Vector2(0, -120), 0.88)
+	if camera_rig != null:
+		camera_rig.add_shake(0.45, Vector2.UP)
+	var pillar := SpellFX.HowlingWraithsPillar.new()
+	pillar.global_position = global_position + Vector2(0, -18)
+	pillar.setup(float(mods["spell_damage"]) * 0.55)
+	_add_fx(pillar)
+
+
+func _cast_desolate_dive() -> void:
+	_is_dashing = false
+	_is_shade_dashing = false
+	_nail_art_charged = false
+	_attack_hold_time = 0.0
+	_is_diving = true
+	_dive_timer = 0.65
+	_invuln_timer = 0.85
+	velocity = Vector2(0.0, 1280.0)
+	AudioManager.play_sfx("dive_windup", -2.0, 0.04)
+
+
+func _finish_desolate_dive(mods: Dictionary) -> void:
+	_is_diving = false
+	_invuln_timer = maxf(_invuln_timer, 0.35)
+	velocity.y = 0.0
+	AudioManager.play_sfx("spell_desolate_dive", -0.5, 0.04)
+	AudioManager.duck_bgm(-8.0, 0.6)
+	var sw := SpellFX.DesolateDiveShockwave.new()
+	sw.global_position = global_position
+	_add_fx(sw)
+	shockwave_requested.emit(global_position + Vector2(0, -24), 1.0)
+	if camera_rig != null:
+		camera_rig.hitstop(0.075, 0.06)
+		camera_rig.add_shake(0.75, Vector2.DOWN)
+
+	var dmg := float(mods["spell_damage"]) * 1.65
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e is Node2D and absf((e as Node2D).global_position.x - global_position.x) <= 260.0 and absf((e as Node2D).global_position.y - global_position.y) <= 130.0:
+			if e.has_method("take_damage"):
+				var dx := (e as Node2D).global_position.x - global_position.x
+				var push_dir := 1.0 if dx >= 0.0 else -1.0
+				e.take_damage(dmg, Vector2(push_dir * 320.0, -220.0), true, { "breaks_shields": true })
+
+
+func _get_enemy_hit_padding(e: Node) -> float:
+	return float(e.hit_radius) if "hit_radius" in e else 36.0
+
+
+func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
+	if _dead or _invuln_timer > 0.0 or _is_diving:
+		return
+	_invuln_timer = HURT_INVULN_TIME
+	_rig.hurt_flash = 1.0
+	_is_focusing = false
+	_heal_hold_time = 0.0
+	_focus_hum_played = false
+	velocity = knockback if knockback.length_squared() > 1.0 else Vector2(-facing * 260.0, -240.0)
+	AudioManager.play_sfx("player_hurt", -1.5, 0.06)
+	if camera_rig != null:
+		camera_rig.hitstop(0.065)
+		camera_rig.add_shake(0.58, velocity.normalized())
+	_spawn_ring_burst(global_position + Vector2(0, -36), Color(1.0, 0.35, 0.45, 0.92), 60.0)
+
+	var died := GameState.take_damage(amount * SettingsManager.assist_damage_mult * (0.55 if _spell_ward_timer > 0.0 else 1.0))
+	if died:
+		_dead = true
+		controls_enabled = false
+		_spawn_ring_burst(global_position + Vector2(0, -36), Color(0.7, 1.0, 1.0, 0.95), 98.0)
+		visible = false
+		player_died.emit()
+
+
+func _add_fx(node: Node) -> void:
+	if fx_container != null:
+		fx_container.add_child(node)
+	else:
+		get_parent().add_child(node)
+
+
+func _spawn_afterimage(is_shade: bool = false) -> void:
+	var tex := _rig.get_sprite_texture()
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	if tex != null:
+		var ghost := Sprite2D.new()
+		ghost.texture = tex
+		var ts := tex.get_size()
+		var s := 114.0 / maxf(ts.y, 1.0)
+		ghost.scale = Vector2(s * facing, s)
+		ghost.offset = Vector2(0.0, -ts.y * 0.485)
+		ghost.modulate = Color(0.35, 0.25, 0.95, 0.68) if is_shade else Color(0.42, 0.98, 1.0, 0.52)
+		ghost.global_position = global_position
+		ghost.material = add_mat
+		_add_fx(ghost)
+		var tw := ghost.create_tween()
+		tw.tween_property(ghost, "modulate:a", 0.0, 0.28)
+		tw.tween_callback(ghost.queue_free)
+
+
+func _spawn_dust_burst(pos: Vector2, count: int) -> void:
+	var p := CPUParticles2D.new()
+	p.global_position = pos
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = count
+	p.lifetime = 0.35
+	p.direction = Vector2(0, -1)
+	p.spread = 80.0
+	p.gravity = Vector2(0, 140)
+	p.initial_velocity_min = 40.0
+	p.initial_velocity_max = 110.0
+	p.scale_amount_min = 0.16
+	p.scale_amount_max = 0.34
+	p.texture = GlowTextureFactory.get_soft_dot(32)
+	p.color = Color(0.65, 1.0, 0.92, 0.65)
+	p.emitting = true
+	_add_fx(p)
+	var tw := p.create_tween()
+	tw.tween_interval(0.55)
+	tw.tween_callback(p.queue_free)
+
+
+func _spawn_ring_burst(pos: Vector2, col: Color, target_size: float) -> void:
+	var sp := Sprite2D.new()
+	sp.texture = GlowTextureFactory.get_ring_glow(128, 0.14)
+	sp.global_position = pos
+	sp.modulate = col
+	sp.scale = Vector2(0.18, 0.18)
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	sp.material = add_mat
+	_add_fx(sp)
+	var end_scale := target_size / 64.0
+	var tw := sp.create_tween().set_parallel(true)
+	tw.tween_property(sp, "scale", Vector2(end_scale, end_scale), 0.26).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(sp, "modulate:a", 0.0, 0.26)
+	tw.chain().tween_callback(sp.queue_free)
+
+
+func _spawn_heal_burst() -> void:
+	_spawn_ring_burst(global_position + Vector2(0, -36), Color(0.55, 1.0, 0.72, 0.95), 82.0)
+	_spawn_dust_burst(global_position + Vector2(0, -24), 12)

@@ -1,0 +1,287 @@
+{
+  "ui": {
+    "title": {
+      "main": "K N I G H T",
+      "subtitle": "微光之渊  ✦  展会体验版",
+      "begin": "踏上旅途",
+      "language_btn": "语言：简体中文",
+      "quit": "退出游戏",
+      "controller_hint": "支持键盘及 Xbox / PlayStation / Switch 手柄"
+    },
+    "hud": {
+      "bank": "圣所存储",
+      "room_fmt": "第 %d 层  •  房间 %d/%d  —  %s",
+      "flawless": "无伤连击 ×%d",
+      "cursed": "诅咒中 • 还需击杀 %d",
+      "ascension_fmt": "飞升 %d",
+      "controls_bar": "[%s] %s 移动 • %s 跳跃 • %s 斩击/蓄力 • %s 暗影冲刺 • %s 法术 • %s 治疗 • %s 交互 • %s 暂停",
+      "device_keyboard": "键盘"
+    },
+    "pause": {
+      "title": "已暂停",
+      "master": "主音量",
+      "music": "音乐",
+      "sfx": "音效",
+      "language": "语言：简体中文（切换 English）",
+      "codex_btn": "图鉴、外观与飞升难度",
+      "assist_title": "辅助与手感",
+      "assist_dmg": "受伤倍率",
+      "assist_spd": "敌方速度",
+      "assist_shake": "震屏强度",
+      "assist_hitstop": "顿帧强度",
+      "rebind_title": "键盘改键（点击后按新按键）",
+      "rebind_press": "请按键...",
+      "rebind_reset": "恢复默认",
+      "controls_card": "操作说明（%s）\n移动：%s  •  跳跃/二段跳：%s  •  交互：%s\n斩击 / 长按骨钉技：%s  •  下劈弹跳：%s\n冲刺 / 暗影披风：%s\n法术（33 灵魂）：%s 冲击波 • ↑+%s 嚎叫 • ↓+%s 下砸\n治疗：短按 %s 灵露瓶 • 长按 %s 凝聚回血",
+      "resume": "继续游戏",
+      "restart": "重新开始",
+      "quit": "退出游戏"
+    },
+    "codex": {
+      "title": "✦  圣 所 档 案  ✦",
+      "tab_codex": "图鉴",
+      "tab_skins": "外观",
+      "tab_ascension": "飞升难度",
+      "relics_fmt": "已发现遗物：%d / %d",
+      "weapons_fmt": "已解锁武器：%d / %d",
+      "enemies_fmt": "已记录敌人：%d / %d",
+      "lore_fmt": "已阅读石碑：%d / %d",
+      "stats_fmt": "最高深度：%d  •  最高连击：%d  •  累计击杀：%d",
+      "skin_equip": "装备",
+      "skin_equipped": "已装备",
+      "skin_locked_kills": "解锁条件：累计击杀 %d",
+      "skin_locked_depth": "解锁条件：抵达第 %d 层",
+      "skin_locked_streak": "解锁条件：无伤连击 ×%d",
+      "asc_desc_0": "飞升 0 — 标准难度。",
+      "asc_desc_1": "飞升 I — 敌人生命 +22%、伤害 +16%、速度 +6%、微光 +25%。",
+      "asc_desc_2": "飞升 II — 敌人生命 +44%、伤害 +32%、速度 +12%、微光 +50%。",
+      "asc_desc_3": "飞升 III — 敌人生命 +66%、伤害 +48%、速度 +18%、微光 +75%。",
+      "asc_select": "启用",
+      "asc_active": "当前启用",
+      "asc_locked": "未解锁",
+      "close": "关闭"
+    },
+    "scroll": {
+      "title": "✦  力 量 卷 轴  ✦",
+      "brutality": "暴 虐",
+      "tactics": "战 术",
+      "survival": "生 存",
+      "brutality_desc": "近战伤害 +15%\n最大生命 +5%",
+      "tactics_desc": "法术与灵枪伤害 +15%\n最大生命 +5%",
+      "survival_desc": "最大生命 +12%\n强化弹反与追击恢复",
+      "absorb": "吸收卷轴"
+    },
+    "relic": {
+      "title": "选择一枚灵光遗物",
+      "bind": "绑定遗物",
+      "rarity_common": "普通",
+      "rarity_uncommon": "精良",
+      "rarity_rare": "稀有",
+      "rarity_epic": "史诗"
+    },
+    "merchant": {
+      "title": "灵 魂 商 人",
+      "motes_fmt": "本局微光：✦ %d   （圣所安全库存：%d）",
+      "leave": "离开",
+      "item_relic_name": "随机灵光遗物",
+      "item_relic_desc": "立即获得并绑定一枚尚未拥有的核心构筑遗物。",
+      "item_scroll_name": "力量卷轴礼包",
+      "item_scroll_desc": "暴虐 +1 且战术 +1（近战与法术伤害各 +15%）。",
+      "item_flask_name": "额外灵露瓶（上限 +1）",
+      "item_flask_desc": "本局内最大灵露瓶数量永久 +1。",
+      "weapon_prefix": "武器："
+    },
+    "upgrade": {
+      "title": "圣 所 祭 坛",
+      "motes_fmt": "圣所存储微光：✦ %d",
+      "rank_fmt": "%s  （等级 %d/%d）",
+      "maxed": "已满级",
+      "close": "关闭"
+    },
+    "run_end": {
+      "victory": "微 光 长 明",
+      "defeat": "微 光 熄 灭",
+      "stats_fmt": "抵达深度：%d\n通过房间：%d\n击败敌人：%d\n存入微光：+%d  （总计 %d）\n绑定遗物：%d",
+      "retry": "重生 — 开启新旅途"
+    },
+    "prompts": {
+      "claim_relic": "领取灵光遗物",
+      "claim_scroll": "吸收力量卷轴",
+      "sanctuary_upgrades": "圣所永久强化",
+      "spirit_merchant": "灵魂商人",
+      "cursed_chest": "诅咒宝箱（史诗遗物+卷轴，2次击杀解咒）",
+      "read_lore": "阅读石碑铭文",
+      "try_weapon_fmt": "试用武器 → %s（%s）",
+      "portal_locked": "击败剩余敌人以解除封印",
+      "portal_next": "前往下一片林间",
+      "portal_descend_fmt": "深入第 %d 层"
+    },
+    "signposts": {
+      "combat_basics": "%s 斩击 / 长按蓄力骨钉技\n%s 下劈弹跳  •  %s 暗影披风",
+      "spells_basics": "灵魂法术：%s 波动  •  ↑+%s 嚎叫幽魂\n↓+%s 俯冲震地  •  长按 %s 凝聚回血"
+    }
+  },
+  "skins": {
+    "moonlit_silver": "月华银霜",
+    "amethyst_veil": "紫晶幽纱",
+    "gilded_dawn": "鎏金晨曦",
+    "crimson_eclipse": "绯月日蚀"
+  },
+  "lore": {
+    "lore_sanctuary": {
+      "title": "提灯誓言",
+      "text": "当林冠沉入暮色，唯有一缕苍白微光仍记得通往深渊的归途。"
+    },
+    "lore_conservatory": {
+      "title": "沉没琉璃温室",
+      "text": "棱镜穹顶至今仍在回响着当年封存星光的守园低语。"
+    },
+    "lore_reliquary": {
+      "title": "月光圣物匣",
+      "text": "每一柄遗落之刃，都铭记着敢于碎镜前行的誓约之手。"
+    }
+  },
+  "affixes": {
+    "venomous": "淬毒",
+    "serrated_bleed": "锯齿",
+    "shield_piercer": "破盾",
+    "soul_siphon": "汲魂",
+    "frost_infused": "霜华",
+    "vampiric_edge": "嗜血"
+  },
+  "relics": {
+    "luminous_afterimage": {
+      "name": "微光残影",
+      "desc": "冲刺后在原地引爆灵光，造成 28 点范围伤害。"
+    },
+    "crescendo_blade": {
+      "name": "渐强之刃",
+      "desc": "第三段连击伤害 +75%，并释放一道微光剑气。"
+    },
+    "pogo_surge": {
+      "name": "弹跃涌流",
+      "desc": "下劈弹跳命中后重置空中冲刺，并恢复 12 点灵魂。"
+    },
+    "siphon_wisp": {
+      "name": "汲魂萤火",
+      "desc": "击败敌人时唤出萤火微光，恢复 8 点生命值。"
+    },
+    "frostlight_edge": {
+      "name": "霜华之锋",
+      "desc": "斩击使敌人霜冻（移速 -40%，持续 2.5 秒），对霜冻目标伤害 +15%。"
+    },
+    "arc_lance": {
+      "name": "电弧灵枪",
+      "desc": "灵魂冲击波会向附近最多 2 名敌人连锁闪电，造成 60% 伤害。"
+    },
+    "glass_spark": {
+      "name": "琉璃火花",
+      "desc": "造成的所有伤害 +40%，但最大生命值 -20%。"
+    },
+    "gale_stride": {
+      "name": "疾风步履",
+      "desc": "移动速度 +18%，冲刺冷却时间 -30%。"
+    },
+    "venom_bloom": {
+      "name": "毒藤之绽",
+      "desc": "近战命中附带中毒（每秒 6 伤，3.5 秒），对中毒目标伤害 +20%。"
+    },
+    "crimson_thorn": {
+      "name": "绯红棘刺",
+      "desc": "斩击附带流血（每秒 8 伤，3 秒），持续撕裂重甲。"
+    },
+    "parry_nova": {
+      "name": "弹反新星",
+      "desc": "成功弹反时释放金色新星冲击波，造成 46 点范围伤害。"
+    },
+    "cursed_frenzy": {
+      "name": "诅咒狂热",
+      "desc": "身负诅咒期间：伤害 +55%、移速 +22%。"
+    },
+    "shatter_prism": {
+      "name": "碎霜棱镜",
+      "desc": "终结技击中霜冻敌人时引发碎冰，造成 +38 额外伤害。"
+    },
+    "soul_mirror": {
+      "name": "灵魂之镜",
+      "desc": "施放灵魂法术时返还 10 点灵魂，并短暂降低受伤。"
+    },
+    "aerial_ballet": {
+      "name": "空灵芭蕾",
+      "desc": "额外获得 1 次空中跳跃（三段跳），空中伤害 +35%。"
+    },
+    "executioners_vow": {
+      "name": "处决之誓",
+      "desc": "对生命低于 35% 的敌人造成 +45% 处决伤害。"
+    }
+  },
+  "weapons": {
+    "luminous_nail": {
+      "name": "微光骨钉",
+      "style": "均衡 • 骨钉技",
+      "desc": "灵巧优雅的灵魂细剑，擅长下劈弹跳、精准弹反与蓄力骨钉技。"
+    },
+    "crescent_twins": {
+      "name": "弦月双刃",
+      "style": "敏捷 • 暗影暴击",
+      "desc": "迅疾的月光双匕首，暗影冲刺后或从背后袭击敌人时必定暴击。"
+    },
+    "moonlight_blade": {
+      "name": "月光大剑",
+      "style": "重击 • 破盾",
+      "desc": "宽阔的弦月巨剑，横扫群敌并可直接击碎正面举盾。"
+    },
+    "thorn_halberd": {
+      "name": "荆棘长戟",
+      "style": "长距 • 弹跃大师",
+      "desc": "修长的荆棘长柄武器，擅长腾空连段与强化下劈弹跳。"
+    },
+    "sylph_whip": {
+      "name": "灵藤长鞭",
+      "style": "横扫 • 流血",
+      "desc": "柔韧的带刺藤鞭，可直接绕过举盾并附带流血效果。"
+    },
+    "starfall_lantern": {
+      "name": "星落提灯",
+      "style": "奥术 • 灵魂涌动",
+      "desc": "璀璨的灵魂香炉，迅疾打击能快速汲取灵魂支撑法术连发。"
+    }
+  },
+  "upgrades": {
+    "vitality_bloom": {
+      "name": "生命之绽",
+      "desc": "每级最大生命值 +20。"
+    },
+    "spirit_edge": {
+      "name": "灵魂淬锋",
+      "desc": "每级所有武器与法术伤害 +8%。"
+    },
+    "dew_vessel": {
+      "name": "灵露圣瓶",
+      "desc": "每级最大灵露瓶数量 +1。"
+    }
+  },
+  "rooms": {
+    "sanctuary_start": "微光圣所",
+    "mossy_canopy": "苔藓树冠",
+    "sunken_ruins": "沉没遗迹",
+    "glowing_chasm": "萤火裂谷",
+    "relic_shrine": "暮光神庙",
+    "warden_glade": "根脉守卫林间",
+    "conservatory_gallery": "沉没琉璃温室",
+    "prism_vault": "棱镜秘库",
+    "moonlit_reliquary": "月光圣物匣",
+    "mirror_sanctum": "镜面圣殿"
+  },
+  "enemies": {
+    "root_warden": {
+      "name": "根 脉 守 卫"
+    },
+    "hollowed_stag": {
+      "name": "空 灵 雄 鹿"
+    },
+    "mirror_warden": {
+      "name": "镜 之 守 卫"
+    }
+  }
+}

@@ -1,0 +1,488 @@
+class_name RoomBuilder
+extends RefCounted
+
+
+static func build_room(
+	room_data: Dictionary,
+	depth: int,
+	world_root: Node2D,
+	fx_container: Node2D,
+	player: Player,
+	callbacks: Dictionary
+) -> Dictionary:
+	for c in world_root.get_children():
+		c.queue_free()
+	for c in fx_container.get_children():
+		c.queue_free()
+
+	var room_w := float(room_data.get("width", 2200.0))
+	var room_h := float(room_data.get("height", 1080.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(String(room_data.get("id", "room"))) & 0x7FFFFFFF
+
+	var earth_tex := GlowTextureFactory.make_lit_texture("res://assets/art/tex_mossy_earth.png", "res://assets/art/tex_mossy_earth_n.png")
+	var moss_trim := GlowTextureFactory.make_lit_texture("res://assets/art/tex_moss_trim.png", "res://assets/art/tex_moss_trim_n.png")
+	var terrain_shader := load("res://shaders/ori_terrain.gdshader")
+	var mush_tex := GlowTextureFactory.load_tex("res://assets/art/flora_mushroom.png")
+	var fern_tex := GlowTextureFactory.load_tex("res://assets/art/flora_fern.png")
+	var lantern_tex := GlowTextureFactory.load_tex("res://assets/art/flora_lantern.png")
+
+	# Solid mossy earth platforms & boundaries
+	for s in room_data.get("solids", []):
+		_build_solid_block(
+			world_root,
+			float(s["x"]), float(s["y"]), float(s["w"]), float(s["h"]),
+			rng, earth_tex, moss_trim, terrain_shader, mush_tex, fern_tex
+		)
+
+	# One-way mossy canopy platforms with draped moss trim, ferns & glowing lantern vines
+	for o in room_data.get("one_way", []):
+		_build_one_way_platform(
+			world_root,
+			float(o["x"]), float(o["y"]), float(o["w"]),
+			rng, earth_tex, moss_trim, terrain_shader, fern_tex, lantern_tex
+		)
+
+	# Ambient point lights (bioluminescent pools illuminating normal-mapped terrain & trees!)
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	for l in room_data.get("lights", []):
+		var lx := float(l["x"])
+		var ly := float(l["y"])
+		var col := Color(String(l.get("color", "#5ef2ff")))
+		var light := PointLight2D.new()
+		light.texture = GlowTextureFactory.get_radial_glow(192, 1.9)
+		light.position = Vector2(lx, ly)
+		light.color = col
+		light.energy = float(l.get("energy", 1.25)) * 1.15
+		light.texture_scale = float(l.get("scale", 3.4)) * 1.15
+		world_root.add_child(light)
+
+		var orb := Sprite2D.new()
+		orb.texture = GlowTextureFactory.get_soft_dot(48)
+		orb.position = Vector2(lx, ly)
+		orb.scale = Vector2(0.75, 0.75)
+		orb.modulate = Color(col.r, col.g, col.b, 0.52)
+		orb.material = add_mat
+		world_root.add_child(orb)
+
+	# Destructible glowing crystals
+	for c_pos in room_data.get("crystals", []):
+		var crystal := DestructibleCrystal.new()
+		crystal.position = Vector2(float(c_pos[0]), float(c_pos[1]))
+		crystal.player_ref = player
+		crystal.fx_container = fx_container
+		world_root.add_child(crystal)
+
+	# Shimmering bioluminescent Ori water pools
+	var water_shader := load("res://shaders/water_shimmer.gdshader")
+	for wp in room_data.get("water_pools", []):
+		var wr := ColorRect.new()
+		wr.position = Vector2(float(wp["x"]), float(room_data.get("floor_y", 860.0)) - 2.0)
+		wr.size = Vector2(float(wp["w"]), 28.0)
+		wr.z_index = 2
+		var wm := ShaderMaterial.new()
+		wm.shader = water_shader
+		wr.material = wm
+		world_root.add_child(wr)
+
+	# Sanctuary Signposts (subtle dynamic onboarding hints)
+	for sg in room_data.get("signposts", []):
+		var sign_node := WorldSignpost.new()
+		sign_node.hint_key = String(sg.get("key", "combat_basics"))
+		sign_node.position = Vector2(float(sg["x"]), float(sg["y"]))
+		sign_node.z_index = 3
+		world_root.add_child(sign_node)
+
+	# Weapon Rack (Sanctuary)
+	if room_data.has("weapon_rack"):
+		var wrp: Array = room_data["weapon_rack"]
+		var rack := WeaponRack.new()
+		rack.position = Vector2(float(wrp[0]), float(wrp[1]))
+		world_root.add_child(rack)
+
+	# Spirit Merchant (Twilight Shrine)
+	if room_data.has("merchant"):
+		var mp: Array = room_data["merchant"]
+		var merch := SpiritMerchant.new()
+		merch.position = Vector2(float(mp[0]), float(mp[1]))
+		if callbacks.has("on_merchant_opened"):
+			merch.merchant_opened.connect(callbacks["on_merchant_opened"])
+		world_root.add_child(merch)
+
+	# Power Scroll Pedestal (Dead Cells)
+	if room_data.has("scroll_pedestal"):
+		var sp_arr: Array = room_data["scroll_pedestal"]
+		var sped := ScrollPedestal.new()
+		sped.position = Vector2(float(sp_arr[0]), float(sp_arr[1]))
+		if callbacks.has("on_scroll_opened"):
+			sped.scroll_opened.connect(callbacks["on_scroll_opened"])
+		world_root.add_child(sped)
+
+	# Cursed Chest (Dead Cells risk-reward)
+	if room_data.has("cursed_chest"):
+		var cc: Array = room_data["cursed_chest"]
+		var chest := CursedChest.new()
+		chest.position = Vector2(float(cc[0]), float(cc[1]))
+		if callbacks.has("on_curse_accepted"):
+			chest.curse_accepted.connect(callbacks["on_curse_accepted"])
+		world_root.add_child(chest)
+
+	# Lore Tablet (environmental story discovery)
+	if room_data.has("lore_tablet"):
+		var lt: Array = room_data["lore_tablet"]
+		var tablet := LoreTablet.new()
+		tablet.position = Vector2(float(lt[0]), float(lt[1]))
+		tablet.lore_id = String(lt[2])
+		if callbacks.has("on_lore_read"):
+			tablet.lore_read.connect(callbacks["on_lore_read"])
+		world_root.add_child(tablet)
+
+	# Crumbling Conservatory Bridges
+	for cp in room_data.get("crumbling_platforms", []):
+		var plat := CrumblingPlatform.new()
+		plat.plat_width = float(cp.get("w", 220.0))
+		plat.position = Vector2(float(cp["x"]), float(cp["y"]))
+		plat.z_index = 2
+		world_root.add_child(plat)
+
+	# Pogoable Crystal Spike Hazards
+	for ch in room_data.get("crystal_hazards", []):
+		var haz := CrystalHazard.new()
+		haz.hazard_width = float(ch.get("w", 120.0))
+		haz.position = Vector2(float(ch["x"]), float(ch["y"]))
+		haz.z_index = 2
+		world_root.add_child(haz)
+
+	# Healing spring (Relic Shrine room)
+	if room_data.has("heal_spring"):
+		var hs: Array = room_data["heal_spring"]
+		_build_heal_spring(world_root, Vector2(float(hs[0]), float(hs[1])), player)
+
+	# Sanctuary Altar
+	if room_data.has("altar"):
+		var al: Array = room_data["altar"]
+		var altar := SanctuaryAltar.new()
+		altar.position = Vector2(float(al[0]), float(al[1]))
+		if callbacks.has("on_altar_opened"):
+			altar.altar_opened.connect(callbacks["on_altar_opened"])
+		world_root.add_child(altar)
+
+	# Relic Pedestal
+	if room_data.has("relic_pedestal"):
+		var rp: Array = room_data["relic_pedestal"]
+		var ped := RelicPedestal.new()
+		ped.position = Vector2(float(rp[0]), float(rp[1]))
+		if callbacks.has("on_pedestal_opened"):
+			ped.pedestal_opened.connect(callbacks["on_pedestal_opened"])
+		world_root.add_child(ped)
+
+	# Enemies
+	var enemy_nodes: Array[EnemyBase] = []
+	for e_def in room_data.get("enemies", []):
+		var e_type := String(e_def["type"])
+		var cfg := DataLoader.get_enemy(e_type)
+		if cfg.is_empty():
+			continue
+		var enemy: EnemyBase
+		match e_type:
+			"bramble_stalker":
+				enemy = BrambleStalker.new()
+			"spore_wisp":
+				enemy = SporeWisp.new()
+			"thorn_sentinel":
+				enemy = ThornSentinel.new()
+			"vine_hopper":
+				enemy = VineHopper.new()
+			"hollowed_stag":
+				enemy = HollowedStag.new()
+			"mirror_warden":
+				enemy = MirrorWarden.new()
+			"root_warden":
+				enemy = RootWarden.new()
+			_:
+				continue
+		enemy.position = Vector2(float(e_def["x"]), float(e_def["y"]))
+		enemy.player_ref = player
+		enemy.fx_container = fx_container
+		enemy.apply_config(cfg, depth)
+		if callbacks.has("on_enemy_defeated"):
+			enemy.enemy_defeated.connect(callbacks["on_enemy_defeated"])
+		world_root.add_child(enemy)
+		enemy_nodes.append(enemy)
+
+	# Exit Portal
+	var portal := ExitPortal.new()
+	var p_pos: Array = room_data.get("portal", [room_w - 220.0, 860.0])
+	portal.position = Vector2(float(p_pos[0]), float(p_pos[1]))
+	if String(room_data.get("type", "")) == "boss":
+		portal.portal_is_boss_descend = true
+		portal.next_depth = depth + 1
+	portal.set_unlocked(enemy_nodes.is_empty())
+	if callbacks.has("on_portal_entered"):
+		portal.portal_entered.connect(callbacks["on_portal_entered"])
+	world_root.add_child(portal)
+
+	var spawn_arr: Array = room_data.get("spawn", [240.0, 810.0])
+	return {
+		"width": room_w,
+		"height": room_h,
+		"spawn": Vector2(float(spawn_arr[0]), float(spawn_arr[1])),
+		"portal": portal,
+		"enemies_remaining": enemy_nodes.size(),
+	}
+
+
+static func _build_solid_block(
+	parent: Node2D,
+	x: float, y: float, w: float, h: float,
+	rng: RandomNumberGenerator,
+	earth_tex: Texture2D,
+	moss_trim: Texture2D,
+	terrain_shader: Shader,
+	mush_tex: Texture2D,
+	fern_tex: Texture2D
+) -> void:
+	var body := StaticBody2D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(w, h)
+	col.shape = shape
+	col.position = Vector2(x + w * 0.5, y + h * 0.5)
+	body.add_child(col)
+	parent.add_child(body)
+
+	# Painterly tiled mossy earth polygon with normal mapping
+	var poly := Polygon2D.new()
+	poly.polygon = PackedVector2Array([
+		Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h), Vector2(x, y + h)
+	])
+	if earth_tex != null:
+		poly.texture = earth_tex
+		poly.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		var mat := ShaderMaterial.new()
+		mat.shader = terrain_shader
+		mat.set_shader_parameter("top_y", y)
+		mat.set_shader_parameter("platform_height", minf(h, 340.0))
+		poly.material = mat
+	else:
+		poly.color = Color(0.032, 0.082, 0.118, 1.0)
+	parent.add_child(poly)
+
+	if y >= 650.0 and y <= 920.0 and w >= 180.0:
+		# Drape painterly glowing moss trim strip seamlessly along floor edge
+		if moss_trim != null:
+			var ts := moss_trim.get_size()
+			var strip_h := 56.0
+			var strip_w := strip_h * (ts.x / maxf(ts.y, 1.0))
+			var cur_x := x - 12.0
+			var idx := 0
+			while cur_x < x + w + 12.0:
+				var seg := Sprite2D.new()
+				seg.texture = moss_trim
+				seg.centered = false
+				seg.scale = Vector2(strip_w / maxf(ts.x, 1.0), strip_h / maxf(ts.y, 1.0))
+				seg.position = Vector2(cur_x, y - 16.0)
+				seg.flip_h = (idx % 2 == 1)
+				seg.z_index = 1
+				parent.add_child(seg)
+				cur_x += strip_w - 28.0
+				idx += 1
+
+		# Subtle luminous cyan contact rim for razor-sharp platform readability
+		var rim := Line2D.new()
+		rim.points = PackedVector2Array([Vector2(x, y), Vector2(x + w, y)])
+		rim.width = 1.8
+		rim.default_color = Color(0.45, 1.0, 0.88, 0.24)
+		rim.z_index = 2
+		parent.add_child(rim)
+
+		# Scattered painterly bioluminescent mushrooms & swaying ferns
+		var grass_shader := load("res://shaders/foliage_sway.gdshader")
+		var x_cur := x + 110.0
+		while x_cur < x + w - 110.0:
+			if mush_tex != null and rng.randf() > 0.42:
+				var m := Sprite2D.new()
+				m.texture = mush_tex
+				var sc := rng.randf_range(0.16, 0.28)
+				m.scale = Vector2(sc, sc)
+				var ms := mush_tex.get_size()
+				m.offset = Vector2(0, -ms.y * 0.46)
+				m.position = Vector2(x_cur, y + 4.0)
+				m.flip_h = rng.randf() > 0.5
+				m.z_index = 1
+				parent.add_child(m)
+			elif fern_tex != null:
+				var f := Sprite2D.new()
+				f.texture = fern_tex
+				var fsc := rng.randf_range(0.18, 0.30)
+				f.scale = Vector2(fsc, fsc)
+				var fs := fern_tex.get_size()
+				f.offset = Vector2(0, -fs.y * 0.46)
+				f.position = Vector2(x_cur, y + 4.0)
+				f.flip_h = rng.randf() > 0.5
+				f.modulate = Color(0.86, 1.0, 0.94, 0.95)
+				var fmat := ShaderMaterial.new()
+				fmat.shader = grass_shader
+				fmat.set_shader_parameter("sway_amount", rng.randf_range(3.5, 6.0))
+				fmat.set_shader_parameter("sway_speed", rng.randf_range(1.4, 2.2))
+				f.material = fmat
+				f.z_index = 1
+				parent.add_child(f)
+			x_cur += rng.randf_range(120.0, 220.0)
+
+
+static func _build_one_way_platform(
+	parent: Node2D,
+	x: float, y: float, w: float,
+	rng: RandomNumberGenerator,
+	earth_tex: Texture2D,
+	moss_trim: Texture2D,
+	terrain_shader: Shader,
+	fern_tex: Texture2D,
+	lantern_tex: Texture2D
+) -> void:
+	var body := StaticBody2D.new()
+	body.collision_layer = 2 # OneWay
+	body.collision_mask = 0
+	var col := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(w, 22.0)
+	col.shape = shape
+	col.one_way_collision = true
+	col.one_way_collision_margin = 10.0
+	col.position = Vector2(x + w * 0.5, y + 11.0)
+	body.add_child(col)
+	parent.add_child(body)
+
+	# Sculpted organic mossy stone slab with painterly texture & normal map
+	var slab_pts := PackedVector2Array([Vector2(x + 4, y), Vector2(x + w - 4, y)])
+	var under_steps := 12
+	for i in range(under_steps + 1):
+		var t := float(i) / float(under_steps)
+		var ux := lerpf(x + w, x, t)
+		var arch := sin(t * PI)
+		var uy := y + 22.0 + arch * 38.0 + sin(ux * 0.06) * 7.0
+		slab_pts.append(Vector2(ux, uy))
+	var slab := Polygon2D.new()
+	slab.polygon = slab_pts
+	if earth_tex != null:
+		slab.texture = earth_tex
+		slab.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		var mat := ShaderMaterial.new()
+		mat.shader = terrain_shader
+		mat.set_shader_parameter("top_y", y)
+		mat.set_shader_parameter("platform_height", 68.0)
+		mat.set_shader_parameter("crevice_darken", 0.45)
+		slab.material = mat
+	else:
+		slab.color = Color(0.045, 0.125, 0.165, 1.0)
+	parent.add_child(slab)
+
+	# Drape lush moss trim along platform lip
+	if moss_trim != null:
+		var ts := moss_trim.get_size()
+		var strip_h := 46.0
+		var strip_w := strip_h * (ts.x / maxf(ts.y, 1.0))
+		var cur_x := x - 8.0
+		var idx := 0
+		while cur_x < x + w - 12.0:
+			var draw_w := minf(strip_w, (x + w + 8.0) - cur_x)
+			var seg := Sprite2D.new()
+			seg.texture = moss_trim
+			seg.centered = false
+			seg.region_enabled = true
+			seg.region_rect = Rect2(0, 0, ts.x * (draw_w / strip_w), ts.y)
+			seg.scale = Vector2(strip_w / maxf(ts.x, 1.0), strip_h / maxf(ts.y, 1.0))
+			seg.position = Vector2(cur_x, y - 14.0)
+			seg.flip_h = (idx % 2 == 1)
+			seg.z_index = 1
+			parent.add_child(seg)
+			cur_x += strip_w - 22.0
+			idx += 1
+
+	var rim := Line2D.new()
+	rim.points = PackedVector2Array([Vector2(x + 4, y), Vector2(x + w - 4, y)])
+	rim.width = 1.8
+	rim.default_color = Color(0.48, 1.0, 0.88, 0.28)
+	rim.z_index = 2
+	parent.add_child(rim)
+
+	# Hanging painterly ferns & glowing lantern blossom underneath
+	var grass_shader := load("res://shaders/foliage_sway.gdshader")
+	if fern_tex != null:
+		var f_count := maxi(1, int(w / 145.0))
+		for i in range(f_count):
+			var fx := x + 48.0 + float(i) * ((w - 96.0) / maxf(1.0, float(f_count - 1)))
+			var fern := Sprite2D.new()
+			fern.texture = fern_tex
+			var fs := fern_tex.get_size()
+			var fsc := rng.randf_range(0.24, 0.34)
+			fern.scale = Vector2(fsc, -fsc)
+			fern.offset = Vector2(0, -fs.y * 0.42)
+			fern.position = Vector2(fx, y + 36.0)
+			fern.flip_h = (i % 2 == 1)
+			fern.modulate = Color(0.80, 0.96, 0.90, 0.92)
+			var fmat := ShaderMaterial.new()
+			fmat.shader = grass_shader
+			fmat.set_shader_parameter("hang_down", 1.0)
+			fmat.set_shader_parameter("sway_amount", 5.0)
+			fmat.set_shader_parameter("sway_speed", rng.randf_range(1.3, 2.0))
+			fern.material = fmat
+			parent.add_child(fern)
+
+	if lantern_tex != null and rng.randf() > 0.30:
+		var lantern := Sprite2D.new()
+		lantern.texture = lantern_tex
+		var ls := lantern_tex.get_size()
+		var lsc := 0.34
+		lantern.scale = Vector2(lsc, lsc)
+		lantern.offset = Vector2(0, ls.y * 0.45)
+		lantern.position = Vector2(x + w * rng.randf_range(0.28, 0.72), y + 34.0)
+		lantern.modulate = Color(1.05, 1.0, 0.90, 0.96)
+		parent.add_child(lantern)
+
+
+static func _build_heal_spring(parent: Node2D, pos: Vector2, player: Player) -> void:
+	var area := Area2D.new()
+	area.position = pos
+	area.collision_layer = 64
+	area.collision_mask = 4
+	var col := CollisionShape2D.new()
+	var shape := CircleShape2D.new()
+	shape.radius = 64.0
+	col.shape = shape
+	col.position = Vector2(0, -24)
+	area.add_child(col)
+
+	var pool := Polygon2D.new()
+	pool.polygon = PackedVector2Array([
+		Vector2(-60, 2), Vector2(-42, -12), Vector2(42, -12), Vector2(60, 2)
+	])
+	pool.color = Color(0.45, 1.0, 0.80, 0.88)
+	area.add_child(pool)
+
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	var glow := Sprite2D.new()
+	glow.texture = GlowTextureFactory.get_radial_glow(128, 2.0)
+	glow.position = Vector2(0, -18)
+	glow.scale = Vector2(1.4, 0.7)
+	glow.modulate = Color(0.45, 1.0, 0.82, 0.55)
+	glow.material = add_mat
+	area.add_child(glow)
+
+	var used := [false]
+	area.body_entered.connect(func(body: Node):
+		if not used[0] and body == player:
+			used[0] = true
+			GameState.heal(GameState.max_hp * 0.5)
+			GameState.flasks = GameState.max_flasks
+			GameState.flasks_changed.emit(GameState.flasks, GameState.max_flasks)
+			AudioManager.play_sfx("heal_flask", -2.0, 0.04)
+			pool.modulate = Color(0.5, 0.7, 0.7, 0.4)
+			glow.modulate.a = 0.15
+	)
+	parent.add_child(area)

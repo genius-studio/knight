@@ -1,0 +1,44 @@
+{
+  "affixes": [
+    {
+      "id": "venomous",
+      "name": "Venomous",
+      "color": "#5eff88",
+      "poison_dps": 5.0,
+      "poison_duration": 3.5
+    },
+    {
+      "id": "serrated_bleed",
+      "name": "Serrated",
+      "color": "#ff5e72",
+      "bleed_dps": 7.0,
+      "bleed_duration": 3.0
+    },
+    {
+      "id": "shield_piercer",
+      "name": "Piercing",
+      "color": "#ffe27a",
+      "breaks_shields": true
+    },
+    {
+      "id": "soul_siphon",
+      "name": "Siphoning",
+      "color": "#74e8ff",
+      "soul_on_hit": 6.0
+    },
+    {
+      "id": "frost_infused",
+      "name": "Frosted",
+      "color": "#9be7ff",
+      "chill_duration": 2.0,
+      "chill_slow": 0.35
+    },
+    {
+      "id": "vampiric_edge",
+      "name": "Vampiric",
+      "color": "#ff88c8",
+      "rally_bonus_mult": 0.15,
+      "finisher_kill_heal": 2.0
+    }
+  ]
+}
