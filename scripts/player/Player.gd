@@ -297,6 +297,12 @@ func _physics_process(delta: float) -> void:
 				_sync_rig(delta, false)
 				return
 
+		# Dual-weapon quick swap
+		if Input.is_action_just_pressed("swap_weapon") and GameState.swap_weapon():
+			_combo_index = 0
+			_attack_cooldown = minf(_attack_cooldown, 0.08)
+			AudioManager.play_sfx("weapon_equip", -3.0, 0.06)
+
 		# Healing: Quick Tap (< 0.35s) = Dead Cells Flask, Hold >= 0.55s with SOUL = HK Focus!
 		var can_focus := is_on_floor() and absf(move_x) < 0.25 and GameState.soul >= GameState.SPELL_SOUL_COST and GameState.hp < GameState.max_hp
 		if Input.is_action_pressed("heal"):
@@ -675,7 +681,7 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 	else:
 		AudioManager.play_sfx("slash_%d" % (_combo_index + 1), -4.0, 0.08)
 
-	var w_cfg := DataLoader.get_weapon(GameState.equipped_weapon)
+	var w_cfg := DataLoader.get_weapon(GameState.current_weapon_id)
 	var weapon_col := Color(String(w_cfg.get("color", "#64f8ff")))
 	var synergy_tint := Color(0.0, 0.0, 0.0, 0.0)
 	if float(mods["chill_duration"]) > 0.0:
@@ -691,7 +697,7 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 		slash_type,
 		2 if is_great or is_dash_slash else _combo_index,
 		false,
-		GameState.equipped_weapon,
+		GameState.current_weapon_id,
 		Color(weapon_col.r, weapon_col.g, weapon_col.b, 0.92),
 		synergy_tint
 	)

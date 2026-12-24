@@ -73,7 +73,10 @@ func _ready() -> void:
 	GameState.room_changed.connect(_on_room_changed)
 	GameState.boss_updated.connect(_on_boss_updated)
 	GameState.ascension_changed.connect(func(_a): _refresh_all())
-	InputDeviceTracker.device_changed.connect(func(_d): _update_controls_hint())
+	InputDeviceTracker.device_changed.connect(func(_d):
+		_update_controls_hint()
+		_on_weapon_changed(GameState.get_active_weapon())
+	)
 	LocaleManager.locale_changed.connect(func(_l): _refresh_all())
 	get_viewport().size_changed.connect(func():
 		if _root_ctrl != null:
@@ -578,6 +581,10 @@ func _on_weapon_changed(w: Dictionary) -> void:
 	var w_name := LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", "Light Blade")))
 	if GameState.current_weapon_affix != "":
 		w_name = "[%s] %s" % [LocaleManager.t("affixes." + GameState.current_weapon_affix, GameState.current_weapon_affix), w_name]
+	if GameState.secondary_weapon_id != "":
+		var sec_w := GameState.get_secondary_weapon()
+		var sec_name := LocaleManager.entity_field("weapons", GameState.secondary_weapon_id, "name", String(sec_w.get("name", "")))
+		w_name += "   [%s⇄ %s]" % [InputDeviceTracker.get_prompt("swap_weapon"), sec_name]
 	_weapon_label.text = w_name
 	_weapon_label.add_theme_color_override("font_color", Color(String(w.get("color", "#64f8ff"))))
 	if _ascension_lbl != null:

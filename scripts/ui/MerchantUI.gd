@@ -144,7 +144,7 @@ func _rebuild() -> void:
 	for w_idx in range(DataLoader.weapons.size()):
 		var w: Dictionary = DataLoader.weapons[w_idx]
 		var wid := String(w["id"])
-		if wid == GameState.current_weapon_id:
+		if wid == GameState.current_weapon_id or wid == GameState.secondary_weapon_id:
 			continue
 		var cost := int(w.get("cost", 55))
 		var salt := w_idx * 17 + cost

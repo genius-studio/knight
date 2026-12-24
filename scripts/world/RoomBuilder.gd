@@ -142,6 +142,20 @@ static func build_room(
 			t_chest.challenge_won.connect(callbacks["on_challenge_won"])
 		world_root.add_child(t_chest)
 
+	# Inter-room Timed & Flawless Reward Doors (Dead Cells style)
+	for rd in room_data.get("reward_doors", []):
+		var rd_type := String(rd.get("type", "timed"))
+		var door := RewardDoor.new()
+		door.door_type = rd_type
+		door.door_id = "%d_%s" % [depth, rd_type]
+		door.time_limit_sec = 90.0 * float(depth)
+		door.streak_req = 4
+		door.position = Vector2(float(rd["x"]), float(rd["y"]))
+		door.fx_container = fx_container
+		if callbacks.has("on_reward_door_opened"):
+			door.reward_door_opened.connect(callbacks["on_reward_door_opened"])
+		world_root.add_child(door)
+
 	# Lore Tablet (environmental story discovery)
 	if room_data.has("lore_tablet"):
 		var lt: Array = room_data["lore_tablet"]

@@ -75,6 +75,11 @@ var max_flasks: int = BASE_FLASKS
 var scrolls: Dictionary = { "brutality": 0, "tactics": 0, "survival": 0 }
 var current_weapon_id: String = "luminous_nail"
 var current_weapon_affix: String = ""
+var secondary_weapon_id: String = ""
+var secondary_weapon_affix: String = ""
+var run_elapsed_sec: float = 0.0
+var best_run_streak: int = 0
+var claimed_reward_doors: Dictionary = {}
 var kill_streak: int = 0
 var curse_remaining: int = 0
 
@@ -91,6 +96,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if in_run and (get_tree() == null or not get_tree().paused):
+		run_elapsed_sec += delta
 	if rally_hp > 0.0 and rally_timer > 0.0:
 		rally_timer -= delta
 		if rally_timer <= 0.0:
@@ -144,6 +151,11 @@ func start_new_run(seed_value: int = 0) -> void:
 	scrolls = { "brutality": 0, "tactics": 0, "survival": 0 }
 	current_weapon_id = "luminous_nail"
 	current_weapon_affix = ""
+	secondary_weapon_id = ""
+	secondary_weapon_affix = ""
+	run_elapsed_sec = 0.0
+	best_run_streak = 0
+	claimed_reward_doors.clear()
 	record_discovery("weapons", "luminous_nail")
 	relics.clear()
 	relic_ids.clear()
@@ -250,11 +262,35 @@ func equip_weapon(weapon_id: String, affix_id: String = "") -> bool:
 	var w := DataLoader.get_weapon(weapon_id)
 	if w.is_empty():
 		return false
+	if weapon_id == secondary_weapon_id and secondary_weapon_id != "":
+		return swap_weapon()
+	if secondary_weapon_id == "" and current_weapon_id != "" and weapon_id != current_weapon_id:
+		secondary_weapon_id = current_weapon_id
+		secondary_weapon_affix = current_weapon_affix
 	current_weapon_id = weapon_id
 	current_weapon_affix = affix_id if DataLoader.get_affix(affix_id).size() > 0 else ""
 	record_discovery("weapons", weapon_id)
 	weapon_changed.emit(get_active_weapon())
 	return true
+
+
+func swap_weapon() -> bool:
+	if secondary_weapon_id == "":
+		return false
+	var tmp_id := current_weapon_id
+	var tmp_affix := current_weapon_affix
+	current_weapon_id = secondary_weapon_id
+	current_weapon_affix = secondary_weapon_affix
+	secondary_weapon_id = tmp_id
+	secondary_weapon_affix = tmp_affix
+	weapon_changed.emit(get_active_weapon())
+	return true
+
+
+func get_secondary_weapon() -> Dictionary:
+	if secondary_weapon_id == "":
+		return {}
+	return DataLoader.get_weapon(secondary_weapon_id)
 
 
 func get_active_affix() -> Dictionary:
@@ -705,6 +741,8 @@ func record_kill(motes: int) -> bool:
 	run_kills += 1
 	total_kills += 1
 	kill_streak += 1
+	if kill_streak > best_run_streak:
+		best_run_streak = kill_streak
 	if kill_streak > best_streak:
 		best_streak = kill_streak
 	streak_changed.emit(kill_streak)

@@ -387,6 +387,42 @@ func _test_phase2_and_3() -> void:
 	for f in [fx_twins, fx_heavy, fx_halberd, fx_whip, fx_lantern]:
 		f.free()
 
+	# Dual-weapon equip & quick swap
+	GameState.start_new_run(888)
+	_assert(GameState.secondary_weapon_id == "", "Secondary weapon slot starts empty")
+	GameState.equip_weapon("crescent_twins", "venomous")
+	_assert(GameState.current_weapon_id == "crescent_twins" and GameState.secondary_weapon_id == "luminous_nail", "Equipping 2nd weapon moves starter into secondary slot")
+	_assert(GameState.swap_weapon() and GameState.current_weapon_id == "luminous_nail" and GameState.secondary_weapon_id == "crescent_twins" and GameState.secondary_weapon_affix == "venomous", "swap_weapon() swaps weapon IDs and affixes cleanly")
+
+	# Inter-room Timed & Flawless Reward Doors
+	GameState.run_elapsed_sec = 120.0
+	var timed_door := RewardDoor.new()
+	timed_door.door_type = "timed"
+	timed_door.door_id = "1_timed"
+	timed_door.time_limit_sec = 90.0
+	_assert(not timed_door.is_unlocked(), "Timed RewardDoor stays locked when elapsed > limit")
+	GameState.run_elapsed_sec = 45.0
+	_assert(timed_door.is_unlocked(), "Timed RewardDoor unlocks when elapsed <= limit")
+	var pre_rd_motes := GameState.run_motes
+	var pre_rd_soul := GameState.soul
+	var dummy_player := Player.new()
+	timed_door.interact(dummy_player)
+	_assert(timed_door.is_claimed() and GameState.run_motes == pre_rd_motes + 50 and GameState.soul >= minf(GameState.MAX_SOUL, pre_rd_soul + 35.0) - 0.1, "Claiming Timed RewardDoor grants +50 motes & +35 Energy")
+	timed_door.interact(dummy_player)
+	_assert(GameState.run_motes == pre_rd_motes + 50, "RewardDoor claim is idempotent")
+	timed_door.free()
+
+	var flawless_door := RewardDoor.new()
+	flawless_door.door_type = "flawless"
+	flawless_door.door_id = "1_flawless"
+	flawless_door.streak_req = 4
+	GameState.best_run_streak = 2
+	_assert(not flawless_door.is_unlocked(), "Flawless RewardDoor locked below streak requirement")
+	GameState.best_run_streak = 4
+	_assert(flawless_door.is_unlocked(), "Flawless RewardDoor unlocks at streak requirement")
+	flawless_door.free()
+	dummy_player.free()
+
 	# Synergies & weapon affixes math
 	var saved_meta := GameState.serialize_meta()
 	GameState.start_new_run(777)
@@ -451,7 +487,7 @@ func _test_phase2_and_3() -> void:
 	var expected_keys := {
 		"move_left": KEY_A, "move_right": KEY_D, "move_up": KEY_W, "move_down": KEY_S,
 		"attack": KEY_J, "jump": KEY_K, "dash": KEY_L, "skill": KEY_H,
-		"heal": KEY_U, "pogo_attack": KEY_N, "interact": KEY_F,
+		"heal": KEY_U, "pogo_attack": KEY_N, "interact": KEY_F, "swap_weapon": KEY_I,
 	}
 	var layout_ok := true
 	for act in expected_keys.keys():

@@ -197,6 +197,10 @@
       "relic_pedestal": [980, 860],
       "heal_spring": [580, 860],
       "merchant": [1320, 860],
+      "reward_doors": [
+        { "type": "timed", "x": 660, "y": 700 },
+        { "type": "flawless", "x": 1300, "y": 700 }
+      ],
       "water_pools": [
         { "x": 420, "w": 400 }
       ],
@@ -367,6 +371,10 @@
       "relic_pedestal": [980, 860],
       "heal_spring": [580, 860],
       "merchant": [1320, 860],
+      "reward_doors": [
+        { "type": "timed", "x": 660, "y": 700 },
+        { "type": "flawless", "x": 1300, "y": 700 }
+      ],
       "lore_tablet": [1490, 860, "lore_reliquary"],
       "water_pools": [
         { "x": 420, "w": 420 }

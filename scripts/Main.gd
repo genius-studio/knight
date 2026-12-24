@@ -435,6 +435,7 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 		"on_scroll_opened": _on_scroll_opened,
 		"on_curse_accepted": _on_curse_accepted,
 		"on_challenge_won": _on_challenge_won,
+		"on_reward_door_opened": _on_reward_door_opened,
 		"on_merchant_opened": _on_merchant_opened,
 		"on_altar_opened": _on_altar_opened,
 		"on_lore_read": func(lore_id: String): _hud.show_lore(lore_id),
@@ -556,6 +557,13 @@ func _on_scroll_opened(ped: ScrollPedestal) -> void:
 
 
 func _on_challenge_won(_chest: ChallengeChest) -> void:
+	_current_scroll_ped = null
+	get_tree().paused = true
+	_hud.set_prompt_suppressed(true)
+	_scroll_ui.open_scroll()
+
+
+func _on_reward_door_opened(_door: RewardDoor) -> void:
 	_current_scroll_ped = null
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)
