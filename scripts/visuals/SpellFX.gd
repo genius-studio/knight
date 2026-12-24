@@ -410,7 +410,7 @@ class DesolateDiveShockwave extends Node2D:
 
 class ParryFlashFX extends Node2D:
 	var _age: float = 0.0
-	var _duration: float = 0.30
+	var _duration: float = 0.20
 
 	func _ready() -> void:
 		var add_mat := CanvasItemMaterial.new()
@@ -420,16 +420,16 @@ class ParryFlashFX extends Node2D:
 		var sparks := CPUParticles2D.new()
 		sparks.one_shot = true
 		sparks.explosiveness = 1.0
-		sparks.amount = 18
-		sparks.lifetime = 0.28
+		sparks.amount = 12
+		sparks.lifetime = 0.20
 		sparks.spread = 180.0
 		sparks.gravity = Vector2(0, 240)
-		sparks.initial_velocity_min = 240.0
-		sparks.initial_velocity_max = 520.0
-		sparks.scale_amount_min = 0.14
-		sparks.scale_amount_max = 0.32
+		sparks.initial_velocity_min = 260.0
+		sparks.initial_velocity_max = 460.0
+		sparks.scale_amount_min = 0.08
+		sparks.scale_amount_max = 0.18
 		sparks.texture = GlowTextureFactory.get_soft_dot(32)
-		sparks.color = Color(1.0, 0.90, 0.48, 0.96)
+		sparks.color = Color(1.0, 0.93, 0.65, 0.92)
 		sparks.material = add_mat
 		add_child(sparks)
 		sparks.emitting = true
@@ -444,12 +444,15 @@ class ParryFlashFX extends Node2D:
 	func _draw() -> void:
 		var p := clampf(_age / _duration, 0.0, 1.0)
 		var fade := 1.0 - p
-		var r := lerpf(18.0, 118.0, 1.0 - pow(1.0 - p, 3.0))
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 36, Color(1.0, 0.88, 0.42, fade), 5.5 * fade, true)
-		var sp := lerpf(48.0, 128.0, p)
-		draw_line(Vector2(-sp, -sp), Vector2(sp, sp), Color(1.0, 0.98, 0.85, fade), 6.5 * fade, true)
-		draw_line(Vector2(-sp, sp), Vector2(sp, -sp), Color(1.0, 0.98, 0.85, fade), 6.5 * fade, true)
-		draw_circle(Vector2.ZERO, 20.0 * fade, Color(1.0, 0.96, 0.78, fade))
+		var r := lerpf(12.0, 66.0, 1.0 - pow(1.0 - p, 3.0))
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(1.0, 0.90, 0.56, fade * 0.82), 3.0 * fade, true)
+		var sp_main := lerpf(24.0, 64.0, p)
+		var dir_main := Vector2.from_angle(deg_to_rad(-28.0))
+		draw_line(-dir_main * sp_main, dir_main * sp_main, Color(1.0, 0.99, 0.90, fade), 3.2 * fade, true)
+		var sp_sub := lerpf(14.0, 34.0, p)
+		var dir_sub := Vector2.from_angle(deg_to_rad(62.0))
+		draw_line(-dir_sub * sp_sub, dir_sub * sp_sub, Color(1.0, 0.94, 0.72, fade * 0.85), 2.2 * fade, true)
+		draw_circle(Vector2.ZERO, 10.0 * fade, Color(1.0, 0.98, 0.86, fade))
 
 
 class MonarchWingsFX extends Node2D:

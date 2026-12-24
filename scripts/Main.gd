@@ -32,9 +32,11 @@ var _title_sub: Label
 var _lang_btn: Button
 var _quit_btn: Button
 var _title_hint: Label
+var _quitting: bool = false
 
 
 func _ready() -> void:
+	get_tree().set_auto_accept_quit(false)
 	_atmosphere = OriAtmosphere.new()
 	add_child(_atmosphere)
 
@@ -92,7 +94,7 @@ func _ready() -> void:
 		_pause_ui.visible = false
 		_codex_ui.open_codex()
 	)
-	_pause_ui.quit_requested.connect(func(): get_tree().quit(0))
+	_pause_ui.quit_requested.connect(func(): quit_game_cleanly(0))
 	add_child(_pause_ui)
 
 	_codex_ui = CodexUI.new()
@@ -133,6 +135,26 @@ func _ready() -> void:
 		call_deferred("_run_preview_capture")
 	elif _has_trailer_flag():
 		call_deferred("_run_trailer_director")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit_game_cleanly(0)
+
+
+func quit_game_cleanly(exit_code: int = 0) -> void:
+	if _quitting:
+		return
+	_quitting = true
+	if get_tree() != null:
+		get_tree().paused = false
+	if _camera != null:
+		_camera.clear_hitstop()
+	AudioManager.prepare_for_quit()
+	if get_tree() != null:
+		await get_tree().create_timer(0.08, true, false, true).timeout
+		await _wait_frames(2)
+		get_tree().quit(exit_code)
 
 
 func _exit_tree() -> void:
@@ -305,7 +327,7 @@ func _build_title_overlay() -> void:
 	_quit_btn.add_theme_stylebox_override("normal", btn_normal)
 	_quit_btn.add_theme_stylebox_override("hover", btn_focus)
 	_quit_btn.add_theme_stylebox_override("focus", btn_focus)
-	_quit_btn.pressed.connect(func(): get_tree().quit(0))
+	_quit_btn.pressed.connect(func(): quit_game_cleanly(0))
 	btns.add_child(_quit_btn)
 
 	_title_hint = Label.new()
@@ -689,7 +711,7 @@ func _run_preview_capture() -> void:
 	_save_screenshot(out_dir + "/07_conservatory_mirror_boss.png")
 
 	print("PREVIEW_CAPTURE_COMPLETE: " + out_dir)
-	get_tree().quit(0)
+	await quit_game_cleanly(0)
 
 
 func _wait_frames(n: int) -> void:

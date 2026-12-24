@@ -8,3 +8,4 @@ builds/
 __pycache__/
 *.pyc
 assets/art/raw/
+docs/screenshots/*.import

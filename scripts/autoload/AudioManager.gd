@@ -249,10 +249,15 @@ func duck_bgm(duck_db: float = -7.5, hold_and_release: float = 0.50) -> void:
 	, duck_db, 0.0, hold_and_release).set_ease(Tween.EASE_OUT)
 
 
-func _exit_tree() -> void:
+func prepare_for_quit() -> void:
+	muted = true
 	for tw in [_fade_tween, _combat_tween, _duck_tween]:
 		if tw != null and tw.is_valid():
 			tw.kill()
+	_fade_tween = null
+	_combat_tween = null
+	_duck_tween = null
+	set_bgm_paused_filter(false)
 	if _bgm_a != null:
 		_bgm_a.stop()
 		_bgm_a.stream = null
@@ -267,6 +272,13 @@ func _exit_tree() -> void:
 			p.stop()
 			p.stream = null
 	_streams.clear()
+	_last_play_ms.clear()
+	_current_bgm_key = ""
+	_combat_active = false
+
+
+func _exit_tree() -> void:
+	prepare_for_quit()
 
 
 func play_sfx(sfx_name: String, volume_db: float = -4.0, pitch_variance: float = 0.06) -> void:

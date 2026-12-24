@@ -51,6 +51,68 @@ def rotate_pts(pts: list[tuple[float, float]], cx: float, cy: float, angle_rad: 
     return res
 
 
+def make_squircle_icon(
+    base_rgba: Image.Image,
+    canvas_size: int,
+    tile_ratio: float,
+    superellipse_n: float,
+    shadow_offset_y: float,
+    shadow_blur: float,
+    shadow_alpha: float,
+) -> Image.Image:
+    """Place base_rgba inside an antialiased continuous superellipse tile on a transparent canvas."""
+    tile_px = int(round(canvas_size * tile_ratio))
+    ss = 2  # 2x supersampled mask for razor-clean edges
+    m_size = tile_px * ss
+    c = (m_size - 1) * 0.5
+    half = m_size * 0.5 - 1.0
+    yy, xx = np.mgrid[0:m_size, 0:m_size].astype(np.float32)
+    nx = np.abs((xx - c) / half)
+    ny = np.abs((yy - c) / half)
+    dist = (nx ** superellipse_n + ny ** superellipse_n) ** (1.0 / superellipse_n)
+    # Smooth ~1.5px transition at 2x resolution
+    edge_w = 1.5 / max(half, 1.0)
+    alpha_f = np.clip((1.0 - dist) / edge_w + 0.5, 0.0, 1.0)
+    mask_hi = Image.fromarray((alpha_f * 255.0).astype(np.uint8), "L")
+    mask = mask_hi.resize((tile_px, tile_px), Image.Resampling.LANCZOS)
+
+    # Subtle glass bevel highlight ring along inner squircle contour
+    rim_outer = alpha_f
+    rim_inner_scale = 1.0 - (3.0 / max(half, 1.0))
+    rim_inner = np.clip((rim_inner_scale - dist) / edge_w + 0.5, 0.0, 1.0)
+    rim_band = np.clip(rim_outer - rim_inner, 0.0, 1.0)
+    # Stronger highlight at top edge, softer at sides/bottom
+    vert_weight = np.clip(1.05 - (yy / max(m_size - 1, 1)) * 0.72, 0.25, 1.0)
+    rim_alpha = np.clip(rim_band * vert_weight * 55.0, 0.0, 255.0)
+    rim_hi = np.zeros((m_size, m_size, 4), dtype=np.uint8)
+    rim_hi[:, :, 0] = 210
+    rim_hi[:, :, 1] = 245
+    rim_hi[:, :, 2] = 255
+    rim_hi[:, :, 3] = rim_alpha.astype(np.uint8)
+    rim_layer = Image.fromarray(rim_hi, "RGBA").resize((tile_px, tile_px), Image.Resampling.LANCZOS)
+
+    tile = base_rgba.resize((tile_px, tile_px), Image.Resampling.LANCZOS).convert("RGBA")
+    tile.alpha_composite(rim_layer)
+    tile.putalpha(mask)
+
+    canvas = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
+    ox = (canvas_size - tile_px) // 2
+    oy = (canvas_size - tile_px) // 2
+
+    if shadow_alpha > 0.0:
+        sh_mask = mask.point(lambda a: int(round(a * shadow_alpha)))
+        sh_img = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
+        sh_fill = Image.new("RGBA", (tile_px, tile_px), (0, 0, 0, 255))
+        sh_fill.putalpha(sh_mask)
+        sh_img.paste(sh_fill, (ox, int(round(oy + shadow_offset_y))))
+        if shadow_blur > 0.0:
+            sh_img = sh_img.filter(ImageFilter.GaussianBlur(shadow_blur))
+        canvas.alpha_composite(sh_img)
+
+    canvas.alpha_composite(tile, (ox, oy))
+    return canvas
+
+
 def main() -> None:
     os.makedirs(OUT_DIR, exist_ok=True)
     cx = cy = SIZE * 0.5
@@ -206,25 +268,44 @@ def main() -> None:
         add_glow_circle(base, SIZE * mx, SIZE * my, mr * 2.4, (mcol[0], mcol[1], mcol[2], 95), blur=mr * 1.4)
         add_glow_circle(base, SIZE * mx, SIZE * my, mr, mcol, blur=2.0)
 
-    # 6. Downsample cleanly to 1024x1024 PNG
-    icon_1024 = base.convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS)
+    # 6. Downsample cleanly to 1024x1024 PNG (full-bleed for Godot / Linux / iOS / Android)
+    icon_1024_rgba = base.resize((1024, 1024), Image.Resampling.LANCZOS)
+    icon_1024 = icon_1024_rgba.convert("RGB")
     png_path = os.path.join(OUT_DIR, "app_icon.png")
     icon_1024.save(png_path, optimize=True)
     print(f"[OK] {png_path} ({os.path.getsize(png_path) / 1024:.1f} KB)")
 
-    # 7. Multi-resolution Windows ICO
+    # 7. Multi-resolution Windows ICO (Windows 11 gentle rounded-square silhouette)
+    win_icon = make_squircle_icon(
+        icon_1024_rgba,
+        canvas_size=1024,
+        tile_ratio=0.92,
+        superellipse_n=6.0,
+        shadow_offset_y=4.0,
+        shadow_blur=8.0,
+        shadow_alpha=0.24,
+    )
     ico_path = os.path.join(OUT_DIR, "app_icon.ico")
-    icon_1024.save(ico_path, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    win_icon.save(ico_path, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     print(f"[OK] {ico_path} ({os.path.getsize(ico_path) / 1024:.1f} KB)")
 
-    # 8. macOS ICNS via iconutil
+    # 8. macOS ICNS via iconutil (Apple HIG 824/1024 squircle + transparent margin + soft drop shadow)
     if shutil.which("iconutil"):
+        mac_icon = make_squircle_icon(
+            icon_1024_rgba,
+            canvas_size=1024,
+            tile_ratio=824.0 / 1024.0,
+            superellipse_n=5.0,
+            shadow_offset_y=10.0,
+            shadow_blur=14.0,
+            shadow_alpha=0.36,
+        )
         with tempfile.TemporaryDirectory() as tmp:
             iconset = os.path.join(tmp, "app_icon.iconset")
             os.makedirs(iconset, exist_ok=True)
             for sz in (16, 32, 128, 256, 512):
-                icon_1024.resize((sz, sz), Image.Resampling.LANCZOS).save(os.path.join(iconset, f"icon_{sz}x{sz}.png"))
-                icon_1024.resize((sz * 2, sz * 2), Image.Resampling.LANCZOS).save(os.path.join(iconset, f"icon_{sz}x{sz}@2x.png"))
+                mac_icon.resize((sz, sz), Image.Resampling.LANCZOS).save(os.path.join(iconset, f"icon_{sz}x{sz}.png"))
+                mac_icon.resize((sz * 2, sz * 2), Image.Resampling.LANCZOS).save(os.path.join(iconset, f"icon_{sz}x{sz}@2x.png"))
             icns_path = os.path.join(OUT_DIR, "app_icon.icns")
             subprocess.run(["iconutil", "-c", "icns", iconset, "-o", icns_path], check=True)
             print(f"[OK] {icns_path} ({os.path.getsize(icns_path) / 1024:.1f} KB)")

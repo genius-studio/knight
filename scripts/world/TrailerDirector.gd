@@ -375,7 +375,7 @@ func run(main: Node2D) -> void:
 	SettingsManager.hitstop_scale = _saved_hitstop
 	SettingsManager.shake_scale = _saved_shake
 	print("TRAILER_RECORD_COMPLETE: frames=%d duration=%.2fs" % [_total_frames, float(_total_frames) / float(TOTAL_FPS)])
-	_main.get_tree().quit(0)
+	await _main.quit_game_cleanly(0)
 
 
 func _build_caption_overlay() -> void:
