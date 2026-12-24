@@ -6,10 +6,11 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
 
 ## Phase 1 — Exhibition Polish Completion (Short-Term / Next 1–2 Sessions)
 **Goal**: Close every remaining minor critic note and unify 100% of secondary art assets.
-- [ ] **Bespoke Wave 3 Painterly Sprites** (when image-gen quota opens):
-  - `char_thorn_sentinel.png` (+ `_n.png`) — moss-armored knight with jade-crystal briar tower shield.
-  - `char_vine_hopper.png` (+ `_n.png`) — coiled amethyst-emerald leaping predator.
-  - `npc_spirit_merchant.png` (+ `_n.png`) — hooded forest sage with amber blossom lantern.
+- [ ] **Bespoke Wave 3 Painterly Sprites** (`SpiritMerchant` integrated; remaining 3 queued due to intermittent image-gen HTTP 503 capacity limits):
+  - [x] `npc_spirit_merchant.png` (+ `_n.png`) — hooded forest sage with amber blossom lantern & cyan vial satchel.
+  - [ ] `char_thorn_sentinel.png` (+ `_n.png`) — moss-armored knight with jade-crystal briar tower shield.
+  - [ ] `char_vine_hopper.png` (+ `_n.png`) — coiled amethyst-emerald leaping predator.
+  - [ ] `char_mirror_warden.png` (+ `_n.png`) — towering crystalline stained-glass boss guardian.
 - [x] **Shader & Lighting Micro-Polish**:
   - Softened `VengefulSpiritWave` comet core (`shaders/spell_wisp.gdshader`) and upgraded melee `SlashFX` crescent with subtle `fbm` mist dissolve (`shaders/slash_arc.gdshader`).
   - Dimmed bright highlights on `WeaponRack` floating blade and platform hanging blossom in `sanctuary_start`.

@@ -19,7 +19,7 @@ signal boss_updated(active: bool, boss_name: String, current: float, maximum: fl
 signal run_ended(victory: bool, summary: Dictionary)
 
 const SAVE_PATH := "user://save_data.json"
-const SAVE_VERSION := 3
+const SAVE_VERSION := 1
 
 const SKIN_DEFS: Array[Dictionary] = [
 	{ "id": "moonlit_silver", "tint": "#ffffff", "rim": "#8cf5ff", "aura": "#72f5ff", "req_type": "default", "req_val": 0 },
@@ -713,7 +713,6 @@ func serialize_meta() -> Dictionary:
 
 func migrate_save_data(data: Dictionary) -> Dictionary:
 	var out := data.duplicate(true)
-	var ver := int(out.get("version", 1))
 	out["version"] = SAVE_VERSION
 	out["bank_motes"] = maxi(0, int(out.get("bank_motes", 0)))
 	out["upgrade_ranks"] = (out.get("upgrade_ranks", {}) as Dictionary).duplicate() if out.get("upgrade_ranks", {}) is Dictionary else {}
@@ -721,8 +720,6 @@ func migrate_save_data(data: Dictionary) -> Dictionary:
 	out["best_streak"] = maxi(0, int(out.get("best_streak", 0)))
 	out["total_runs"] = maxi(0, int(out.get("total_runs", 0)))
 	out["total_kills"] = maxi(0, int(out.get("total_kills", 0)))
-	if ver < 3 and not out.has("max_ascension_unlocked"):
-		out["max_ascension_unlocked"] = 0
 	out["max_ascension_unlocked"] = clampi(int(out.get("max_ascension_unlocked", 0)), 0, 3)
 	out["ascension_level"] = clampi(int(out.get("ascension_level", 0)), 0, int(out["max_ascension_unlocked"]))
 	out["active_skin_id"] = String(out.get("active_skin_id", "moonlit_silver"))

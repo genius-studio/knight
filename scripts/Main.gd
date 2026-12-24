@@ -126,6 +126,8 @@ func _ready() -> void:
 
 	if _has_capture_flag():
 		call_deferred("_run_preview_capture")
+	elif _has_trailer_flag():
+		call_deferred("_run_trailer_director")
 
 
 func _exit_tree() -> void:
@@ -580,6 +582,21 @@ func _has_capture_flag() -> bool:
 		if arg == "--capture-preview":
 			return true
 	return false
+
+
+func _has_trailer_flag() -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--record-trailer":
+			return true
+	for arg in OS.get_cmdline_args():
+		if arg == "--record-trailer":
+			return true
+	return false
+
+
+func _run_trailer_director() -> void:
+	var director := TrailerDirector.new()
+	await director.run(self)
 
 
 func _run_preview_capture() -> void:

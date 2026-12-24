@@ -182,6 +182,8 @@ func _test_painterly_assets() -> void:
 		"res://assets/art/portal_arch_n.png",
 		"res://assets/art/sanctuary_altar.png",
 		"res://assets/art/relic_pedestal.png",
+		"res://assets/art/npc_spirit_merchant.png",
+		"res://assets/art/npc_spirit_merchant_n.png",
 		"res://assets/art/char_spirit_knight.png",
 		"res://assets/art/char_bramble_stalker.png",
 		"res://assets/art/char_spore_wisp.png",
@@ -462,13 +464,16 @@ func _test_phase4_packaging() -> void:
 	print("[10] Phase 4 Packaging, Save Migration & Telemetry")
 	_assert(FileAccess.file_exists("res://assets/audio/wall_slide.wav"), "wall_slide.wav exists")
 
-	var v1_save := {
-		"version": 1,
+	_assert(GameState.SAVE_VERSION == 1, "GameState.SAVE_VERSION reset to 1")
+	_assert(SettingsManager.KEY_LAYOUT_VERSION == 1, "SettingsManager.KEY_LAYOUT_VERSION reset to 1")
+
+	var v0_save := {
+		"version": 0,
 		"bank_motes": 180,
 		"upgrade_ranks": { "vitality_bloom": 1 },
 	}
-	var migrated := GameState.migrate_save_data(v1_save)
-	_assert(int(migrated["version"]) == GameState.SAVE_VERSION, "migrate_save_data upgrades v1 to v%d" % GameState.SAVE_VERSION)
+	var migrated := GameState.migrate_save_data(v0_save)
+	_assert(int(migrated["version"]) == GameState.SAVE_VERSION, "migrate_save_data upgrades v0 to v%d" % GameState.SAVE_VERSION)
 	_assert(int(migrated["bank_motes"]) == 180, "migrate_save_data preserves bank_motes")
 	_assert(int(migrated["max_ascension_unlocked"]) == 0, "migrate_save_data defaults max_ascension_unlocked to 0")
 	_assert((migrated["discovered_weapons"] as Dictionary).has("luminous_nail"), "migrate_save_data preserves starter weapon")

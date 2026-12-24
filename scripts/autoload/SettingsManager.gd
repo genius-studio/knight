@@ -4,7 +4,7 @@ signal settings_changed
 signal bindings_changed
 
 const SETTINGS_PATH := "user://settings.json"
-const KEY_LAYOUT_VERSION := 2
+const KEY_LAYOUT_VERSION := 1
 const REBINDABLE_ACTIONS: Array[String] = [
 	"move_left", "move_right", "move_up", "move_down",
 	"jump", "attack", "pogo_attack", "dash", "skill", "heal", "interact"
