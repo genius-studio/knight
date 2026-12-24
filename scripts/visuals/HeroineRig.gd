@@ -29,11 +29,18 @@ var hurt_flash: float = 0.0
 var run_cycle: float = 0.0
 var idle_time: float = 0.0
 var visual_scale: Vector2 = Vector2.ONE
+var _scale_vel: Vector2 = Vector2.ZERO
+var _punch_offset: Vector2 = Vector2.ZERO
+var _prev_facing: float = 1.0
+var _jiggle_ms_end: int = 0
+var _jiggle_amp: float = 0.0
+var _jiggle_dir: Vector2 = Vector2.RIGHT
 var lean_angle: float = 0.0
 var _wing_lift_timer: float = 0.0
 var _wing_lift_is_triple: bool = false
 var blade_swing_timer: float = 0.0
 var blade_swing_dir: int = 0
+var _swing_is_heavy: bool = false
 
 var _pivot: Node2D
 var _body_sp: Sprite2D
@@ -191,26 +198,57 @@ func get_sprite_texture() -> Texture2D:
 
 
 func trigger_jump_squash() -> void:
-	visual_scale = Vector2(0.84, 1.18)
+	visual_scale = Vector2(0.80, 1.24)
+	_scale_vel = Vector2(-1.4, 2.2)
 
 
-func trigger_land_squash() -> void:
-	visual_scale = Vector2(1.20, 0.82)
+func trigger_land_squash(impact_ratio: float = 0.6) -> void:
+	var t := clampf(impact_ratio, 0.25, 1.0)
+	visual_scale = Vector2(lerpf(1.16, 1.36, t), lerpf(0.84, 0.66, t))
+	_scale_vel = Vector2(2.0, -2.4) * t
 
 
 func trigger_monarch_wings(is_triple: bool = false) -> void:
 	_wing_lift_timer = 0.16
 	_wing_lift_is_triple = is_triple
-	visual_scale = Vector2(0.82, 1.22) if is_triple else Vector2(0.86, 1.18)
+	visual_scale = Vector2(0.78, 1.26) if is_triple else Vector2(0.83, 1.21)
+	_scale_vel = Vector2(-1.5, 2.4) if is_triple else Vector2(-1.1, 1.8)
 
 
-func trigger_swing(dir_idx: int) -> void:
-	blade_swing_timer = 0.24
+func trigger_swing(dir_idx: int, is_heavy: bool = false) -> void:
+	blade_swing_timer = 0.25 if is_heavy else 0.22
 	blade_swing_dir = dir_idx
-	visual_scale = Vector2(1.10, 0.95)
+	_swing_is_heavy = is_heavy
+	if dir_idx == 3:
+		_punch_offset = Vector2(0.0, -11.0 if is_heavy else -8.0)
+		visual_scale = Vector2(0.84, 1.24)
+		_scale_vel = Vector2(-0.8, 1.6)
+	elif dir_idx == 4:
+		_punch_offset = Vector2(0.0, 10.0 if is_heavy else 7.0)
+		visual_scale = Vector2(1.16, 0.84)
+		_scale_vel = Vector2(1.0, -1.2)
+	else:
+		_punch_offset = Vector2(facing * (15.0 if is_heavy else 9.0), 0.0)
+		visual_scale = Vector2(1.24 if is_heavy else 1.15, 0.82 if is_heavy else 0.89)
+		_scale_vel = Vector2(1.6 if is_heavy else 0.9, -1.1)
+
+
+func trigger_hurt(kb: Vector2, is_heavy: bool) -> void:
+	hurt_flash = 1.0
+	_jiggle_ms_end = Time.get_ticks_msec() + (115 if is_heavy else 65)
+	_jiggle_amp = 7.0 if is_heavy else 3.8
+	_jiggle_dir = kb.normalized() if kb.length_squared() > 0.01 else Vector2(-facing, 0.0)
+	_punch_offset = _jiggle_dir * (12.0 if is_heavy else 6.0)
+	visual_scale = Vector2(0.72, 1.30) if is_heavy else Vector2(0.84, 1.18)
+	_scale_vel = Vector2(-1.6, 2.2) if is_heavy else Vector2(-0.9, 1.2)
 
 
 func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: bool, wall_sliding: bool, dashing: bool, invuln: float) -> void:
+	if p_facing != _prev_facing and absf(p_facing) > 0.5:
+		_prev_facing = p_facing
+		# Elastic volume-preserving turnaround squeeze instead of a flat mirror flip
+		visual_scale = Vector2(0.58, 1.12)
+		_scale_vel = Vector2(5.2, -1.2)
 	facing = p_facing
 	is_grounded = grounded
 	is_wall_sliding = wall_sliding
@@ -219,24 +257,47 @@ func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: 
 	idle_time += delta
 
 	if is_running:
-		run_cycle += delta * clampf(absf(velocity.x) / 42.0, 6.5, 13.5)
+		run_cycle += delta * clampf(absf(velocity.x) / 38.0, 7.2, 14.5)
 	else:
 		run_cycle = lerpf(run_cycle, 0.0, minf(1.0, delta * 9.0))
 
-	visual_scale = visual_scale.lerp(Vector2.ONE, minf(1.0, delta * 14.0))
-	var target_lean := clampf(velocity.x / 445.0, -1.0, 1.0) * 0.08
+	# Second-order damped spring squash & stretch responding to velocity phase
+	var target_scale := Vector2.ONE
 	if is_dashing:
-		target_lean = facing * 0.14
+		target_scale = Vector2(1.26, 0.78)
+	elif not grounded:
+		if velocity.y < -280.0:
+			target_scale = Vector2(0.88, 1.15)
+		elif absf(velocity.y) < 145.0:
+			target_scale = Vector2(1.06, 0.94)
+		elif velocity.y > 460.0:
+			target_scale = Vector2(0.85, 1.18)
+	var spring_dt := minf(delta, 0.05)
+	var force := (target_scale - visual_scale) * 260.0 - _scale_vel * 16.5
+	_scale_vel += force * spring_dt
+	visual_scale += _scale_vel * spring_dt
+	visual_scale = visual_scale.clamp(Vector2(0.52, 0.58), Vector2(1.42, 1.42))
+	_punch_offset = _punch_offset.lerp(Vector2.ZERO, minf(1.0, delta * 18.0))
+
+	var target_lean := clampf(velocity.x / 445.0, -1.0, 1.0) * 0.11
+	if is_dashing:
+		target_lean = facing * 0.18
 	elif is_wall_sliding:
-		target_lean = -facing * 0.12
+		target_lean = -facing * 0.14
 	elif blade_swing_timer > 0.0:
 		if blade_swing_dir == 3:
-			target_lean = -0.16 * facing # Up-slash pitch
+			target_lean = -0.18 * facing # Up-slash pitch
 		elif blade_swing_dir == 4:
-			target_lean = 0.16 * facing # Down-pogo pitch
+			target_lean = 0.18 * facing # Down-pogo pitch
+		elif blade_swing_dir == 1:
+			target_lean = -0.06 * facing # Subtle upward back-swing contrast
+		elif blade_swing_dir == 2 or _swing_is_heavy:
+			target_lean = 0.20 * facing # Heavy combo finisher drive
+		else:
+			target_lean = 0.13 * facing
 	if hurt_flash > 0.0:
-		target_lean = -facing * 0.22 * hurt_flash
-	lean_angle = lerpf(lean_angle, target_lean, minf(1.0, delta * 16.0))
+		target_lean = -facing * 0.26 * hurt_flash
+	lean_angle = lerpf(lean_angle, target_lean, minf(1.0, delta * 18.0))
 	if _wing_lift_timer > 0.0:
 		_wing_lift_timer = maxf(0.0, _wing_lift_timer - delta)
 
@@ -261,9 +322,15 @@ func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: 
 	if target_pose != _active_pose:
 		_apply_pose(target_pose)
 
-	var bob := absf(sin(run_cycle)) * 3.8 if is_running else (sin(idle_time * 3.0) * 1.4 + (4.5 if is_focusing else 0.0))
-	var wing_lift := (-sin((_wing_lift_timer / 0.16) * PI) * 5.0) if _wing_lift_timer > 0.0 else 0.0
-	_pivot.position = Vector2(0, -bob + wing_lift)
+	var bob := absf(sin(run_cycle)) * 5.2 if is_running else (sin(idle_time * 3.0) * 1.6 + (4.5 if is_focusing else 0.0))
+	var wing_lift := (-sin((_wing_lift_timer / 0.16) * PI) * 5.5) if _wing_lift_timer > 0.0 else 0.0
+	var jiggle := Vector2.ZERO
+	var now_ms := Time.get_ticks_msec()
+	if now_ms < _jiggle_ms_end:
+		var phase := float(now_ms) * 0.14
+		var perp := Vector2(-_jiggle_dir.y, _jiggle_dir.x)
+		jiggle = _jiggle_dir * (sin(phase) * _jiggle_amp) + perp * (cos(phase * 1.7) * _jiggle_amp * 0.35)
+	_pivot.position = Vector2(0, -bob + wing_lift) + _punch_offset + jiggle
 	_pivot.rotation = lean_angle
 	_pivot.scale = Vector2(visual_scale.x * facing, visual_scale.y)
 

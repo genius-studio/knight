@@ -26,6 +26,8 @@ var _relics_box: HBoxContainer
 var _relic_tooltip_panel: PanelContainer
 var _relic_tooltip_title: Label
 var _relic_tooltip_desc: Label
+var _hurt_vignette: TextureRect
+var _hurt_vig_tween: Tween = null
 var _prompt_pill: PanelContainer
 var _prompt_label: Label
 var _prompt_suppressed: bool = false
@@ -86,6 +88,16 @@ func set_prompt_suppressed(suppressed: bool) -> void:
 		_prompt_pill.visible = true
 
 
+func trigger_hurt_vignette(intensity: float) -> void:
+	if _hurt_vignette == null:
+		return
+	if _hurt_vig_tween != null and _hurt_vig_tween.is_valid():
+		_hurt_vig_tween.kill()
+	_hurt_vignette.modulate = Color(1.0, 0.16, 0.24, clampf(intensity, 0.18, 0.85))
+	_hurt_vig_tween = _hurt_vignette.create_tween()
+	_hurt_vig_tween.tween_property(_hurt_vignette, "modulate:a", 0.0, 0.34).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+
+
 func _make_glass_style(bg: Color, border: Color, radius: int = 10, border_w: int = 2) -> StyleBoxFlat:
 	var st := StyleBoxFlat.new()
 	st.bg_color = bg
@@ -102,6 +114,28 @@ func _build_ui() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+
+	# Full-screen crimson edge vignette flash scaled by hit severity
+	_hurt_vignette = TextureRect.new()
+	_hurt_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hurt_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hurt_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_hurt_vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	var vgrad := Gradient.new()
+	vgrad.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
+	vgrad.set_offset(0, 0.38)
+	vgrad.set_color(1, Color(1.0, 1.0, 1.0, 0.88))
+	vgrad.set_offset(1, 1.0)
+	var vtex := GradientTexture2D.new()
+	vtex.gradient = vgrad
+	vtex.fill = GradientTexture2D.FILL_RADIAL
+	vtex.fill_from = Vector2(0.5, 0.5)
+	vtex.fill_to = Vector2(1.0, 0.5)
+	vtex.width = 256
+	vtex.height = 144
+	_hurt_vignette.texture = vtex
+	_hurt_vignette.modulate = Color(1.0, 0.16, 0.24, 0.0)
+	root.add_child(_hurt_vignette)
 
 	# Top-left: Hollow Knight Circular SOUL Vessel + Dead Cells HP/Rally + Scrolls
 	var top_left := HBoxContainer.new()

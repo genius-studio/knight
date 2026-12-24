@@ -5,6 +5,7 @@ var target: Node2D = null
 var room_bounds: Rect2 = Rect2(0, 0, 2200, 1080)
 var _shake_trauma: float = 0.0
 var _shake_dir: Vector2 = Vector2.ZERO
+var _punch_offset: Vector2 = Vector2.ZERO
 var _look_ahead: Vector2 = Vector2.ZERO
 var _hitstop_active: bool = false
 var _hitstop_end_ms: int = 0
@@ -46,7 +47,14 @@ func add_shake(amount: float, direction: Vector2 = Vector2.ZERO) -> void:
 		_shake_dir = Vector2.ZERO
 
 
-func hitstop(duration_sec: float, time_scale: float = 0.06) -> void:
+func add_punch(impulse: Vector2) -> void:
+	var scaled := impulse * SettingsManager.shake_scale
+	if scaled.length_squared() <= 0.001:
+		return
+	_punch_offset = (_punch_offset + scaled).limit_length(22.0)
+
+
+func hitstop(duration_sec: float, time_scale: float = 0.02) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	if SettingsManager.hitstop_scale <= 0.05:
@@ -80,11 +88,12 @@ func _process(delta: float) -> void:
 		var desired_pos := target.global_position + _look_ahead
 		global_position = global_position.lerp(desired_pos, minf(1.0, delta * 7.8))
 
+	_punch_offset = _punch_offset.lerp(Vector2.ZERO, minf(1.0, delta * 18.0))
+	var shake_off := Vector2.ZERO
 	if _shake_trauma > 0.0:
 		_shake_trauma = maxf(0.0, _shake_trauma - delta * 2.9)
 		var mag := _shake_trauma * _shake_trauma * 24.0
 		var rand_off := Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)) * mag
 		var dir_off := _shake_dir * mag * 0.55
-		offset = rand_off + dir_off
-	else:
-		offset = Vector2.ZERO
+		shake_off = rand_off + dir_off
+	offset = shake_off + _punch_offset

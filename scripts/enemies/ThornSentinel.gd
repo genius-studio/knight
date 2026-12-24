@@ -91,6 +91,8 @@ func _physics_process(delta: float) -> void:
 
 	if _stagger_timer > 0.0:
 		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+	elif _hitstun_timer > 0.0:
+		velocity.x = move_toward(velocity.x, 0.0, 920.0 * delta)
 	else:
 		match _state:
 			State.PATROL:
@@ -143,7 +145,7 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	if _sprite != null and _sprite.texture != null:
 		var base_s := 134.0 / maxf(_sprite.texture.get_size().y, 1.0)
-		_sprite.scale = Vector2(base_s * (-1.0 if _facing > 0.0 else 1.0), base_s)
+		apply_hit_visuals(_sprite, Vector2(base_s * (-1.0 if _facing > 0.0 else 1.0), base_s))
 	if _mat != null:
 		_mat.set_shader_parameter("flash_amount", _flash_timer)
 		_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)

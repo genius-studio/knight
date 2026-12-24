@@ -518,3 +518,14 @@ func _test_phase4_packaging() -> void:
 	if cf != null:
 		cf.close()
 	_assert(ctxt.contains("export-builds"), "ci.yml contains export-builds matrix job")
+
+	# Combat feel & jump physics invariants
+	_assert(Player.COYOTE_TIME >= 0.13, "Forgiving coyote time >= 0.13s (got %.3f)" % Player.COYOTE_TIME)
+	_assert(Player.GRAVITY_FALL > Player.GRAVITY_RISE and Player.GRAVITY_RISE > Player.GRAVITY_APEX, "3-stage parabolic gravity curve active")
+	var dummy_foe := EnemyBase.new()
+	add_child(dummy_foe)
+	dummy_foe.hp = 100.0
+	dummy_foe.max_hp = 100.0
+	dummy_foe.take_damage(20.0, Vector2(360.0, -140.0), false, { "hit_power": "heavy" })
+	_assert(dummy_foe._hitstun_timer > 0.15 and dummy_foe.velocity.x > 300.0, "EnemyBase preserves knockback & hitstun on hit")
+	dummy_foe.queue_free()

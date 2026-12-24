@@ -24,11 +24,24 @@ var _bleed_timer: float = 0.0
 var _bleed_dps: float = 0.0
 var _bleed_tick: float = 0.0
 var _stagger_timer: float = 0.0
+var _hitstun_timer: float = 0.0
+var _hit_scale: Vector2 = Vector2.ONE
+var _hit_scale_vel: Vector2 = Vector2.ZERO
+var _hit_tilt: float = 0.0
+var _hit_jiggle_end_ms: int = 0
+var _hit_jiggle_amp: float = 0.0
+var _hit_jiggle_dir: Vector2 = Vector2.RIGHT
 var _telegraph_alpha: float = 0.0
 var _telegraph_color: Color = Color(1.0, 0.56, 0.22, 1.0)
 var _dead: bool = false
 var _hp_bar_alpha: float = 0.0
 var _damage_cooldown: float = 0.0
+
+
+func _process(_delta: float) -> void:
+	# Keep animating hit-jiggle in real time even during Engine.time_scale hitstop freeze
+	if not _dead and Time.get_ticks_msec() < _hit_jiggle_end_ms:
+		queue_redraw()
 
 
 func _ready() -> void:
@@ -86,10 +99,33 @@ func _process_base_timers(delta: float) -> void:
 			_apply_dot_damage(_bleed_dps * 0.5, Color(1.0, 0.36, 0.44))
 	if _stagger_timer > 0.0:
 		_stagger_timer = maxf(0.0, _stagger_timer - delta)
+	if _hitstun_timer > 0.0:
+		_hitstun_timer = maxf(0.0, _hitstun_timer - delta)
 	if _damage_cooldown > 0.0:
 		_damage_cooldown = maxf(0.0, _damage_cooldown - delta)
 	if hp < max_hp:
 		_hp_bar_alpha = minf(1.0, _hp_bar_alpha + delta * 4.0)
+	# Second-order damped spring squash & stretch recovery on hit
+	var sdt := minf(delta, 0.05)
+	var sforce := (Vector2.ONE - _hit_scale) * 240.0 - _hit_scale_vel * 15.0
+	_hit_scale_vel += sforce * sdt
+	_hit_scale += _hit_scale_vel * sdt
+	_hit_scale = _hit_scale.clamp(Vector2(0.58, 0.58), Vector2(1.48, 1.48))
+	_hit_tilt = lerpf(_hit_tilt, 0.0, minf(1.0, delta * 14.0))
+
+
+func apply_hit_visuals(sprite: Sprite2D, base_scale: Vector2, base_pos: Vector2 = Vector2.ZERO) -> void:
+	if sprite == null:
+		return
+	var jiggle := Vector2.ZERO
+	var now_ms := Time.get_ticks_msec()
+	if now_ms < _hit_jiggle_end_ms:
+		var ph := float(now_ms) * 0.16
+		var perp := Vector2(-_hit_jiggle_dir.y, _hit_jiggle_dir.x)
+		jiggle = _hit_jiggle_dir * (sin(ph) * _hit_jiggle_amp) + perp * (cos(ph * 1.9) * _hit_jiggle_amp * 0.40)
+	sprite.scale = Vector2(base_scale.x * _hit_scale.x, base_scale.y * _hit_scale.y)
+	sprite.rotation = _hit_tilt
+	sprite.position = base_pos + jiggle
 
 
 func _apply_dot_damage(amt: float, col: Color) -> void:
@@ -154,9 +190,44 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 	final_dmg += shatter_bonus
 	hp = maxf(0.0, hp - final_dmg)
 	_flash_timer = 1.0
-	velocity += knockback * _knockback_resistance()
+	var hit_power := String(hit_info.get("hit_power", "heavy" if is_crit else "light"))
+	var hit_dir := knockback.normalized() if knockback.length_squared() > 0.01 else Vector2(1.0, -0.2).normalized()
+	if knockback.length_squared() <= 0.01 and hit_info.has("attacker_x"):
+		hit_dir = Vector2(1.0 if global_position.x >= float(hit_info["attacker_x"]) else -1.0, -0.18).normalized()
+
+	var kb_res := _knockback_resistance()
+	var is_heavy_hit := hit_power == "heavy" or hit_power == "finisher" or is_crit
+	if kb_res >= 0.3:
+		# Override forward AI velocity so knockback slides out crisply instead of being swallowed
+		velocity = knockback * kb_res
+		var stun_base := 0.24 if is_heavy_hit else 0.16
+		_hitstun_timer = maxf(_hitstun_timer, stun_base * clampf(kb_res + 0.25, 0.55, 1.0))
+	else:
+		velocity += knockback * kb_res
+
+	# Directional squash & recoil tilt + real-time hitstop jiggle
+	if hit_power == "up":
+		_hit_scale = Vector2(0.74, 1.32)
+		_hit_scale_vel = Vector2(-1.0, 2.2)
+		_hit_tilt = signf(hit_dir.x) * 0.10
+	elif hit_power == "down":
+		_hit_scale = Vector2(1.36, 0.68)
+		_hit_scale_vel = Vector2(1.8, -2.0)
+		_hit_tilt = 0.0
+	elif is_heavy_hit:
+		_hit_scale = Vector2(0.70, 1.32)
+		_hit_scale_vel = Vector2(-1.6, 2.0)
+		_hit_tilt = signf(hit_dir.x) * 0.26
+	else:
+		_hit_scale = Vector2(0.80, 1.22)
+		_hit_scale_vel = Vector2(-0.9, 1.3)
+		_hit_tilt = signf(hit_dir.x) * 0.16
+	_hit_jiggle_dir = hit_dir
+	_hit_jiggle_amp = 8.0 if is_heavy_hit else 4.5
+	_hit_jiggle_end_ms = Time.get_ticks_msec() + (95 if is_heavy_hit else 55)
+
 	_spawn_damage_number(final_dmg, is_crit or shatter_bonus > 0.0)
-	_spawn_hit_sparks(global_position + Vector2(0, -34), Color(1.0, 0.92, 0.55) if is_crit else Color(0.55, 1.0, 0.95))
+	_spawn_directional_hit_fx(global_position + Vector2(0, -36), hit_dir, hit_power, is_crit or shatter_bonus > 0.0)
 
 	if hp <= 0.0:
 		_die()
@@ -167,11 +238,18 @@ func _knockback_resistance() -> float:
 
 
 func _check_contact_damage(range_px: float) -> void:
-	if _dead or _stagger_timer > 0.0 or _damage_cooldown > 0.0 or player_ref == null or not is_instance_valid(player_ref):
+	if _dead or _stagger_timer > 0.0 or player_ref == null or not is_instance_valid(player_ref):
 		return
 	var my_center := global_position + Vector2(0, -34)
 	var p_center := player_ref.global_position + Vector2(0, -36)
-	if my_center.distance_to(p_center) <= range_px:
+	var dist := my_center.distance_to(p_center)
+	# Subtle physical anti-overlap nudge so entities feel solid (skipped while player dashes/phases)
+	if dist < range_px * 0.85 and not player_ref._is_dashing and _knockback_resistance() >= 0.3:
+		var push_x := 1.0 if my_center.x >= p_center.x else -1.0
+		velocity.x += push_x * 90.0
+	if _damage_cooldown > 0.0:
+		return
+	if dist <= range_px:
 		_damage_cooldown = 0.55
 		var dir := (p_center - my_center).normalized()
 		if dir.length_squared() < 0.01:
@@ -242,6 +320,59 @@ func _spawn_damage_number(amount: float, is_crit: bool, custom_text: String = ""
 	tw.tween_property(lbl, "position:y", lbl.position.y - 46.0, 0.55).set_ease(Tween.EASE_OUT)
 	tw.tween_property(lbl, "modulate:a", 0.0, 0.55).set_delay(0.14)
 	tw.chain().tween_callback(lbl.queue_free)
+
+
+func _spawn_directional_hit_fx(pos: Vector2, hit_dir: Vector2, hit_power: String, is_crit: bool) -> void:
+	var is_heavy := hit_power == "heavy" or hit_power == "finisher" or is_crit
+	var col := Color(1.0, 0.92, 0.50) if is_heavy else Color(0.68, 1.0, 0.98)
+	# Crisp directional spark spray along slash vector
+	var p := CPUParticles2D.new()
+	p.global_position = pos
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = 14 if is_heavy else 9
+	p.lifetime = 0.30 if is_heavy else 0.22
+	p.direction = hit_dir
+	p.spread = 36.0
+	p.gravity = Vector2(0, 260)
+	p.initial_velocity_min = 260.0 if is_heavy else 170.0
+	p.initial_velocity_max = 540.0 if is_heavy else 360.0
+	p.scale_amount_min = 0.16
+	p.scale_amount_max = 0.40 if is_heavy else 0.28
+	p.texture = GlowTextureFactory.get_soft_dot(32)
+	p.color = col
+	p.emitting = true
+	var parent_fx: Node = fx_container if fx_container != null else get_parent()
+	parent_fx.add_child(p)
+	var tw := p.create_tween()
+	tw.tween_interval(0.45)
+	tw.tween_callback(p.queue_free)
+
+	# Brief white-hot cross-slash flash oriented to impact direction
+	var cross := Node2D.new()
+	cross.global_position = pos
+	cross.rotation = hit_dir.angle()
+	cross.z_index = 12
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	var l1 := Line2D.new()
+	var span := 66.0 if is_heavy else 44.0
+	l1.points = PackedVector2Array([Vector2(-span * 0.45, 0), Vector2(span, 0)])
+	l1.width = 9.0 if is_heavy else 6.0
+	l1.default_color = Color(1.0, 0.98, 0.90, 0.98)
+	l1.material = add_mat
+	cross.add_child(l1)
+	var l2 := Line2D.new()
+	l2.points = PackedVector2Array([Vector2(0, -span * 0.42), Vector2(0, span * 0.42)])
+	l2.width = 4.5 if is_heavy else 3.0
+	l2.default_color = Color(col.r, col.g, col.b, 0.88)
+	l2.material = add_mat
+	cross.add_child(l2)
+	parent_fx.add_child(cross)
+	var ctw := cross.create_tween().set_parallel(true)
+	ctw.tween_property(cross, "scale", Vector2(1.45, 0.55), 0.14).set_ease(Tween.EASE_OUT)
+	ctw.tween_property(cross, "modulate:a", 0.0, 0.14)
+	ctw.chain().tween_callback(cross.queue_free)
 
 
 func _spawn_hit_sparks(pos: Vector2, col: Color) -> void:

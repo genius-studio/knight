@@ -77,7 +77,9 @@ func _physics_process(delta: float) -> void:
 	_telegraph_color = Color(1.0, 0.28, 0.62, 1.0)
 
 	var spd_f := get_speed_factor()
-	if player_ref != null and is_instance_valid(player_ref):
+	if _hitstun_timer > 0.0:
+		velocity = velocity.move_toward(Vector2.ZERO, 880.0 * delta)
+	elif player_ref != null and is_instance_valid(player_ref):
 		var to_p := (player_ref.global_position + Vector2(0, -32)) - (global_position + Vector2(0, -24))
 		var dist := to_p.length()
 
@@ -127,7 +129,7 @@ func _draw() -> void:
 	var flap := 1.0 + sin(_bob_time * 12.0) * 0.12
 	if _sprite != null and _sprite.texture != null:
 		var base_s := 102.0 / maxf(_sprite.texture.get_size().y, 1.0)
-		_sprite.scale = Vector2(base_s * flap, base_s * (1.0 / flap))
+		apply_hit_visuals(_sprite, Vector2(base_s * flap, base_s * (1.0 / flap)), Vector2(0, -24))
 	if _mat != null:
 		_mat.set_shader_parameter("flash_amount", _flash_timer)
 		_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)

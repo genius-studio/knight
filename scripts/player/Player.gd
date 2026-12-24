@@ -2,24 +2,31 @@ class_name Player
 extends CharacterBody2D
 
 signal player_died
+signal player_hurt(intensity: float)
 signal interact_prompt_changed(text: String)
 signal shockwave_requested(world_pos: Vector2, strength: float)
 
-const GRAVITY := 2150.0
-const GRAVITY_JUMP_HOLD := 680.0
-const MAX_FALL_SPEED := 1080.0
-const JUMP_VELOCITY := -640.0
-const JUMP_HOLD_MAX_TIME := 0.20
-const DOUBLE_JUMP_VELOCITY := -585.0
-const DOUBLE_JUMP_HOLD_MAX_TIME := 0.13
-const WALL_SLIDE_MAX_SPEED := 175.0
-const WALL_JUMP_VX := 460.0
-const WALL_JUMP_VY := -610.0
+const GRAVITY_RISE := 2620.0
+const GRAVITY_APEX := 1420.0
+const APEX_VY_THRESHOLD := 145.0
+const GRAVITY_FALL := 3650.0
+const GRAVITY_JUMP_CUT := 4800.0
+const MAX_FALL_SPEED := 1260.0
+const JUMP_VELOCITY := -1020.0
+const DOUBLE_JUMP_VELOCITY := -890.0
+const POGO_BOUNCE_VELOCITY := -880.0
+const WALL_SLIDE_MAX_SPEED := 190.0
+const WALL_JUMP_VX := 490.0
+const WALL_JUMP_VY := -900.0
+const GROUND_ACCEL := 6800.0
+const GROUND_DECEL := 7800.0
+const AIR_ACCEL := 5200.0
+const AIR_DECEL := 3400.0
 const DASH_SPEED := 1100.0
 const DASH_DURATION := 0.24
 const SHADE_CLOAK_COOLDOWN := 1.50
-const COYOTE_TIME := 0.10
-const JUMP_BUFFER_TIME := 0.12
+const COYOTE_TIME := 0.145
+const JUMP_BUFFER_TIME := 0.14
 const HURT_INVULN_TIME := 1.25
 const HURT_CONTROL_LOCK := 0.16
 const NAIL_ART_CHARGE_TIME := 0.68
@@ -34,7 +41,9 @@ var fx_container: Node2D = null
 var _rig: HeroineRig
 var _coyote_timer: float = 0.0
 var _jump_buffer: float = 0.0
-var _jump_hold_timer: float = 0.0
+var _jump_cut_active: bool = false
+var _pre_land_vy: float = 0.0
+var _prev_move_dir: float = 0.0
 var _jumps_left: int = 2
 var _wall_slide_dir: float = 0.0
 var _wall_jump_lock: float = 0.0
@@ -145,7 +154,9 @@ func reset_for_room(spawn_pos: Vector2) -> void:
 	_pogo_buffer = 0.0
 	_dash_buffer = 0.0
 	_last_buf_ms = Time.get_ticks_msec()
-	_jump_hold_timer = 0.0
+	_jump_cut_active = false
+	_pre_land_vy = 0.0
+	_prev_move_dir = 0.0
 	_swing_facing_lock = 0.0
 	_recoil_timer = 0.0
 	_recoil_vx = 0.0
@@ -358,9 +369,9 @@ func _physics_process(delta: float) -> void:
 		else:
 			_jump_buffer = maxf(0.0, _jump_buffer - delta)
 
-		if Input.is_action_just_released("jump") and velocity.y < -120.0 and not _is_dashing and not _is_diving:
-			_jump_hold_timer = 0.0
-			velocity.y = maxf(velocity.y * 0.25, -90.0)
+		if Input.is_action_just_released("jump") and velocity.y < -160.0 and not _is_dashing and not _is_diving:
+			_jump_cut_active = true
+			velocity.y *= 0.62
 	else:
 		_jump_buffer = 0.0
 
@@ -369,15 +380,19 @@ func _physics_process(delta: float) -> void:
 		if _is_diving and _dive_windup_timer <= 0.0:
 			_finish_desolate_dive(mods)
 		elif not _was_grounded and not _is_diving:
-			_rig.trigger_land_squash()
-			AudioManager.play_sfx("land_thud", -7.5, 0.10)
-			_spawn_dust_burst(global_position, 6)
+			var impact := clampf(_pre_land_vy / 980.0, 0.30, 1.0)
+			_rig.trigger_land_squash(impact)
+			AudioManager.play_sfx("land_thud", lerpf(-9.5, -5.0, impact), 0.10)
+			_spawn_dust_burst(global_position, int(lerpf(5.0, 12.0, impact)))
+			if impact > 0.78 and camera_rig != null:
+				camera_rig.add_shake(0.18, Vector2.DOWN)
 		elif absf(move_x) > 0.25 and not _is_dashing:
 			_footstep_timer -= delta
 			if _footstep_timer <= 0.0:
 				_footstep_timer = 0.24
 				AudioManager.play_sfx("footstep", -11.0, 0.14)
 		_coyote_timer = COYOTE_TIME
+		_jump_cut_active = false
 		_jumps_left = 2 + int(mods["extra_jumps"])
 		_air_dash_available = true
 	else:
@@ -430,29 +445,29 @@ func _physics_process(delta: float) -> void:
 		if _jump_buffer > 0.0:
 			if _coyote_timer > 0.0:
 				velocity.y = JUMP_VELOCITY
-				_jump_hold_timer = JUMP_HOLD_MAX_TIME
+				_jump_cut_active = false
 				_coyote_timer = 0.0
 				_jump_buffer = 0.0
 				_jumps_left = 1 + int(mods["extra_jumps"])
 				_rig.trigger_jump_squash()
 				AudioManager.play_sfx("jump", -5.5, 0.06)
-				_spawn_dust_burst(global_position, 5)
+				_spawn_dust_burst(global_position, 6)
 			elif _wall_slide_dir != 0.0:
 				velocity.x = -_wall_slide_dir * WALL_JUMP_VX
 				velocity.y = WALL_JUMP_VY
-				_jump_hold_timer = DOUBLE_JUMP_HOLD_MAX_TIME
+				_jump_cut_active = false
 				facing = -_wall_slide_dir
 				_wall_jump_lock = 0.13
 				_jump_buffer = 0.0
 				_jumps_left = 1 + int(mods["extra_jumps"])
 				_rig.trigger_jump_squash()
 				AudioManager.play_sfx("jump", -5.0, 0.08)
-				_spawn_dust_burst(global_position + Vector2(_wall_slide_dir * 12.0, -24.0), 5)
+				_spawn_dust_burst(global_position + Vector2(_wall_slide_dir * 12.0, -24.0), 6)
 			elif _jumps_left > 0:
 				var max_air_jumps := 1 + int(mods["extra_jumps"])
 				var is_triple := (_jumps_left < max_air_jumps)
 				velocity.y = DOUBLE_JUMP_VELOCITY
-				_jump_hold_timer = DOUBLE_JUMP_HOLD_MAX_TIME
+				_jump_cut_active = false
 				_jumps_left -= 1
 				_jump_buffer = 0.0
 				_rig.trigger_monarch_wings(is_triple)
@@ -462,7 +477,12 @@ func _physics_process(delta: float) -> void:
 				wings.setup(is_triple, self)
 				_add_fx(wings)
 
-		# 1:1 Hollow Knight digital horizontal response (instant start, zero slide!)
+		# Snappy horizontal micro-acceleration with subtle apex air-control boost & launch/skid dust
+		var move_dir := signf(move_x) if absf(move_x) > 0.12 else 0.0
+		if grounded and move_dir != 0.0 and move_dir != _prev_move_dir and not _is_dashing:
+			_spawn_dust_burst(global_position + Vector2(-move_dir * 10.0, 0.0), 4)
+		_prev_move_dir = move_dir
+
 		if _hurt_lock_timer > 0.0:
 			pass
 		elif _recoil_timer > 0.0:
@@ -470,27 +490,51 @@ func _physics_process(delta: float) -> void:
 		elif _is_focusing or _spell_stall_timer > 0.0:
 			velocity.x = 0.0
 		elif _wall_jump_lock <= 0.0:
-			velocity.x = move_x * move_speed
+			var apex_boost := 1.07 if (not grounded and absf(velocity.y) < APEX_VY_THRESHOLD) else 1.0
+			var target_vx := move_x * move_speed * apex_boost
+			var accel := (GROUND_ACCEL if grounded else AIR_ACCEL) if absf(move_x) > 0.12 else (GROUND_DECEL if grounded else AIR_DECEL)
+			velocity.x = move_toward(velocity.x, target_vx, accel * delta)
 
 		if _spell_stall_timer > 0.0:
 			velocity.y = 0.0
 		else:
-			var holding_jump := controls_enabled and Input.is_action_pressed("jump") and velocity.y < 0.0 and _jump_hold_timer > 0.0
-			if holding_jump:
-				_jump_hold_timer = maxf(0.0, _jump_hold_timer - delta)
-				velocity.y += GRAVITY_JUMP_HOLD * delta
-			else:
-				velocity.y += GRAVITY * delta
+			# 3-stage parabolic gravity: crisp rise -> brief floaty apex -> weighty fall (with smooth release cut)
+			var g := GRAVITY_FALL
+			if velocity.y < 0.0:
+				if _jump_cut_active:
+					g = GRAVITY_JUMP_CUT
+				elif absf(velocity.y) < APEX_VY_THRESHOLD:
+					g = GRAVITY_APEX
+				else:
+					g = GRAVITY_RISE
+			elif absf(velocity.y) < APEX_VY_THRESHOLD:
+				g = GRAVITY_APEX
+			velocity.y += g * delta
 			if _wall_slide_dir != 0.0 and velocity.y > WALL_SLIDE_MAX_SPEED:
 				velocity.y = WALL_SLIDE_MAX_SPEED
 			elif velocity.y > MAX_FALL_SPEED:
 				velocity.y = MAX_FALL_SPEED
 
+	_pre_land_vy = maxf(0.0, velocity.y)
 	move_and_slide()
+	if velocity.y < -120.0 and is_on_ceiling():
+		_try_corner_correction()
 	if _active_slash_timer > 0.0:
 		_active_slash_timer = maxf(0.0, _active_slash_timer - delta)
 		_evaluate_active_slash()
 	_sync_rig(delta, _wall_slide_dir != 0.0)
+
+
+func _try_corner_correction() -> void:
+	# Forgiving ±12px ceiling edge nudge so ascending jumps slide cleanly around platform corners
+	var probes: Array[float] = [6.0, -6.0, 12.0, -12.0]
+	for dx in probes:
+		if not test_move(global_transform, Vector2(dx, 0.0)):
+			var shifted := global_transform
+			shifted.origin.x += dx
+			if not test_move(shifted, Vector2(0.0, -10.0)):
+				global_position.x += dx
+				return
 
 
 func _sync_rig(delta: float, wall_sliding: bool) -> void:
@@ -587,7 +631,8 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 	_swing_facing_lock = 0.075
 	_combo_reset_timer = 0.72
 	var swing_idx := 3 if slash_type == "up" else (4 if slash_type == "down" else _combo_index)
-	_rig.trigger_swing(swing_idx)
+	var is_heavy_swing := is_great or is_dash_slash or _combo_index == 2
+	_rig.trigger_swing(swing_idx, is_heavy_swing)
 
 	if is_great or is_dash_slash:
 		AudioManager.play_sfx("great_slash", -1.5, 0.04)
@@ -605,7 +650,9 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 	fx.global_position = global_position + Vector2(0, -40.0)
 	_add_fx(fx)
 
+	var hit_power := "heavy" if (is_great or is_dash_slash) else (slash_type if slash_type != "side" else ("finisher" if _combo_index == 2 else "light"))
 	var hit_info := {
+		"hit_power": hit_power,
 		"chill_duration": float(mods["chill_duration"]),
 		"chill_slow": float(mods["chill_slow"]),
 		"chilled_bonus_mult": float(mods["chilled_bonus_mult"]),
@@ -625,8 +672,10 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 		"offset": offset,
 		"hit_radius": hit_radius,
 		"slash_type": slash_type,
+		"hit_power": hit_power,
 		"dmg": dmg,
 		"is_finisher": is_finisher,
+		"is_great_or_dash": is_great or is_dash_slash,
 		"is_dash_slash": is_dash_slash,
 		"facing": facing,
 		"mods": mods,
@@ -702,9 +751,21 @@ func _evaluate_active_slash() -> void:
 					final_dmg *= float(mods["weapon_crit_mult"])
 					is_crit = true
 
-			var kb := Vector2(s_facing * (300.0 if is_crit else 195.0), -90.0)
-			if slash_type == "down":
-				kb = Vector2(0.0, 120.0)
+			var kb := Vector2(s_facing * 320.0, -110.0)
+			var cur_power := String(_active_slash.get("hit_power", "light"))
+			if slash_type == "up":
+				kb = Vector2(s_facing * 120.0, -390.0)
+				cur_power = "up"
+			elif slash_type == "down":
+				kb = Vector2(0.0, 260.0)
+				cur_power = "down"
+			elif bool(_active_slash.get("is_great_or_dash", false)):
+				kb = Vector2(s_facing * 560.0, -220.0)
+				cur_power = "heavy"
+			elif is_crit:
+				kb = Vector2(s_facing * 490.0, -185.0)
+				cur_power = "finisher"
+			hit_info["hit_power"] = cur_power
 			if e.has_method("take_damage"):
 				e.take_damage(final_dmg, kb, is_crit, hit_info)
 				hit_anything = true
@@ -744,8 +805,8 @@ func _evaluate_active_slash() -> void:
 
 	if hit_anything:
 		if pogo_hit:
-			velocity.y = -615.0
-			_jump_hold_timer = 0.0
+			velocity.y = POGO_BOUNCE_VELOCITY
+			_jump_cut_active = false
 			_air_dash_available = true
 			_jumps_left = 1 + int(mods["extra_jumps"])
 			if bool(mods["pogo_reset_dash"]):
@@ -754,18 +815,23 @@ func _evaluate_active_slash() -> void:
 				GameState.add_soul(float(mods["pogo_energy_gain"]))
 			AudioManager.play_sfx("pogo_bounce", -3.0, 0.05)
 		elif slash_type == "side" and not parried and not is_dash_slash and not bool(_active_slash["recoil_applied"]):
-			# Crisp authentic Hollow Knight horizontal nail recoil (held for 0.085s!)
+			# Crisp horizontal nail recoil scaled by swing weight
 			_active_slash["recoil_applied"] = true
 			_recoil_timer = 0.085
-			_recoil_vx = -s_facing * 230.0
+			_recoil_vx = -s_facing * (275.0 if is_finisher else 225.0)
 			velocity.x = _recoil_vx
 			AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", -3.0, 0.07)
 		elif not parried:
 			AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", -3.0, 0.07)
 
 		if camera_rig != null and not parried:
-			camera_rig.hitstop(0.055 if is_finisher else 0.032)
-			camera_rig.add_shake(0.38 if is_finisher else 0.22, Vector2(s_facing, 0.0))
+			var hp_grade := String(_active_slash.get("hit_power", "light"))
+			var stop_dur := 0.105 if hp_grade == "heavy" else (0.088 if hp_grade == "finisher" else (0.058 if (hp_grade == "up" or hp_grade == "down") else 0.048))
+			var shake_amt := 0.56 if hp_grade == "heavy" else (0.44 if hp_grade == "finisher" else (0.28 if (hp_grade == "up" or hp_grade == "down") else 0.22))
+			var punch_vec := Vector2(0.0, -10.0) if hp_grade == "up" else (Vector2(0.0, 10.0) if hp_grade == "down" else Vector2(s_facing * (14.0 if hp_grade == "heavy" else (10.0 if hp_grade == "finisher" else 6.0)), 0.0))
+			camera_rig.hitstop(stop_dur, 0.02)
+			camera_rig.add_shake(shake_amt, punch_vec.normalized())
+			camera_rig.add_punch(punch_vec)
 
 
 func _trigger_parry(enemy: Node2D) -> void:
@@ -780,8 +846,9 @@ func _trigger_parry(enemy: Node2D) -> void:
 	_add_fx(pf)
 	shockwave_requested.emit(pf.global_position, 0.92)
 	if camera_rig != null:
-		camera_rig.hitstop(0.09, 0.04)
-		camera_rig.add_shake(0.62, Vector2(-facing, 0.0))
+		camera_rig.hitstop(0.125, 0.02)
+		camera_rig.add_shake(0.72, Vector2(-facing, 0.0))
+		camera_rig.add_punch(Vector2(-facing * 16.0, 0.0))
 	if enemy != null and enemy.has_method("apply_stagger"):
 		enemy.apply_stagger(float(mods["parry_stagger_dur"]))
 	var nova_dmg := float(mods["parry_nova_damage"])
@@ -922,18 +989,45 @@ func _get_enemy_hit_padding(e: Node) -> float:
 func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 	if _dead or _invuln_timer > 0.0 or _is_diving:
 		return
+	var is_heavy := amount >= 18.0 or knockback.length() >= 380.0
+	var kb := knockback if knockback.length_squared() > 1.0 else Vector2(-facing * (410.0 if is_heavy else 260.0), -340.0 if is_heavy else -240.0)
+	if is_heavy and knockback.length_squared() > 1.0:
+		kb = knockback * 1.18
 	_invuln_timer = HURT_INVULN_TIME
-	_hurt_lock_timer = HURT_CONTROL_LOCK
-	_rig.hurt_flash = 1.0
+	_hurt_lock_timer = 0.24 if is_heavy else 0.15
+	_rig.trigger_hurt(kb, is_heavy)
 	_is_focusing = false
 	_heal_hold_time = 0.0
 	_focus_hum_played = false
-	velocity = knockback if knockback.length_squared() > 1.0 else Vector2(-facing * 260.0, -240.0)
-	AudioManager.play_sfx("player_hurt", -1.5, 0.06)
+	velocity = kb
+	AudioManager.play_sfx("player_hurt", -0.5 if is_heavy else -2.5, 0.06)
 	if camera_rig != null:
-		camera_rig.hitstop(0.065)
-		camera_rig.add_shake(0.58, velocity.normalized())
-	_spawn_ring_burst(global_position + Vector2(0, -36), Color(1.0, 0.35, 0.45, 0.92), 60.0)
+		camera_rig.hitstop(0.095 if is_heavy else 0.052, 0.02)
+		camera_rig.add_shake(0.74 if is_heavy else 0.42, kb.normalized())
+		camera_rig.add_punch(kb.normalized() * (13.0 if is_heavy else 6.0))
+	player_hurt.emit(0.72 if is_heavy else 0.38)
+	_spawn_ring_burst(global_position + Vector2(0, -36), Color(1.0, 0.28, 0.40, 0.95), 78.0 if is_heavy else 54.0)
+	# Directional crimson impact sparks flying away from attacker
+	var hp := CPUParticles2D.new()
+	hp.global_position = global_position + Vector2(0, -36)
+	hp.one_shot = true
+	hp.explosiveness = 1.0
+	hp.amount = 14 if is_heavy else 8
+	hp.lifetime = 0.32 if is_heavy else 0.24
+	hp.direction = kb.normalized()
+	hp.spread = 42.0
+	hp.gravity = Vector2(0, 280)
+	hp.initial_velocity_min = 180.0
+	hp.initial_velocity_max = 460.0 if is_heavy else 310.0
+	hp.scale_amount_min = 0.16
+	hp.scale_amount_max = 0.36
+	hp.texture = GlowTextureFactory.get_soft_dot(32)
+	hp.color = Color(1.0, 0.32, 0.42, 0.96)
+	hp.emitting = true
+	_add_fx(hp)
+	var htw := hp.create_tween()
+	htw.tween_interval(0.45)
+	htw.tween_callback(hp.queue_free)
 
 	var died := GameState.take_damage(amount * SettingsManager.assist_damage_mult * (0.55 if _spell_ward_timer > 0.0 else 1.0))
 	if died:
