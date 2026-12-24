@@ -271,7 +271,7 @@ func _physics_process(delta: float) -> void:
 					_cast_howling_wraiths(mods)
 			elif aim_y > 0.55 and not is_on_floor():
 				if GameState.spend_soul(GameState.SPELL_SOUL_COST):
-					_cast_desolate_dive()
+					_cast_desolate_dive(mods)
 			else:
 				if GameState.spend_soul(GameState.SPELL_SOUL_COST):
 					_cast_vengeful_spirit(mods)
@@ -346,7 +346,7 @@ func _physics_process(delta: float) -> void:
 				velocity.y = JUMP_VELOCITY
 				_coyote_timer = 0.0
 				_jump_buffer = 0.0
-				_jumps_left = 1
+				_jumps_left = 1 + int(mods["extra_jumps"])
 				_rig.trigger_jump_squash()
 				AudioManager.play_sfx("jump", -6.0, 0.06)
 				_spawn_dust_burst(global_position, 5)
@@ -356,7 +356,7 @@ func _physics_process(delta: float) -> void:
 				facing = -_wall_slide_dir
 				_wall_jump_lock = 0.13
 				_jump_buffer = 0.0
-				_jumps_left = 1
+				_jumps_left = 1 + int(mods["extra_jumps"])
 				_rig.trigger_jump_squash()
 				AudioManager.play_sfx("jump", -5.0, 0.08)
 				_spawn_dust_burst(global_position + Vector2(_wall_slide_dir * 12.0, -24.0), 5)
@@ -430,9 +430,10 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 func _trigger_dash_detonation(center: Vector2, radius: float, dmg: float) -> void:
 	_spawn_ring_burst(center, Color(0.38, 0.96, 1.0, 0.95), radius * 1.15)
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if is_instance_valid(e) and e is Node2D and center.distance_to((e as Node2D).global_position) <= radius:
-			if e.has_method("take_damage"):
-				e.take_damage(dmg, ((e as Node2D).global_position - center).normalized() * 240.0, false, { "breaks_shields": true })
+		if is_instance_valid(e) and e is Node2D:
+			var e_center := (e as Node2D).global_position + Vector2(0, -36)
+			if center.distance_to(e_center) <= radius and e.has_method("take_damage"):
+				e.take_damage(dmg, (e_center - center).normalized() * 240.0, false, { "breaks_shields": true })
 
 
 func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_dash_slash: bool = false) -> void:
@@ -539,13 +540,14 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 				GameState.add_soul((11.0 if not is_crit else 15.0) + float(mods["soul_bonus_on_hit"]))
 				GameState.recover_rally((12.0 if not is_crit else 18.0) * float(mods["rally_recovery_mult"]))
 
-	for c in get_tree().get_nodes_in_group("crystals"):
-		if is_instance_valid(c) and c is Node2D:
-			if hit_center.distance_to((c as Node2D).global_position + Vector2(0, -24.0)) <= hit_radius + 26.0 and c.has_method("take_hit"):
-				c.take_hit(dmg)
-				hit_anything = true
-				if slash_type == "down":
-					pogo_hit = true
+	for grp in ["crystals", "pogo_hazards"]:
+		for c in get_tree().get_nodes_in_group(grp):
+			if is_instance_valid(c) and c is Node2D:
+				if hit_center.distance_to((c as Node2D).global_position + Vector2(0, -24.0)) <= hit_radius + 26.0 and c.has_method("take_hit"):
+					c.take_hit(dmg)
+					hit_anything = true
+					if slash_type == "down":
+						pogo_hit = true
 
 	# Deflect enemy projectiles (also counts as Parry!)
 	for p in get_tree().get_nodes_in_group("enemy_projectiles"):
@@ -613,9 +615,10 @@ func _trigger_parry(enemy: Node2D) -> void:
 	if nova_dmg > 0.0:
 		_spawn_ring_burst(pf.global_position, Color(1.0, 0.88, 0.42, 0.95), 180.0)
 		for e in get_tree().get_nodes_in_group("enemies"):
-			if is_instance_valid(e) and e is Node2D and pf.global_position.distance_to((e as Node2D).global_position) <= 190.0:
-				if e.has_method("take_damage"):
-					e.take_damage(nova_dmg, Vector2(signf((e as Node2D).global_position.x - global_position.x) * 280.0, -140.0), true, { "breaks_shields": true })
+			if is_instance_valid(e) and e is Node2D:
+				var e_center := (e as Node2D).global_position + Vector2(0, -36)
+				if pf.global_position.distance_to(e_center) <= 190.0 and e.has_method("take_damage"):
+					e.take_damage(nova_dmg, Vector2(signf(e_center.x - global_position.x) * 280.0, -140.0), true, { "breaks_shields": true })
 
 
 func _execute_nail_art(aim_y: float, mods: Dictionary) -> void:
@@ -639,25 +642,47 @@ func _execute_nail_art(aim_y: float, mods: Dictionary) -> void:
 		_perform_attack(0.0, mods, true, false) # Great Slash
 
 
+func _make_spell_hit_info(mods: Dictionary) -> Dictionary:
+	return {
+		"breaks_shields": true,
+		"can_shatter": true,
+		"frost_shatter_damage": float(mods["frost_shatter_damage"]),
+		"chilled_bonus_mult": float(mods["chilled_bonus_mult"]),
+		"poisoned_bonus_mult": float(mods["poisoned_bonus_mult"]),
+		"execute_bonus_mult": float(mods["execute_bonus_mult"]),
+	}
+
+
+func _apply_spell_ward(mods: Dictionary) -> void:
+	if float(mods["spell_ward_duration"]) > 0.0:
+		_spell_ward_timer = maxf(_spell_ward_timer, float(mods["spell_ward_duration"]))
+
+
 func _cast_vengeful_spirit(mods: Dictionary) -> void:
 	_attack_cooldown = 0.22
 	velocity.x = -facing * 180.0
-	if float(mods["spell_ward_duration"]) > 0.0:
-		_spell_ward_timer = float(mods["spell_ward_duration"])
-	if float(mods["spell_soul_refund"]) > 0.0:
-		GameState.add_soul(float(mods["spell_soul_refund"]))
+	_apply_spell_ward(mods)
 	AudioManager.play_sfx("spirit_lance", -1.5, 0.05)
 	if camera_rig != null:
 		camera_rig.add_shake(0.28, Vector2(-facing, 0.0))
 	var wave := SpellFX.VengefulSpiritWave.new()
 	wave.global_position = global_position + Vector2(facing * 32.0, -42.0)
-	wave.setup(facing, float(mods["spell_damage"]), int(mods["lance_chain_count"]), float(mods["lance_chain_mult"]), float(mods["lance_chain_range"]))
+	wave.setup(
+		facing,
+		float(mods["spell_damage"]),
+		int(mods["lance_chain_count"]),
+		float(mods["lance_chain_mult"]),
+		float(mods["lance_chain_range"]),
+		_make_spell_hit_info(mods),
+		float(mods["spell_soul_refund"])
+	)
 	_add_fx(wave)
 
 
 func _cast_howling_wraiths(mods: Dictionary) -> void:
 	_attack_cooldown = 0.34
 	velocity.y = minf(velocity.y, -120.0)
+	_apply_spell_ward(mods)
 	AudioManager.play_sfx("spell_howling_wraiths", -1.0, 0.04)
 	AudioManager.duck_bgm(-6.0, 0.5)
 	shockwave_requested.emit(global_position + Vector2(0, -120), 0.88)
@@ -665,11 +690,11 @@ func _cast_howling_wraiths(mods: Dictionary) -> void:
 		camera_rig.add_shake(0.45, Vector2.UP)
 	var pillar := SpellFX.HowlingWraithsPillar.new()
 	pillar.global_position = global_position + Vector2(0, -18)
-	pillar.setup(float(mods["spell_damage"]) * 0.55)
+	pillar.setup(float(mods["spell_damage"]) * 0.55, _make_spell_hit_info(mods), float(mods["spell_soul_refund"]))
 	_add_fx(pillar)
 
 
-func _cast_desolate_dive() -> void:
+func _cast_desolate_dive(mods: Dictionary = {}) -> void:
 	_is_dashing = false
 	_is_shade_dashing = false
 	_nail_art_charged = false
@@ -677,6 +702,8 @@ func _cast_desolate_dive() -> void:
 	_is_diving = true
 	_dive_timer = 0.65
 	_invuln_timer = 0.85
+	if not mods.is_empty():
+		_apply_spell_ward(mods)
 	velocity = Vector2(0.0, 1280.0)
 	AudioManager.play_sfx("dive_windup", -2.0, 0.04)
 
@@ -696,12 +723,18 @@ func _finish_desolate_dive(mods: Dictionary) -> void:
 		camera_rig.add_shake(0.75, Vector2.DOWN)
 
 	var dmg := float(mods["spell_damage"]) * 1.65
+	var hit_info := _make_spell_hit_info(mods)
+	var refund := float(mods["spell_soul_refund"])
+	var refunded := false
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(e) and e is Node2D and absf((e as Node2D).global_position.x - global_position.x) <= 260.0 and absf((e as Node2D).global_position.y - global_position.y) <= 130.0:
 			if e.has_method("take_damage"):
 				var dx := (e as Node2D).global_position.x - global_position.x
 				var push_dir := 1.0 if dx >= 0.0 else -1.0
-				e.take_damage(dmg, Vector2(push_dir * 320.0, -220.0), true, { "breaks_shields": true })
+				e.take_damage(dmg, Vector2(push_dir * 320.0, -220.0), true, hit_info)
+				if not refunded and refund > 0.0:
+					refunded = true
+					GameState.add_soul(refund)
 
 
 func _get_enemy_hit_padding(e: Node) -> float:

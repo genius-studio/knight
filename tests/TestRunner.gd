@@ -367,6 +367,14 @@ func _test_phase2_and_3() -> void:
 	_assert(float(m2["frost_shatter_damage"]) > 30.0 and float(m2["parry_nova_damage"]) > 40.0, "Shatter Prism & Parry Nova active")
 	_assert(float(m2["execute_bonus_mult"]) >= 0.44, "Executioner's Vow bonus active")
 
+	_assert(GameState.discovered_relics.has("aerial_ballet"), "add_relic records relic discovery in Codex")
+
+	# Ascension default & unlock progression
+	GameState.deserialize_meta({})
+	_assert(GameState.max_ascension_unlocked == 0 and GameState.ascension_level == 0, "Ascension defaults to 0 unlocked")
+	GameState.unlock_next_ascension(false)
+	_assert(GameState.max_ascension_unlocked == 1, "unlock_next_ascension increments unlocked tier")
+
 	# Ascension scaling
 	GameState.max_ascension_unlocked = 3
 	GameState.set_ascension(2, false)
@@ -393,6 +401,14 @@ func _test_phase2_and_3() -> void:
 	if dir != null and FileAccess.file_exists(tmp_cfg):
 		dir.remove("test_settings_p3.json")
 	SettingsManager.deserialize(saved_cfg)
+	SettingsManager._apply_key_bindings()
+	var prev_jump := SettingsManager._get_effective_key("jump")
+	var prev_attack := SettingsManager._get_effective_key("attack")
+	SettingsManager.rebind_key("jump", prev_attack, false)
+	_assert(SettingsManager._get_effective_key("jump") == prev_attack and SettingsManager._get_effective_key("attack") == prev_jump, "rebind_key swaps duplicate key collision")
+	SettingsManager.reset_key_bindings()
+	SettingsManager.deserialize(saved_cfg)
+	SettingsManager._apply_key_bindings()
 	GameState.deserialize_meta(saved_meta)
 	GameState.save_meta()
 

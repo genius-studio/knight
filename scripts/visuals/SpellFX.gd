@@ -12,14 +12,21 @@ class VengefulSpiritWave extends Node2D:
 	var _hit_ids: Dictionary = {}
 	var _age: float = 0.0
 
+	var _hit_info: Dictionary = { "breaks_shields": true }
+	var _soul_refund: float = 0.0
+	var _refund_used: bool = false
 	var _mat: ShaderMaterial
 
-	func setup(dir: float, dmg: float, chain_count: int = 0, chain_mult: float = 0.6, chain_range: float = 260.0) -> void:
+	func setup(dir: float, dmg: float, chain_count: int = 0, chain_mult: float = 0.6, chain_range: float = 260.0, hit_info: Dictionary = {}, soul_refund: float = 0.0) -> void:
 		_dir = dir
 		_damage = dmg
 		_chain_count = chain_count
 		_chain_mult = chain_mult
 		_chain_range = chain_range
+		_hit_info = hit_info.duplicate() if not hit_info.is_empty() else {}
+		_hit_info["breaks_shields"] = true
+		_soul_refund = soul_refund
+		_refund_used = false
 
 		var l := PointLight2D.new()
 		l.texture = GlowTextureFactory.get_radial_glow(128, 2.2)
@@ -91,7 +98,10 @@ class VengefulSpiritWave extends Node2D:
 			if global_position.distance_to(epos) <= 58.0:
 				_hit_ids[eid] = true
 				if e.has_method("take_damage"):
-					e.take_damage(_damage, Vector2(_dir * 290.0, -70.0), true, { "breaks_shields": true })
+					e.take_damage(_damage, Vector2(_dir * 290.0, -70.0), true, _hit_info)
+					if not _refund_used and _soul_refund > 0.0:
+						_refund_used = true
+						GameState.add_soul(_soul_refund)
 					AudioManager.play_sfx("hit_crit", -2.5, 0.08)
 					if _chain_count > 0:
 						_trigger_chain(e as Node2D, epos)
@@ -131,7 +141,7 @@ class VengefulSpiritWave extends Node2D:
 			tw.tween_property(line, "modulate:a", 0.0, 0.22)
 			tw.tween_callback(line.queue_free)
 			if target.has_method("take_damage"):
-				target.take_damage(_damage * _chain_mult, Vector2.ZERO, false, { "breaks_shields": true })
+				target.take_damage(_damage * _chain_mult, Vector2.ZERO, false, _hit_info)
 			remaining -= 1
 
 	func _draw() -> void:
@@ -148,11 +158,18 @@ class HowlingWraithsPillar extends Node2D:
 	var _tick_timer: float = 0.0
 	var _age: float = 0.0
 	var _life: float = 0.46
+	var _hit_info: Dictionary = { "breaks_shields": true }
+	var _soul_refund: float = 0.0
+	var _refund_used: bool = false
 	var _plume_mats: Array[ShaderMaterial] = []
 	var _plumes: Array[Sprite2D] = []
 
-	func setup(per_tick_dmg: float) -> void:
+	func setup(per_tick_dmg: float, hit_info: Dictionary = {}, soul_refund: float = 0.0) -> void:
 		_damage = per_tick_dmg
+		_hit_info = hit_info.duplicate() if not hit_info.is_empty() else {}
+		_hit_info["breaks_shields"] = true
+		_soul_refund = soul_refund
+		_refund_used = false
 		var l := PointLight2D.new()
 		l.texture = GlowTextureFactory.get_radial_glow(192, 2.0)
 		l.color = Color(0.42, 0.90, 1.0, 1.0)
@@ -233,7 +250,10 @@ class HowlingWraithsPillar extends Node2D:
 				var ep := (e as Node2D).global_position + Vector2(0, -36)
 				if absf(ep.x - global_position.x) <= 135.0 and ep.y <= global_position.y + 30.0 and ep.y >= global_position.y - 310.0:
 					if e.has_method("take_damage"):
-						e.take_damage(_damage, Vector2(signf(ep.x - global_position.x) * 140.0, -240.0), true, { "breaks_shields": true })
+						e.take_damage(_damage, Vector2(signf(ep.x - global_position.x) * 140.0, -240.0), true, _hit_info)
+						if not _refund_used and _soul_refund > 0.0:
+							_refund_used = true
+							GameState.add_soul(_soul_refund)
 
 	func _draw() -> void:
 		var p := clampf(_age / 0.46, 0.0, 1.0)

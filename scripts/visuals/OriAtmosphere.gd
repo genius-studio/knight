@@ -62,10 +62,10 @@ func configure_for_room(room_width: float, room_height: float, room_type: String
 				mist_col = Color(0.36, 0.68, 0.98, 0.22)
 				mist_acc = Color(0.78, 0.62, 1.0, 0.18)
 			"boss":
-				vista_path = "res://assets/art/bg_boss_far.png"
-				mod_col = Color(0.66, 0.70, 0.94, 1.0)
-				mist_col = Color(0.46, 0.36, 0.88, 0.24)
-				mist_acc = Color(0.58, 0.92, 1.0, 0.20)
+				vista_path = "res://assets/art/bg_shrine_far.png"
+				mod_col = Color(0.60, 0.72, 0.96, 1.0)
+				mist_col = Color(0.36, 0.48, 0.94, 0.24)
+				mist_acc = Color(0.62, 0.92, 1.0, 0.20)
 			_:
 				vista_path = "res://assets/art/bg_shrine_far.png"
 				mod_col = Color(0.68, 0.76, 0.95, 1.0)

@@ -5,6 +5,7 @@ signal lore_read(lore_id: String)
 
 var lore_id: String = "lore_sanctuary"
 var _time: float = 0.0
+var _glyph_sprite: Sprite2D
 
 
 func _ready() -> void:
@@ -17,12 +18,33 @@ func _ready() -> void:
 	col.position = Vector2(0, -40)
 	add_child(col)
 
+	var stele := Sprite2D.new()
+	var lit_tex := GlowTextureFactory.make_lit_texture("res://assets/art/relic_pedestal.png", "res://assets/art/relic_pedestal_n.png")
+	if lit_tex != null:
+		stele.texture = lit_tex
+		var ts := lit_tex.get_size()
+		var sc := 84.0 / maxf(ts.y, 1.0)
+		stele.scale = Vector2(sc, sc)
+		stele.offset = Vector2(0.0, -ts.y * 0.47)
+	stele.modulate = Color(0.66, 0.84, 0.98, 0.98)
+	add_child(stele)
+
+	_glyph_sprite = Sprite2D.new()
+	_glyph_sprite.texture = GlowTextureFactory.get_radial_glow(96, 1.8)
+	_glyph_sprite.position = Vector2(0, -68)
+	_glyph_sprite.scale = Vector2(0.55, 0.55)
+	_glyph_sprite.modulate = Color(0.58, 0.96, 1.0, 0.72)
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_glyph_sprite.material = add_mat
+	add_child(_glyph_sprite)
+
 	var light := PointLight2D.new()
 	light.texture = GlowTextureFactory.get_radial_glow(128, 2.0)
 	light.color = Color(0.62, 0.92, 1.0, 1.0)
-	light.energy = 0.75
-	light.texture_scale = 1.9
-	light.position = Vector2(0, -56)
+	light.energy = 0.85
+	light.texture_scale = 2.0
+	light.position = Vector2(0, -58)
 	add_child(light)
 
 	body_entered.connect(func(b): if b is Player: (b as Player).register_interactable(self))
@@ -31,6 +53,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _glyph_sprite != null:
+		_glyph_sprite.position.y = -72.0 + sin(_time * 2.4) * 5.0
+		_glyph_sprite.modulate.a = 0.52 + sin(_time * 3.1) * 0.24
 	queue_redraw()
 
 
@@ -45,13 +70,8 @@ func interact(_player: Player) -> void:
 
 
 func _draw() -> void:
-	# Carved ancient mossy stele with glowing cyan glyphs
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-20, 0), Vector2(-18, -62), Vector2(0, -78), Vector2(18, -62), Vector2(20, 0)
-	]), Color(0.10, 0.16, 0.24, 0.96))
-	draw_polyline(PackedVector2Array([
-		Vector2(-20, 0), Vector2(-18, -62), Vector2(0, -78), Vector2(18, -62), Vector2(20, 0)
-	]), Color(0.55, 0.88, 0.96, 0.75), 2.0, true)
-	var pulse := 0.6 + sin(_time * 2.8) * 0.3
-	for ry in [-52.0, -38.0, -24.0]:
-		draw_line(Vector2(-9, ry), Vector2(9, ry), Color(0.62, 0.96, 1.0, pulse), 2.2)
+	var pulse := 0.55 + sin(_time * 2.8) * 0.28
+	var gy := -72.0 + sin(_time * 2.4) * 5.0
+	draw_line(Vector2(-7, gy - 8), Vector2(7, gy - 8), Color(0.72, 0.98, 1.0, pulse), 1.8)
+	draw_line(Vector2(-5, gy - 2), Vector2(5, gy - 2), Color(0.72, 0.98, 1.0, pulse), 1.8)
+	draw_line(Vector2(-6, gy + 4), Vector2(6, gy + 4), Color(0.72, 0.98, 1.0, pulse), 1.8)

@@ -44,7 +44,7 @@ var best_streak: int = 0
 var total_runs: int = 0
 var total_kills: int = 0
 var ascension_level: int = 0
-var max_ascension_unlocked: int = 1
+var max_ascension_unlocked: int = 0
 var active_skin_id: String = "moonlit_silver"
 var discovered_relics: Dictionary = {}
 var discovered_weapons: Dictionary = { "luminous_nail": true }
@@ -133,8 +133,8 @@ func end_run(victory: bool = false) -> void:
 		best_depth = depth
 	if kill_streak > best_streak:
 		best_streak = kill_streak
-	if victory or depth >= 2:
-		max_ascension_unlocked = maxi(max_ascension_unlocked, mini(3, ascension_level + 1))
+	if victory:
+		unlock_next_ascension()
 	save_meta()
 	var summary := {
 		"depth": depth,
@@ -199,6 +199,15 @@ func set_ascension(level: int, persist: bool = true) -> void:
 	ascension_changed.emit(ascension_level)
 	if persist:
 		save_meta()
+
+
+func unlock_next_ascension(persist: bool = true) -> void:
+	var next_lvl := mini(3, ascension_level + 1)
+	if next_lvl > max_ascension_unlocked:
+		max_ascension_unlocked = next_lvl
+		ascension_changed.emit(ascension_level)
+		if persist:
+			save_meta()
 
 
 func get_ascension_modifiers() -> Dictionary:
@@ -364,6 +373,7 @@ func add_relic(relic_id: String) -> bool:
 		return false
 	relic_ids[relic_id] = true
 	relics.append(data)
+	record_discovery("relics", relic_id)
 
 	var prev_max := max_hp
 	var mods := get_stat_modifiers()
@@ -666,7 +676,7 @@ func deserialize_meta(data: Dictionary) -> void:
 	best_streak = maxi(0, int(data.get("best_streak", 0)))
 	total_runs = maxi(0, int(data.get("total_runs", 0)))
 	total_kills = maxi(0, int(data.get("total_kills", 0)))
-	max_ascension_unlocked = clampi(int(data.get("max_ascension_unlocked", 1)), 1, 3)
+	max_ascension_unlocked = clampi(int(data.get("max_ascension_unlocked", 0)), 0, 3)
 	ascension_level = clampi(int(data.get("ascension_level", 0)), 0, max_ascension_unlocked)
 	active_skin_id = String(data.get("active_skin_id", "moonlit_silver"))
 	var dr: Variant = data.get("discovered_relics", {})

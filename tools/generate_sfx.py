@@ -165,6 +165,15 @@ def add_stereo_note(left: list[float], right: list[float], start_s: float, dur_s
             phase += 2.0 * math.pi * f_cur / SR
             env = env_ad(t, 0.002, dur_s * 0.30)
             s = math.sin(phase)
+        elif voice == "bell":
+            # Crystalline glass-harp bell (1.0 / 2.0 / 3.0 / 4.08 shimmering partials)
+            env = env_ad(t, 0.003, dur_s * 0.50)
+            s = (
+                math.sin(2.0 * math.pi * freq * t) * 0.62
+                + math.sin(2.0 * math.pi * freq * 2.0 * t) * 0.24 * math.exp(-t * 3.2)
+                + math.sin(2.0 * math.pi * freq * 3.0 * t) * 0.14 * math.exp(-t * 5.6)
+                + math.sin(2.0 * math.pi * freq * 4.08 * t) * 0.09 * math.exp(-t * 8.4)
+            )
         else:
             env = env_ad(t, 0.01, dur_s * 0.4)
             s = math.sin(2 * math.pi * freq * t)
@@ -453,19 +462,54 @@ def gen_bgm_combat_layer() -> None:
     dur = 16.0
     n = int(SR * dur)
     L, R = [0.0] * n, [0.0] * n
-    # Subtle phase-locked orchestral percussion & low driving pulse layered under explore/conservatory
+    rng = random.Random(det_seed("bgm_combat_layer"))
+    # 100% unpitched phase-locked orchestral percussion (taiko/frame-drum/rim/shaker)
+    # ZERO pitched strings so it layers cleanly over BOTH bgm_explore and bgm_conservatory!
     for beat in range(32):
         t = beat * 0.5
         if beat % 4 == 0:
-            add_stereo_note(L, R, t, 0.36, 108.0, 0.14, 0.50, "drum")
+            # Deep taiko / frame-drum downbeat
+            add_stereo_note(L, R, t, 0.38, 112.0, 0.16, 0.50, "drum")
         elif beat % 2 == 0:
-            add_stereo_note(L, R, t, 0.24, 82.0, 0.09, 0.36 if beat % 4 == 2 else 0.64, "drum")
+            # Alternating low tom accent
+            add_stereo_note(L, R, t, 0.24, 86.0, 0.10, 0.34 if beat % 4 == 2 else 0.66, "drum")
         else:
-            add_stereo_note(L, R, t, 0.14, 152.0, 0.055, 0.62 if (beat // 2) % 2 == 0 else 0.38, "drum")
-        if beat % 2 == 0:
-            add_stereo_note(L, R, t, 0.26, 73.42 if (beat // 8) % 2 == 0 else 92.50, 0.068, 0.45, "string")
+            # Subtle syncopated ghost frame-drum
+            add_stereo_note(L, R, t, 0.15, 148.0, 0.058, 0.64 if (beat // 2) % 2 == 0 else 0.36, "drum")
+
+    # Deterministic bandpass-filtered shaker (16th-note pulse) + woody rim clicks
+    raw_noise = [rng.uniform(-1.0, 1.0) for _ in range(n)]
+    shaker_src = highpass(lowpass(raw_noise, 0.42, circular=True), 0.90)
+    rim_src = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.30, circular=True), 0.82)
+    for step in range(64):
+        start_i = int(step * 0.25 * SR)
+        accent = 1.0 if step % 4 == 2 else (0.68 if step % 2 == 0 else 0.44)
+        pan = 0.28 if step % 2 == 0 else 0.72
+        gl = math.cos(pan * math.pi * 0.5)
+        gr = math.sin(pan * math.pi * 0.5)
+        sh_len = int(0.065 * SR)
+        for k in range(sh_len):
+            idx = (start_i + k) % n
+            tk = k / SR
+            env = env_ad(tk, 0.004, 0.022)
+            v = shaker_src[idx] * env * 0.11 * accent
+            L[idx] += v * gl
+            R[idx] += v * gr
+        if step % 8 in (3, 6):
+            rim_len = int(0.042 * SR)
+            r_pan = 0.62 if step % 8 == 3 else 0.38
+            rgl = math.cos(r_pan * math.pi * 0.5)
+            rgr = math.sin(r_pan * math.pi * 0.5)
+            for k in range(rim_len):
+                idx = (start_i + k) % n
+                tk = k / SR
+                env = env_ad(tk, 0.001, 0.011)
+                v = rim_src[idx] * env * 0.16
+                L[idx] += v * rgl
+                R[idx] += v * rgr
+
     L, R = apply_circular_reverb(L, R, 0.18)
-    L, R = lowpass(L, 0.48, circular=True), lowpass(R, 0.48, circular=True)
+    L, R = lowpass(L, 0.50, circular=True), lowpass(R, 0.50, circular=True)
     write_wav_stereo_bgm("bgm_combat_layer.wav", L, R, target_rms=0.12)
 
 

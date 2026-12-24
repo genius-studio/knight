@@ -19,6 +19,7 @@ var assist_damage_mult: float = 1.0
 var assist_enemy_speed: float = 1.0
 var key_bindings: Dictionary = {}
 var _default_keys: Dictionary = {}
+var _default_key_events: Dictionary = {}
 
 
 func _ready() -> void:
@@ -29,15 +30,19 @@ func _ready() -> void:
 
 func _capture_default_keys() -> void:
 	_default_keys.clear()
+	_default_key_events.clear()
 	for action in REBINDABLE_ACTIONS:
 		if not InputMap.has_action(action):
 			continue
+		var ev_list: Array[InputEvent] = []
 		for ev in InputMap.action_get_events(action):
 			if ev is InputEventKey:
-				var kc := (ev as InputEventKey).physical_keycode
-				if kc != 0:
-					_default_keys[action] = kc
-					break
+				ev_list.append(ev.duplicate())
+				if not _default_keys.has(action):
+					var kc := (ev as InputEventKey).physical_keycode
+					if kc != 0:
+						_default_keys[action] = kc
+		_default_key_events[action] = ev_list
 
 
 func _apply_key_bindings() -> void:
@@ -47,35 +52,44 @@ func _apply_key_bindings() -> void:
 		var desired_kc := int(key_bindings[action])
 		if desired_kc == 0:
 			continue
-		# Preserve all non-key events (gamepad, mouse) and replace the primary keyboard event
+		# Preserve all non-key events (gamepad, mouse) and replace ALL keyboard events cleanly
 		var kept: Array[InputEvent] = []
-		var first_replaced := false
 		for ev in InputMap.action_get_events(action):
-			if ev is InputEventKey:
-				if not first_replaced:
-					var kev := InputEventKey.new()
-					kev.physical_keycode = desired_kc as Key
-					kept.append(kev)
-					first_replaced = true
-				else:
-					kept.append(ev)
-			else:
+			if not (ev is InputEventKey):
 				kept.append(ev)
-		if not first_replaced:
-			var kev2 := InputEventKey.new()
-			kev2.physical_keycode = desired_kc as Key
-			kept.push_front(kev2)
+		var kev := InputEventKey.new()
+		kev.physical_keycode = desired_kc as Key
+		kept.push_front(kev)
 		InputMap.action_erase_events(action)
 		for kev_out in kept:
 			InputMap.action_add_event(action, kev_out)
 
 
-func rebind_key(action: String, physical_keycode: int) -> bool:
+func _get_effective_key(action: String) -> int:
+	if key_bindings.has(action):
+		return int(key_bindings[action])
+	if _default_keys.has(action):
+		return int(_default_keys[action])
+	return 0
+
+
+func rebind_key(action: String, physical_keycode: int, persist: bool = true) -> bool:
 	if not REBINDABLE_ACTIONS.has(action) or physical_keycode == 0:
 		return false
+	var prev_kc := _get_effective_key(action)
+	# Prevent duplicate keyboard bindings by swapping with the colliding action
+	for other in REBINDABLE_ACTIONS:
+		if other == action:
+			continue
+		if _get_effective_key(other) == physical_keycode:
+			if prev_kc != 0:
+				key_bindings[other] = prev_kc
+			else:
+				key_bindings.erase(other)
 	key_bindings[action] = physical_keycode
 	_apply_key_bindings()
-	save_settings()
+	if persist:
+		save_settings()
 	bindings_changed.emit()
 	settings_changed.emit()
 	return true
@@ -83,20 +97,18 @@ func rebind_key(action: String, physical_keycode: int) -> bool:
 
 func reset_key_bindings() -> void:
 	key_bindings.clear()
-	for action in _default_keys.keys():
+	for action in _default_key_events.keys():
 		var act := String(action)
 		if not InputMap.has_action(act):
 			continue
 		var kept: Array[InputEvent] = []
-		var first_replaced := false
 		for ev in InputMap.action_get_events(act):
-			if ev is InputEventKey and not first_replaced:
-				var kev := InputEventKey.new()
-				kev.physical_keycode = int(_default_keys[act]) as Key
-				kept.append(kev)
-				first_replaced = true
-			else:
+			if not (ev is InputEventKey):
 				kept.append(ev)
+		var orig_keys: Array = _default_key_events[act]
+		for ok in orig_keys:
+			if ok is InputEvent:
+				kept.append((ok as InputEvent).duplicate())
 		InputMap.action_erase_events(act)
 		for kev_out in kept:
 			InputMap.action_add_event(act, kev_out)

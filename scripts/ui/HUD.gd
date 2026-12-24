@@ -345,6 +345,8 @@ func _build_ui() -> void:
 	lvb.add_child(_lore_title_lbl)
 	_lore_body_lbl = Label.new()
 	_lore_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lore_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lore_body_lbl.custom_minimum_size = Vector2(580, 0)
 	_lore_body_lbl.add_theme_font_size_override("font_size", 15)
 	_lore_body_lbl.add_theme_color_override("font_color", Color(0.88, 0.94, 0.96))
 	lvb.add_child(_lore_body_lbl)
@@ -450,7 +452,7 @@ func show_lore(lore_id: String) -> void:
 		_lore_tween.kill()
 	_lore_tween = create_tween()
 	_lore_tween.tween_property(_lore_panel, "modulate:a", 1.0, 0.35)
-	_lore_tween.tween_interval(4.2)
+	_lore_tween.tween_interval(5.5)
 	_lore_tween.tween_property(_lore_panel, "modulate:a", 0.0, 0.55)
 	_lore_tween.tween_callback(func(): _lore_panel.visible = false)
 

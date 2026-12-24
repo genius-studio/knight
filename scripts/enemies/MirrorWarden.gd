@@ -20,6 +20,7 @@ var _attack_cooldown: float = 1.25
 var _sprite: Sprite2D
 var _mat: ShaderMaterial
 var _core_light: PointLight2D
+var _shard_sprites: Array[Sprite2D] = []
 
 
 func _ready() -> void:
@@ -42,21 +43,37 @@ func _ready() -> void:
 		_sprite.offset = Vector2(0, -ts.y * 0.48)
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/sprite_living.gdshader")
-	_mat.set_shader_parameter("rim_color", Color(0.68, 0.86, 1.0, 1.0))
-	_mat.set_shader_parameter("rim_strength", 0.56)
-	_mat.set_shader_parameter("rage_tint", 0.36)
-	_mat.set_shader_parameter("rage_color", Color(0.55, 0.42, 1.0, 1.0))
-	_mat.set_shader_parameter("emissive_boost", 1.04)
+	_mat.set_shader_parameter("rim_color", Color(0.62, 0.90, 1.0, 1.0))
+	_mat.set_shader_parameter("rim_strength", 0.85)
+	_mat.set_shader_parameter("rage_tint", 0.14)
+	_mat.set_shader_parameter("rage_color", Color(0.62, 0.44, 1.0, 1.0))
+	_mat.set_shader_parameter("emissive_boost", 1.12)
+	_mat.set_shader_parameter("recolor_amount", 0.94)
+	_mat.set_shader_parameter("recolor_dark", Color(0.06, 0.08, 0.18, 1.0))
+	_mat.set_shader_parameter("recolor_mid", Color(0.18, 0.42, 0.78, 1.0))
+	_mat.set_shader_parameter("recolor_bright", Color(0.84, 0.94, 1.0, 1.0))
 	_mat.set_shader_parameter("breathe_amp", 0.032)
 	_mat.set_shader_parameter("breathe_speed", 2.3)
 	_sprite.material = _mat
 	add_child(_sprite)
 
+	var shard_tex := GlowTextureFactory.load_tex("res://assets/art/flora_crystal.png")
+	for i in range(4):
+		var sh := Sprite2D.new()
+		if shard_tex != null:
+			sh.texture = shard_tex
+			var ss := 54.0 / maxf(shard_tex.get_size().y, 1.0)
+			sh.scale = Vector2(ss, ss)
+		sh.modulate = Color(0.76, 0.88, 1.0, 0.92)
+		sh.z_index = 2
+		add_child(sh)
+		_shard_sprites.append(sh)
+
 	_core_light = PointLight2D.new()
 	_core_light.texture = GlowTextureFactory.get_radial_glow(192, 1.9)
-	_core_light.color = Color(0.68, 0.62, 1.0, 1.0)
-	_core_light.energy = 1.6
-	_core_light.texture_scale = 3.5
+	_core_light.color = Color(0.58, 0.82, 1.0, 1.0)
+	_core_light.energy = 1.8
+	_core_light.texture_scale = 3.6
 	_core_light.position = Vector2(0, -118)
 	add_child(_core_light)
 
@@ -128,6 +145,7 @@ func _physics_process(delta: float) -> void:
 			if absf(dx) > 16.0:
 				_facing = signf(dx)
 			velocity.x = lerpf(velocity.x, _facing * _move_speed * spd_f * phase_speed, minf(1.0, delta * 4.5))
+			_check_contact_damage(78.0)
 			_state_timer -= delta
 			if _state_timer <= 0.0:
 				_choose_next_attack()
@@ -160,7 +178,8 @@ func _physics_process(delta: float) -> void:
 		BossState.CLEAVE:
 			_telegraph_alpha = 0.0
 			_state_timer -= delta
-			if _damage_cooldown <= 0.0 and player_ref != null and global_position.distance_to(player_ref.global_position) <= 122.0:
+			var my_cc := global_position + Vector2(0, -89)
+			if _damage_cooldown <= 0.0 and player_ref != null and my_cc.distance_to(player_ref.global_position + Vector2(0, -36)) <= 132.0:
 				_damage_cooldown = 0.68
 				player_ref.take_damage(_cleave_damage, Vector2(_facing * 410.0, -250.0))
 			if _state_timer <= 0.0:
@@ -180,7 +199,8 @@ func _physics_process(delta: float) -> void:
 		BossState.DASH:
 			_telegraph_alpha = 0.0
 			_state_timer -= delta
-			if _damage_cooldown <= 0.0 and player_ref != null and global_position.distance_to(player_ref.global_position) <= 92.0:
+			var my_dc := global_position + Vector2(0, -89)
+			if _damage_cooldown <= 0.0 and player_ref != null and my_dc.distance_to(player_ref.global_position + Vector2(0, -36)) <= 102.0:
 				_damage_cooldown = 0.62
 				player_ref.take_damage(_dash_damage, Vector2(_facing * 420.0, -270.0))
 			if _state_timer <= 0.0 or is_on_wall():
@@ -188,6 +208,7 @@ func _physics_process(delta: float) -> void:
 
 		BossState.RECOVER:
 			velocity.x = move_toward(velocity.x, 0.0, 1100.0 * delta)
+			_check_contact_damage(78.0)
 			_state_timer -= delta
 			if _state_timer <= 0.0:
 				_state = BossState.IDLE
@@ -219,6 +240,8 @@ func _execute_prism_volley() -> void:
 		var ang := frac * 1.15 + (0.0 if _facing > 0.0 else PI)
 		var p := EnemyProjectile.new()
 		p.damage = _prism_damage
+		p.player_ref = player_ref
+		p.color = Color(0.58, 0.88, 1.0, 1.0)
 		p.velocity = Vector2(cos(ang), sin(ang) * 0.65 - 0.1) * 420.0
 		p.global_position = global_position + Vector2(_facing * 40.0, -108.0)
 		if fx_container != null:
@@ -239,19 +262,19 @@ func _draw() -> void:
 	if _mat != null:
 		_mat.set_shader_parameter("flash_amount", _flash_timer)
 		_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)
-		_mat.set_shader_parameter("rage_tint", 0.52 if _phase == 2 else 0.34)
+		_mat.set_shader_parameter("rage_tint", 0.34 if _phase == 2 else 0.14)
 
-	# Orbiting crystalline mirror shards
+	# Orbiting painterly crystalline prism shards
 	var shard_count := 4 if _phase == 2 else 3
-	for i in range(shard_count):
-		var a := _anim_time * (2.2 if _phase == 2 else 1.5) + float(i) * (TAU / float(shard_count))
-		var pos := Vector2(cos(a) * 112.0, -124.0 + sin(a) * 34.0)
-		draw_colored_polygon(PackedVector2Array([
-			pos + Vector2(0, -18), pos + Vector2(10, 0),
-			pos + Vector2(0, 18), pos + Vector2(-10, 0),
-		]), Color(0.68, 0.90, 1.0, 0.78))
-		draw_polyline(PackedVector2Array([
-			pos + Vector2(0, -18), pos + Vector2(10, 0), pos + Vector2(0, 18), pos + Vector2(-10, 0), pos + Vector2(0, -18)
-		]), Color(1.0, 1.0, 1.0, 0.92), 1.6, true)
+	for i in range(_shard_sprites.size()):
+		var sh := _shard_sprites[i]
+		if sh == null:
+			continue
+		sh.visible = i < shard_count
+		if i < shard_count:
+			var a := _anim_time * (2.2 if _phase == 2 else 1.45) + float(i) * (TAU / float(shard_count))
+			sh.position = Vector2(cos(a) * 116.0, -138.0 + sin(a) * 38.0)
+			sh.rotation = sin(a) * 0.35
+			sh.z_index = 2 if sin(a) >= 0.0 else -1
 
 	_draw_telegraph_ring(Vector2(_facing * 24.0, -108.0), 86.0)

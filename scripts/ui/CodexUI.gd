@@ -77,10 +77,17 @@ func _build_ui() -> void:
 	_tab_asc.pressed.connect(func(): _active_tab = 2; _refresh())
 	tabs.add_child(_tab_asc)
 
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(scroll)
+
 	_content = VBoxContainer.new()
 	_content.add_theme_constant_override("separation", 12)
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(_content)
+	scroll.add_child(_content)
 
 	_close_btn = Button.new()
 	_close_btn.custom_minimum_size = Vector2(180, 40)
@@ -103,6 +110,23 @@ func _refresh() -> void:
 	_tab_skins.text = LocaleManager.t("ui.codex.tab_skins")
 	_tab_asc.text = LocaleManager.t("ui.codex.tab_ascension")
 	_close_btn.text = LocaleManager.t("ui.codex.close")
+
+	var active_col := Color(0.98, 0.88, 0.56)
+	var idle_col := Color(0.76, 0.86, 0.88)
+	var st_active := StyleBoxFlat.new()
+	st_active.bg_color = Color(0.10, 0.22, 0.30, 0.96)
+	st_active.border_color = Color(0.94, 0.82, 0.48, 0.96)
+	st_active.set_border_width_all(2)
+	st_active.set_corner_radius_all(6)
+	var st_idle := StyleBoxFlat.new()
+	st_idle.bg_color = Color(0.03, 0.08, 0.14, 0.85)
+	st_idle.border_color = Color(0.32, 0.56, 0.62, 0.45)
+	st_idle.set_border_width_all(1)
+	st_idle.set_corner_radius_all(6)
+	var tab_btns: Array[Button] = [_tab_codex, _tab_skins, _tab_asc]
+	for ti in range(tab_btns.size()):
+		tab_btns[ti].add_theme_color_override("font_color", active_col if _active_tab == ti else idle_col)
+		tab_btns[ti].add_theme_stylebox_override("normal", st_active if _active_tab == ti else st_idle)
 
 	for c in _content.get_children():
 		c.queue_free()

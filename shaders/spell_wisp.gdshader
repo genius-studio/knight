@@ -63,7 +63,7 @@ void fragment() {
 		vec2 n_uv = vec2(uv.x * 4.6 + t * 0.85, uv.y * 3.8 + phase);
 		n = fbm(n_uv + vec2(0.0, fbm(n_uv * 1.5) * 0.35));
 		float core_boost = exp(-pow((uv.x - 0.72) * 3.6, 2.0) - pow(cy * 1.9, 2.0));
-		mask = (y_fade * tail_fade * head_taper * smoothstep(0.20 + dissolve * 0.5, 0.76, n + 0.20) + core_boost * 0.75 * (1.0 - dissolve));
+		mask = (y_fade * tail_fade * head_taper * smoothstep(0.20 + dissolve * 0.5, 0.76, n + 0.20) + core_boost * 0.34 * (1.0 - dissolve));
 	}
 
 	float core_mix = clamp(pow(mask, 1.55) * 0.95 + max(0.0, n - 0.55) * 0.45, 0.0, 1.0);

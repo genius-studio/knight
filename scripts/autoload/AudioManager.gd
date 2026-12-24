@@ -14,6 +14,7 @@ var _fade_tween: Tween = null
 var _duck_tween: Tween = null
 var _duck_db: float = 0.0
 var _bgm_target_db: float = -10.5
+var _combat_target_db: float = -14.5
 var _last_play_ms: Dictionary = {}
 var master_volume: float = 1.0
 var bgm_volume: float = 0.85
@@ -171,16 +172,17 @@ func set_combat_intensity(active: bool, fade_sec: float = 0.85) -> void:
 	if stream == null:
 		return
 	_prepare_loop(stream)
-	if active and not _combat_layer.playing:
-		_combat_layer.stream = stream
-		_combat_layer.volume_db = -60.0
-		_combat_layer.play()
+	if active:
+		if not _combat_layer.playing:
+			_combat_layer.stream = stream
+			_combat_layer.volume_db = -60.0
+			_combat_layer.play()
 		if _active_bgm != null and _active_bgm.playing:
 			_combat_layer.seek(_active_bgm.get_playback_position())
 	if _combat_tween != null and _combat_tween.is_valid():
 		_combat_tween.kill()
 	_combat_tween = create_tween()
-	var target_db := -14.5 if active else -60.0
+	var target_db := (_combat_target_db + _duck_db) if active else -60.0
 	_combat_tween.tween_property(_combat_layer, "volume_db", target_db, fade_sec).set_ease(Tween.EASE_OUT)
 	if not active:
 		_combat_tween.tween_callback(func():
@@ -200,11 +202,15 @@ func duck_bgm(duck_db: float = -7.5, hold_and_release: float = 0.50) -> void:
 		_duck_db = v
 		if _fade_tween == null or not _fade_tween.is_valid():
 			_active_bgm.volume_db = _bgm_target_db + _duck_db
+		if _combat_active and _combat_layer != null and _combat_layer.playing and (_combat_tween == null or not _combat_tween.is_valid()):
+			_combat_layer.volume_db = _combat_target_db + _duck_db
 	, _duck_db, duck_db, 0.025)
 	_duck_tween.tween_method(func(v: float):
 		_duck_db = v
 		if _fade_tween == null or not _fade_tween.is_valid():
 			_active_bgm.volume_db = _bgm_target_db + _duck_db
+		if _combat_active and _combat_layer != null and _combat_layer.playing and (_combat_tween == null or not _combat_tween.is_valid()):
+			_combat_layer.volume_db = _combat_target_db + _duck_db
 	, duck_db, 0.0, hold_and_release).set_ease(Tween.EASE_OUT)
 
 

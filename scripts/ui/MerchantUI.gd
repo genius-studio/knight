@@ -122,6 +122,7 @@ func _rebuild() -> void:
 			if _spend_run_motes(sc):
 				GameState.add_scroll("brutality")
 				GameState.add_scroll("tactics")
+				GameState.add_scroll("survival")
 				_scroll_sold = true
 				AudioManager.play_sfx("scroll_pickup", -2.0, 0.04)
 				_rebuild()
@@ -140,12 +141,20 @@ func _rebuild() -> void:
 				_rebuild()
 		)
 
-	for w in DataLoader.weapons:
+	for w_idx in range(DataLoader.weapons.size()):
+		var w: Dictionary = DataLoader.weapons[w_idx]
 		var wid := String(w["id"])
 		if wid == GameState.current_weapon_id:
 			continue
 		var cost := int(w.get("cost", 55))
-		var affix_id := GameState.roll_affix_for_seed(cost)
+		var salt := w_idx * 17 + cost
+		var affix_id := GameState.roll_affix_for_seed(salt)
+		for _try in range(DataLoader.affixes.size()):
+			var redundant := (affix_id == "shield_piercer" and bool(w.get("breaks_shields", false))) or (affix_id == "serrated_bleed" and bool(w.get("innate_bleed", false)))
+			if not redundant:
+				break
+			salt += 1
+			affix_id = GameState.roll_affix_for_seed(salt)
 		var affix_label := ("[%s] " % LocaleManager.t("affixes." + affix_id, affix_id)) if affix_id != "" else ""
 		var w_name := LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", "")))
 		var w_desc := LocaleManager.entity_field("weapons", wid, "desc", String(w.get("description", "")))

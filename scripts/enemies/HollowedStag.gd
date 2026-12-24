@@ -122,7 +122,8 @@ func _physics_process(delta: float) -> void:
 			State.CHARGE:
 				_telegraph_alpha = 0.0
 				_state_timer -= delta
-				if _damage_cooldown <= 0.0 and player_ref != null and global_position.distance_to(player_ref.global_position) <= 68.0:
+				var my_c := global_position + Vector2(0, -48)
+				if _damage_cooldown <= 0.0 and player_ref != null and my_c.distance_to(player_ref.global_position + Vector2(0, -36)) <= 72.0:
 					_damage_cooldown = 0.65
 					player_ref.take_damage(_charge_damage, Vector2(_facing * 390.0, -250.0))
 				if _state_timer <= 0.0 or is_on_wall():
@@ -140,6 +141,7 @@ func _physics_process(delta: float) -> void:
 					for dir in [-1.0, 1.0]:
 						var p := EnemyProjectile.new()
 						p.damage = _stomp_damage
+						p.player_ref = player_ref
 						p.velocity = Vector2(dir * 420.0, -30.0)
 						p.global_position = global_position + Vector2(dir * 38.0, -24.0)
 						if fx_container != null:

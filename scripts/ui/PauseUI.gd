@@ -7,6 +7,11 @@ signal codex_requested
 signal quit_requested
 
 var _title_lbl: Label
+var _tab_general_btn: Button
+var _tab_controls_btn: Button
+var _general_page: VBoxContainer
+var _controls_page: VBoxContainer
+var _active_tab: int = 0
 var _master_lbl: Label
 var _music_lbl: Label
 var _sfx_lbl: Label
@@ -61,7 +66,7 @@ func _build_ui() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(780, 600)
+	panel.custom_minimum_size = Vector2(680, 510)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.04, 0.11, 0.17, 0.96)
 	st.border_color = Color(0.45, 0.96, 0.90, 0.85)
@@ -75,7 +80,7 @@ func _build_ui() -> void:
 	center.add_child(panel)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 12)
 	panel.add_child(vb)
 
 	_title_lbl = Label.new()
@@ -85,99 +90,58 @@ func _build_ui() -> void:
 	_title_lbl.add_theme_color_override("font_color", Color(0.94, 0.96, 0.88))
 	vb.add_child(_title_lbl)
 
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 24)
-	vb.add_child(cols)
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 14)
+	vb.add_child(tabs)
 
-	# Left column: Volumes + Assist Mode
-	var left_col := VBoxContainer.new()
-	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_col.add_theme_constant_override("separation", 6)
-	cols.add_child(left_col)
+	_tab_general_btn = Button.new()
+	_tab_general_btn.custom_minimum_size = Vector2(180, 34)
+	_tab_general_btn.pressed.connect(func(): _active_tab = 0; _update_tab_state())
+	tabs.add_child(_tab_general_btn)
+
+	_tab_controls_btn = Button.new()
+	_tab_controls_btn.custom_minimum_size = Vector2(180, 34)
+	_tab_controls_btn.pressed.connect(func(): _active_tab = 1; _update_tab_state())
+	tabs.add_child(_tab_controls_btn)
+
+	# Tab 0: Volumes, Assist & Feel, Language, Codex
+	_general_page = VBoxContainer.new()
+	_general_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_general_page.add_theme_constant_override("separation", 7)
+	vb.add_child(_general_page)
 
 	var r_master := _make_slider_row(0.0, 1.0, AudioManager.master_volume, func(v): AudioManager.set_volumes(v, AudioManager.bgm_volume, AudioManager.sfx_volume))
 	_master_lbl = r_master["label"] as Label
-	left_col.add_child(r_master["row"] as HBoxContainer)
+	_general_page.add_child(r_master["row"] as HBoxContainer)
 	var r_music := _make_slider_row(0.0, 1.0, AudioManager.bgm_volume, func(v): AudioManager.set_volumes(AudioManager.master_volume, v, AudioManager.sfx_volume))
 	_music_lbl = r_music["label"] as Label
-	left_col.add_child(r_music["row"] as HBoxContainer)
+	_general_page.add_child(r_music["row"] as HBoxContainer)
 	var r_sfx := _make_slider_row(0.0, 1.0, AudioManager.sfx_volume, func(v): AudioManager.set_volumes(AudioManager.master_volume, AudioManager.bgm_volume, v))
 	_sfx_lbl = r_sfx["label"] as Label
-	left_col.add_child(r_sfx["row"] as HBoxContainer)
+	_general_page.add_child(r_sfx["row"] as HBoxContainer)
 
 	_assist_title_lbl = Label.new()
 	_assist_title_lbl.add_theme_font_size_override("font_size", 15)
 	_assist_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.88, 0.62))
-	left_col.add_child(_assist_title_lbl)
+	_general_page.add_child(_assist_title_lbl)
 
 	var r_dmg := _make_slider_row(0.5, 1.0, SettingsManager.assist_damage_mult, func(v): SettingsManager.set_assist(v, SettingsManager.assist_enemy_speed, SettingsManager.shake_scale, SettingsManager.hitstop_scale))
 	_dmg_lbl = r_dmg["label"] as Label
-	left_col.add_child(r_dmg["row"] as HBoxContainer)
+	_general_page.add_child(r_dmg["row"] as HBoxContainer)
 	var r_spd := _make_slider_row(0.7, 1.0, SettingsManager.assist_enemy_speed, func(v): SettingsManager.set_assist(SettingsManager.assist_damage_mult, v, SettingsManager.shake_scale, SettingsManager.hitstop_scale))
 	_spd_lbl = r_spd["label"] as Label
-	left_col.add_child(r_spd["row"] as HBoxContainer)
+	_general_page.add_child(r_spd["row"] as HBoxContainer)
 	var r_shake := _make_slider_row(0.0, 1.0, SettingsManager.shake_scale, func(v): SettingsManager.set_assist(SettingsManager.assist_damage_mult, SettingsManager.assist_enemy_speed, v, SettingsManager.hitstop_scale))
 	_shake_lbl = r_shake["label"] as Label
-	left_col.add_child(r_shake["row"] as HBoxContainer)
+	_general_page.add_child(r_shake["row"] as HBoxContainer)
 	var r_hs := _make_slider_row(0.0, 1.0, SettingsManager.hitstop_scale, func(v): SettingsManager.set_assist(SettingsManager.assist_damage_mult, SettingsManager.assist_enemy_speed, SettingsManager.shake_scale, v))
 	_hitstop_lbl = r_hs["label"] as Label
-	left_col.add_child(r_hs["row"] as HBoxContainer)
-
-	# Right column: Keybindings
-	var right_col := VBoxContainer.new()
-	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_col.add_theme_constant_override("separation", 6)
-	cols.add_child(right_col)
-
-	_rebind_title_lbl = Label.new()
-	_rebind_title_lbl.add_theme_font_size_override("font_size", 15)
-	_rebind_title_lbl.add_theme_color_override("font_color", Color(0.64, 0.96, 1.0))
-	right_col.add_child(_rebind_title_lbl)
-
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 6)
-	right_col.add_child(grid)
-	for act in ["jump", "attack", "dash", "skill", "heal", "interact"]:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(150, 32)
-		b.pressed.connect(func():
-			_rebinding_action = act
-			_update_locale_text()
-		)
-		grid.add_child(b)
-		_rebind_btns[act] = b
-
-	_reset_keys_btn = Button.new()
-	_reset_keys_btn.custom_minimum_size = Vector2(0, 32)
-	_reset_keys_btn.pressed.connect(func():
-		SettingsManager.reset_key_bindings()
-		AudioManager.play_sfx("ui_move", -3.0, 0.04)
-	)
-	right_col.add_child(_reset_keys_btn)
-
-	# Dynamic Controls Reference Card
-	var ctrl_panel := PanelContainer.new()
-	var cst := StyleBoxFlat.new()
-	cst.bg_color = Color(0.02, 0.06, 0.11, 0.85)
-	cst.border_color = Color(0.32, 0.68, 0.72, 0.48)
-	cst.set_border_width_all(1)
-	cst.set_corner_radius_all(8)
-	cst.content_margin_left = 14
-	cst.content_margin_right = 14
-	cst.content_margin_top = 8
-	cst.content_margin_bottom = 8
-	ctrl_panel.add_theme_stylebox_override("panel", cst)
-	_controls_lbl = Label.new()
-	_controls_lbl.add_theme_font_size_override("font_size", 13)
-	_controls_lbl.add_theme_color_override("font_color", Color(0.84, 0.96, 0.96))
-	ctrl_panel.add_child(_controls_lbl)
-	vb.add_child(ctrl_panel)
+	_general_page.add_child(r_hs["row"] as HBoxContainer)
 
 	var btn_row1 := HBoxContainer.new()
 	btn_row1.add_theme_constant_override("separation", 10)
-	vb.add_child(btn_row1)
+	_general_page.add_child(btn_row1)
 
 	_lang_btn = Button.new()
 	_lang_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -196,6 +160,59 @@ func _build_ui() -> void:
 		codex_requested.emit()
 	)
 	btn_row1.add_child(_codex_btn)
+
+	# Tab 1: Keybindings + Reset + Dynamic Controls Reference Card
+	_controls_page = VBoxContainer.new()
+	_controls_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_controls_page.add_theme_constant_override("separation", 10)
+	vb.add_child(_controls_page)
+
+	_rebind_title_lbl = Label.new()
+	_rebind_title_lbl.add_theme_font_size_override("font_size", 15)
+	_rebind_title_lbl.add_theme_color_override("font_color", Color(0.64, 0.96, 1.0))
+	_controls_page.add_child(_rebind_title_lbl)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 8)
+	_controls_page.add_child(grid)
+	for act in ["jump", "attack", "dash", "skill", "heal", "interact"]:
+		var b := Button.new()
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(200, 36)
+		b.pressed.connect(func():
+			_rebinding_action = act
+			_update_locale_text()
+		)
+		grid.add_child(b)
+		_rebind_btns[act] = b
+
+	_reset_keys_btn = Button.new()
+	_reset_keys_btn.custom_minimum_size = Vector2(0, 34)
+	_reset_keys_btn.pressed.connect(func():
+		SettingsManager.reset_key_bindings()
+		AudioManager.play_sfx("ui_move", -3.0, 0.04)
+	)
+	_controls_page.add_child(_reset_keys_btn)
+
+	var ctrl_panel := PanelContainer.new()
+	var cst := StyleBoxFlat.new()
+	cst.bg_color = Color(0.02, 0.06, 0.11, 0.85)
+	cst.border_color = Color(0.32, 0.68, 0.72, 0.48)
+	cst.set_border_width_all(1)
+	cst.set_corner_radius_all(8)
+	cst.content_margin_left = 14
+	cst.content_margin_right = 14
+	cst.content_margin_top = 10
+	cst.content_margin_bottom = 10
+	ctrl_panel.add_theme_stylebox_override("panel", cst)
+	_controls_lbl = Label.new()
+	_controls_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_controls_lbl.add_theme_font_size_override("font_size", 14)
+	_controls_lbl.add_theme_color_override("font_color", Color(0.84, 0.96, 0.96))
+	ctrl_panel.add_child(_controls_lbl)
+	_controls_page.add_child(ctrl_panel)
 
 	var btn_row2 := HBoxContainer.new()
 	btn_row2.add_theme_constant_override("separation", 10)
@@ -246,10 +263,38 @@ func _make_slider_row(min_v: float, max_v: float, initial: float, cb: Callable) 
 	return { "row": row, "label": lbl }
 
 
+func _update_tab_state() -> void:
+	if _general_page == null or _controls_page == null:
+		return
+	_general_page.visible = (_active_tab == 0)
+	_controls_page.visible = (_active_tab == 1)
+	if _active_tab != 1:
+		_rebinding_action = ""
+	var active_col := Color(0.98, 0.88, 0.56)
+	var idle_col := Color(0.76, 0.86, 0.88)
+	_tab_general_btn.add_theme_color_override("font_color", active_col if _active_tab == 0 else idle_col)
+	_tab_controls_btn.add_theme_color_override("font_color", active_col if _active_tab == 1 else idle_col)
+	var st_active := StyleBoxFlat.new()
+	st_active.bg_color = Color(0.08, 0.22, 0.30, 0.96)
+	st_active.border_color = Color(0.94, 0.82, 0.48, 0.96)
+	st_active.set_border_width_all(2)
+	st_active.set_corner_radius_all(6)
+	var st_idle := StyleBoxFlat.new()
+	st_idle.bg_color = Color(0.03, 0.08, 0.14, 0.85)
+	st_idle.border_color = Color(0.32, 0.56, 0.62, 0.45)
+	st_idle.set_border_width_all(1)
+	st_idle.set_corner_radius_all(6)
+	_tab_general_btn.add_theme_stylebox_override("normal", st_active if _active_tab == 0 else st_idle)
+	_tab_controls_btn.add_theme_stylebox_override("normal", st_active if _active_tab == 1 else st_idle)
+
+
 func _update_locale_text() -> void:
 	if _title_lbl == null:
 		return
 	_title_lbl.text = LocaleManager.t("ui.pause.title", "PAUSED")
+	_tab_general_btn.text = LocaleManager.t("ui.pause.tab_general", "Audio & Assist")
+	_tab_controls_btn.text = LocaleManager.t("ui.pause.tab_controls", "Controls & Keys")
+	_update_tab_state()
 	_master_lbl.text = LocaleManager.t("ui.pause.master", "Master")
 	_music_lbl.text = LocaleManager.t("ui.pause.music", "Music")
 	_sfx_lbl.text = LocaleManager.t("ui.pause.sfx", "SFX")
@@ -272,7 +317,8 @@ func _update_locale_text() -> void:
 		if _rebinding_action == act_s:
 			btn.text = LocaleManager.t("ui.pause.rebind_press", "Press key...")
 		else:
-			btn.text = "%s: %s" % [act_s.capitalize(), SettingsManager.get_key_display(act_s)]
+			var act_label := LocaleManager.t("ui.pause.act_" + act_s, act_s.capitalize())
+			btn.text = "%s: %s" % [act_label, SettingsManager.get_key_display(act_s)]
 
 	var t := InputDeviceTracker
 	_controls_lbl.text = LocaleManager.tf("ui.pause.controls_card", [

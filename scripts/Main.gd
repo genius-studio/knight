@@ -130,7 +130,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _in_title:
 		return
 	if event.is_action_pressed("pause"):
-		if _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _codex_ui.visible or _run_end_ui.visible:
+		if _codex_ui.visible:
+			_codex_ui.visible = false
+			_pause_ui.open_pause()
+			return
+		if _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _run_end_ui.visible:
 			return
 		if get_tree().paused:
 			_on_pause_resumed()
@@ -400,8 +404,9 @@ func _on_enemy_defeated(_enemy: EnemyBase) -> void:
 		if _current_portal != null and is_instance_valid(_current_portal):
 			_current_portal.set_unlocked(true)
 			AudioManager.play_sfx("relic_select", -3.5, 0.05)
-		# Spawning a bonus Relic Pedestal after clearing the Root Warden Boss!
+		# Spawning a bonus Relic Pedestal & unlocking next Ascension after clearing a Boss!
 		if String(DataLoader.get_room(GameState.current_room_id).get("type", "")) == "boss":
+			GameState.unlock_next_ascension()
 			var ped := RelicPedestal.new()
 			ped.position = Vector2(1120.0, 860.0)
 			ped.pedestal_opened.connect(_on_pedestal_opened)
@@ -421,6 +426,7 @@ func _on_portal_entered() -> void:
 		GameState.flasks_changed.emit(GameState.flasks, GameState.max_flasks)
 		GameState.heal(GameState.max_hp * 0.35)
 		GameState.save_meta()
+		_merchant_ui.reset_stock()
 		GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed + GameState.depth * 31, [], GameState.depth)
 		_load_room_index(0, true)
 	else:
@@ -511,6 +517,7 @@ func _on_pause_resumed() -> void:
 
 
 func _on_player_died() -> void:
+	AudioManager.set_combat_intensity(false, 0.5)
 	await get_tree().create_timer(0.95).timeout
 	GameState.end_run(false)
 

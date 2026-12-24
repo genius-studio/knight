@@ -12,6 +12,10 @@ uniform float breathe_amp : hint_range(0.0, 0.08) = 0.0;
 uniform float breathe_speed : hint_range(0.0, 6.0) = 2.4;
 uniform float rage_tint : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 rage_color : source_color = vec4(1.0, 0.32, 0.48, 1.0);
+uniform float recolor_amount : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 recolor_dark : source_color = vec4(0.06, 0.08, 0.18, 1.0);
+uniform vec4 recolor_mid : source_color = vec4(0.18, 0.42, 0.78, 1.0);
+uniform vec4 recolor_bright : source_color = vec4(0.84, 0.94, 1.0, 1.0);
 
 void vertex() {
 	if (breathe_amp > 0.0001) {
@@ -40,6 +44,13 @@ void fragment() {
 	}
 
 	vec3 rgb = base.rgb * emissive_boost;
+	if (recolor_amount > 0.001) {
+		float luma = dot(base.rgb, vec3(0.299, 0.587, 0.114));
+		vec3 ramp = (luma < 0.48)
+			? mix(recolor_dark.rgb, recolor_mid.rgb, smoothstep(0.04, 0.48, luma))
+			: mix(recolor_mid.rgb, recolor_bright.rgb, smoothstep(0.48, 0.92, luma));
+		rgb = mix(rgb, ramp * emissive_boost, recolor_amount);
+	}
 	rgb += rim_color.rgb * edge * rim_strength * base.a;
 	rgb = mix(rgb, rgb * rage_color.rgb * 1.45, rage_tint * 0.65);
 	rgb = mix(rgb, chill_color.rgb * 1.2, chill_amount * 0.55);

@@ -111,10 +111,10 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 Before marking major milestones done, verify via `TestRunner.tscn`, `--capture-preview`, and our 5 independent review perspectives:
 | Critic Role | Latest Score | Status |
 |---|---:|---|
-| Visual Director (*Ori* × *Ender Lilies*) | **8.6 / 10** (R1 4.8 → R2 6.4 → R3 7.8 → R4 8.6) | **APPROVED** |
-| HK Action Speedrunner | **8.4 / 10** (R1 6.2 → R2 8.4) | **APPROVED** |
-| 5-BC Dead Cells Veteran | **7.4 / 10** (R1 4.8 → R2 7.4 + 2 requested fixes merged) | Conditional GO |
-| TGS Booth Newcomer | **8.4 / 10** (R1 6.8 → R2 8.4) | **APPROVED** |
-| Audio & Music Producer | **8.6 / 10** (R1 5.4 → R2 8.6) | **APPROVED** |
+| Visual Director (*Ori* × *Ender Lilies*) | **8.3 / 10** (4.8 → 6.4 → 7.8 → 8.6 → 6.8 → 8.3) | **APPROVED** |
+| HK Action Speedrunner | **8.8 / 10** (6.2 → 8.4 → 7.1 → 8.8) | **APPROVED** |
+| 5-BC Dead Cells Veteran | **8.7 / 10** (4.8 → 7.4 → 7.9 → 8.7) | **APPROVED** |
+| TGS Booth Newcomer | **9.1 / 10** (6.8 → 8.4 → 8.6 → 9.1) | **APPROVED** |
+| Audio & Music Producer | **9.1 / 10** (5.4 → 8.6 → 7.6 → 9.1) | **APPROVED** |
 
 See **[docs/ROADMAP.md](docs/ROADMAP.md)** for the full next-phase development plan.
