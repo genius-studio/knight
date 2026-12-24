@@ -177,7 +177,7 @@ func _build_ui() -> void:
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 8)
 	_controls_page.add_child(grid)
-	for act in ["jump", "attack", "dash", "skill", "heal", "interact"]:
+	for act in ["attack", "pogo_attack", "jump", "dash", "skill", "heal", "interact"]:
 		var b := Button.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(200, 36)
@@ -189,12 +189,13 @@ func _build_ui() -> void:
 		_rebind_btns[act] = b
 
 	_reset_keys_btn = Button.new()
-	_reset_keys_btn.custom_minimum_size = Vector2(0, 34)
+	_reset_keys_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_reset_keys_btn.custom_minimum_size = Vector2(200, 36)
 	_reset_keys_btn.pressed.connect(func():
 		SettingsManager.reset_key_bindings()
 		AudioManager.play_sfx("ui_move", -3.0, 0.04)
 	)
-	_controls_page.add_child(_reset_keys_btn)
+	grid.add_child(_reset_keys_btn)
 
 	var ctrl_panel := PanelContainer.new()
 	var cst := StyleBoxFlat.new()

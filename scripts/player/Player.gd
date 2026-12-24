@@ -5,21 +5,26 @@ signal player_died
 signal interact_prompt_changed(text: String)
 signal shockwave_requested(world_pos: Vector2, strength: float)
 
-const GRAVITY := 1580.0
-const MAX_FALL_SPEED := 940.0
-const JUMP_VELOCITY := -625.0
-const DOUBLE_JUMP_VELOCITY := -565.0
-const WALL_SLIDE_MAX_SPEED := 150.0
-const WALL_JUMP_VX := 450.0
-const WALL_JUMP_VY := -605.0
-const DASH_SPEED := 890.0
-const DASH_DURATION := 0.16
-const SHADE_CLOAK_COOLDOWN := 1.6
-const COYOTE_TIME := 0.115
-const JUMP_BUFFER_TIME := 0.13
-const HURT_INVULN_TIME := 0.85
-const NAIL_ART_CHARGE_TIME := 0.58
-const FOCUS_CHANNEL_TIME := 0.55
+const GRAVITY := 2150.0
+const GRAVITY_JUMP_HOLD := 680.0
+const MAX_FALL_SPEED := 1080.0
+const JUMP_VELOCITY := -640.0
+const JUMP_HOLD_MAX_TIME := 0.20
+const DOUBLE_JUMP_VELOCITY := -585.0
+const DOUBLE_JUMP_HOLD_MAX_TIME := 0.13
+const WALL_SLIDE_MAX_SPEED := 175.0
+const WALL_JUMP_VX := 460.0
+const WALL_JUMP_VY := -610.0
+const DASH_SPEED := 1100.0
+const DASH_DURATION := 0.24
+const SHADE_CLOAK_COOLDOWN := 1.50
+const COYOTE_TIME := 0.10
+const JUMP_BUFFER_TIME := 0.12
+const HURT_INVULN_TIME := 1.25
+const HURT_CONTROL_LOCK := 0.16
+const NAIL_ART_CHARGE_TIME := 0.68
+const FOCUS_CHANNEL_TIME := 0.78
+const SLASH_ACTIVE_DURATION := 0.085
 
 var facing: float = 1.0
 var controls_enabled: bool = true
@@ -29,9 +34,15 @@ var fx_container: Node2D = null
 var _rig: HeroineRig
 var _coyote_timer: float = 0.0
 var _jump_buffer: float = 0.0
+var _jump_hold_timer: float = 0.0
 var _jumps_left: int = 2
 var _wall_slide_dir: float = 0.0
 var _wall_jump_lock: float = 0.0
+var _swing_facing_lock: float = 0.0
+var _recoil_timer: float = 0.0
+var _recoil_vx: float = 0.0
+var _spell_stall_timer: float = 0.0
+var _hurt_lock_timer: float = 0.0
 
 var _is_dashing: bool = false
 var _dash_timer: float = 0.0
@@ -52,11 +63,15 @@ var _combo_reset_timer: float = 0.0
 var _attack_cooldown: float = 0.0
 var _attack_hold_time: float = 0.0
 var _nail_art_charged: bool = false
+var _active_slash: Dictionary = {}
+var _active_slash_timer: float = 0.0
+var _active_slash_hit_ids: Dictionary = {}
 
 var _is_diving: bool = false
 var _dive_timer: float = 0.0
 var _dive_windup_timer: float = 0.0
 var _attack_buffer: float = 0.0
+var _pogo_buffer: float = 0.0
 var _dash_buffer: float = 0.0
 var _last_buf_ms: int = 0
 var _heal_hold_time: float = 0.0
@@ -111,6 +126,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("attack"):
 		_attack_buffer = 0.14
+	if event.is_action_pressed("pogo_attack"):
+		_pogo_buffer = 0.14
 	if event.is_action_pressed("dash"):
 		_dash_buffer = 0.14
 
@@ -124,8 +141,18 @@ func reset_for_room(spawn_pos: Vector2) -> void:
 	_is_diving = false
 	_dive_windup_timer = 0.0
 	_attack_buffer = 0.0
+	_pogo_buffer = 0.0
 	_dash_buffer = 0.0
 	_last_buf_ms = Time.get_ticks_msec()
+	_jump_hold_timer = 0.0
+	_swing_facing_lock = 0.0
+	_recoil_timer = 0.0
+	_recoil_vx = 0.0
+	_spell_stall_timer = 0.0
+	_hurt_lock_timer = 0.0
+	_active_slash.clear()
+	_active_slash_timer = 0.0
+	_active_slash_hit_ids.clear()
 	_is_focusing = false
 	_nail_art_charged = false
 	_attack_hold_time = 0.0
@@ -191,6 +218,8 @@ func _physics_process(delta: float) -> void:
 	_last_buf_ms = now_ms
 	if _attack_buffer > 0.0:
 		_attack_buffer = maxf(0.0, _attack_buffer - real_dt)
+	if _pogo_buffer > 0.0:
+		_pogo_buffer = maxf(0.0, _pogo_buffer - real_dt)
 	if _dash_buffer > 0.0:
 		_dash_buffer = maxf(0.0, _dash_buffer - real_dt)
 
@@ -206,6 +235,14 @@ func _physics_process(delta: float) -> void:
 		_invuln_timer = maxf(0.0, _invuln_timer - delta)
 	if _wall_jump_lock > 0.0:
 		_wall_jump_lock = maxf(0.0, _wall_jump_lock - delta)
+	if _swing_facing_lock > 0.0:
+		_swing_facing_lock = maxf(0.0, _swing_facing_lock - delta)
+	if _recoil_timer > 0.0:
+		_recoil_timer = maxf(0.0, _recoil_timer - delta)
+	if _spell_stall_timer > 0.0:
+		_spell_stall_timer = maxf(0.0, _spell_stall_timer - delta)
+	if _hurt_lock_timer > 0.0:
+		_hurt_lock_timer = maxf(0.0, _hurt_lock_timer - delta)
 	if _shade_crit_timer > 0.0:
 		_shade_crit_timer = maxf(0.0, _shade_crit_timer - delta)
 	_last_dash_end_age += delta
@@ -228,7 +265,7 @@ func _physics_process(delta: float) -> void:
 	if controls_enabled:
 		move_x = Input.get_axis("move_left", "move_right")
 		aim_y = Input.get_axis("move_up", "move_down")
-		if absf(move_x) > 0.12 and _wall_jump_lock <= 0.0 and not _is_dashing and not _is_diving:
+		if absf(move_x) > 0.12 and _wall_jump_lock <= 0.0 and _swing_facing_lock <= 0.0 and _hurt_lock_timer <= 0.0 and not _is_dashing and not _is_diving:
 			facing = 1.0 if move_x > 0.0 else -1.0
 
 		# Interact priority
@@ -274,10 +311,15 @@ func _physics_process(delta: float) -> void:
 			_dash_buffer = 0.0
 			_start_dash(move_x, mods)
 
-		# Attack & Nail Arts charging (buffered across hitstop)
-		if (_attack_buffer > 0.0 or Input.is_action_just_pressed("attack")) and _attack_cooldown <= 0.0 and not _is_diving:
+		# Dedicated Down-Pogo Attack (N) + Standard Attack & Nail Arts (J, buffered across hitstop)
+		if (_pogo_buffer > 0.0 or Input.is_action_just_pressed("pogo_attack")) and _attack_cooldown <= 0.0 and not _is_diving:
+			_pogo_buffer = 0.0
+			_perform_attack(1.0, mods, false, false, true)
+			_attack_hold_time = 0.0
+			_nail_art_charged = false
+		elif (_attack_buffer > 0.0 or Input.is_action_just_pressed("attack")) and _attack_cooldown <= 0.0 and not _is_diving:
 			_attack_buffer = 0.0
-			_perform_attack(aim_y, mods)
+			_perform_attack(aim_y, mods, false, false, false)
 			_attack_hold_time = 0.0
 			_nail_art_charged = false
 		elif Input.is_action_pressed("attack") and not _is_diving:
@@ -315,8 +357,9 @@ func _physics_process(delta: float) -> void:
 		else:
 			_jump_buffer = maxf(0.0, _jump_buffer - delta)
 
-		if Input.is_action_just_released("jump") and velocity.y < -190.0 and not _is_dashing and not _is_diving:
-			velocity.y *= 0.45
+		if Input.is_action_just_released("jump") and velocity.y < -120.0 and not _is_dashing and not _is_diving:
+			_jump_hold_timer = 0.0
+			velocity.y = maxf(velocity.y * 0.25, -90.0)
 	else:
 		_jump_buffer = 0.0
 
@@ -342,12 +385,14 @@ func _physics_process(delta: float) -> void:
 		_spell_ward_timer = maxf(0.0, _spell_ward_timer - delta)
 	_was_grounded = grounded
 
-	# Mantis Claw wall slide detection
+	# Mantis Claw wall slide detection (resets air dash & double jump just like HK!)
 	_wall_slide_dir = 0.0
 	if not grounded and is_on_wall() and velocity.y > 0.0 and absf(move_x) > 0.15 and not _is_diving:
 		var wall_normal := get_wall_normal()
 		if (move_x < 0.0 and wall_normal.x > 0.5) or (move_x > 0.0 and wall_normal.x < -0.5):
 			_wall_slide_dir = -signf(wall_normal.x)
+			_air_dash_available = true
+			_jumps_left = 1 + int(mods["extra_jumps"])
 
 	if _is_diving:
 		_invuln_timer = maxf(_invuln_timer, 0.2)
@@ -367,26 +412,28 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2(_dash_dir * DASH_SPEED, 0.0)
 		_afterimage_timer -= delta
 		if _afterimage_timer <= 0.0:
-			_afterimage_timer = 0.030
+			_afterimage_timer = 0.032
 			_spawn_afterimage(_is_shade_dashing)
 		if _dash_timer <= 0.0:
 			_is_dashing = false
 			_is_shade_dashing = false
 			_last_dash_end_age = 0.0
-			velocity.x *= 0.55
+			velocity.x = move_x * move_speed
 	else:
 		if _jump_buffer > 0.0:
 			if _coyote_timer > 0.0:
 				velocity.y = JUMP_VELOCITY
+				_jump_hold_timer = JUMP_HOLD_MAX_TIME
 				_coyote_timer = 0.0
 				_jump_buffer = 0.0
 				_jumps_left = 1 + int(mods["extra_jumps"])
 				_rig.trigger_jump_squash()
-				AudioManager.play_sfx("jump", -6.0, 0.06)
+				AudioManager.play_sfx("jump", -5.5, 0.06)
 				_spawn_dust_burst(global_position, 5)
 			elif _wall_slide_dir != 0.0:
 				velocity.x = -_wall_slide_dir * WALL_JUMP_VX
 				velocity.y = WALL_JUMP_VY
+				_jump_hold_timer = DOUBLE_JUMP_HOLD_MAX_TIME
 				facing = -_wall_slide_dir
 				_wall_jump_lock = 0.13
 				_jump_buffer = 0.0
@@ -395,31 +442,47 @@ func _physics_process(delta: float) -> void:
 				AudioManager.play_sfx("jump", -5.0, 0.08)
 				_spawn_dust_burst(global_position + Vector2(_wall_slide_dir * 12.0, -24.0), 5)
 			elif _jumps_left > 0:
+				var max_air_jumps := 1 + int(mods["extra_jumps"])
+				var is_triple := (_jumps_left < max_air_jumps)
 				velocity.y = DOUBLE_JUMP_VELOCITY
+				_jump_hold_timer = DOUBLE_JUMP_HOLD_MAX_TIME
 				_jumps_left -= 1
 				_jump_buffer = 0.0
-				_rig.trigger_double_jump_spin()
-				AudioManager.play_sfx("double_jump", -5.0, 0.06)
+				_rig.trigger_monarch_wings(is_triple)
+				AudioManager.play_sfx("double_jump", -4.5, 0.05)
 				var wings := SpellFX.MonarchWingsFX.new()
-				wings.global_position = global_position + Vector2(0, -40)
+				wings.global_position = global_position + Vector2(0, -44)
+				wings.setup(is_triple, self)
 				_add_fx(wings)
 
-		# Snappy Hollow Knight horizontal acceleration & stopping
-		if _wall_jump_lock <= 0.0 and not _is_focusing:
-			var target_vx := move_x * move_speed
-			var accel := 5600.0 if grounded else 3400.0
-			var decel := 6200.0 if grounded else 2400.0
-			velocity.x = move_toward(velocity.x, target_vx, (accel if absf(move_x) > 0.1 else decel) * delta)
-		elif _is_focusing:
-			velocity.x = move_toward(velocity.x, 0.0, 6200.0 * delta)
+		# 1:1 Hollow Knight digital horizontal response (instant start, zero slide!)
+		if _hurt_lock_timer > 0.0:
+			pass
+		elif _recoil_timer > 0.0:
+			velocity.x = _recoil_vx
+		elif _is_focusing or _spell_stall_timer > 0.0:
+			velocity.x = 0.0
+		elif _wall_jump_lock <= 0.0:
+			velocity.x = move_x * move_speed
 
-		velocity.y += GRAVITY * delta
-		if _wall_slide_dir != 0.0 and velocity.y > WALL_SLIDE_MAX_SPEED:
-			velocity.y = WALL_SLIDE_MAX_SPEED
-		elif velocity.y > MAX_FALL_SPEED:
-			velocity.y = MAX_FALL_SPEED
+		if _spell_stall_timer > 0.0:
+			velocity.y = 0.0
+		else:
+			var holding_jump := controls_enabled and Input.is_action_pressed("jump") and velocity.y < 0.0 and _jump_hold_timer > 0.0
+			if holding_jump:
+				_jump_hold_timer = maxf(0.0, _jump_hold_timer - delta)
+				velocity.y += GRAVITY_JUMP_HOLD * delta
+			else:
+				velocity.y += GRAVITY * delta
+			if _wall_slide_dir != 0.0 and velocity.y > WALL_SLIDE_MAX_SPEED:
+				velocity.y = WALL_SLIDE_MAX_SPEED
+			elif velocity.y > MAX_FALL_SPEED:
+				velocity.y = MAX_FALL_SPEED
 
 	move_and_slide()
+	if _active_slash_timer > 0.0:
+		_active_slash_timer = maxf(0.0, _active_slash_timer - delta)
+		_evaluate_active_slash()
 	_sync_rig(delta, _wall_slide_dir != 0.0)
 
 
@@ -488,11 +551,11 @@ func _trigger_dash_detonation(center: Vector2, radius: float, dmg: float, hit_in
 				e.take_damage(dmg, (e_center - center).normalized() * 240.0, false, hi)
 
 
-func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_dash_slash: bool = false) -> void:
+func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_dash_slash: bool = false, force_down_pogo: bool = false) -> void:
 	var range_mult := float(mods["weapon_range_mult"]) * (1.42 if is_great else (1.55 if is_dash_slash else 1.0))
 	var slash_type := "side"
-	var offset := Vector2(facing * 68.0 * range_mult, -38.0)
-	var hit_radius := 64.0 * range_mult
+	var offset := Vector2(facing * 82.0 * range_mult, -42.0)
+	var hit_radius := 78.0 * range_mult
 	var combo_dmgs: Array = mods["combo_damages"]
 	var dmg := float(combo_dmgs[_combo_index])
 	var is_finisher := (_combo_index == 2) or is_great or is_dash_slash
@@ -502,19 +565,20 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 	elif is_dash_slash:
 		dmg = float(combo_dmgs[2]) * 1.9
 		velocity.x = facing * 520.0
-	elif not is_on_floor() and aim_y > 0.55:
+	elif not is_on_floor() and (force_down_pogo or aim_y > 0.55):
 		slash_type = "down"
-		offset = Vector2(0.0, 14.0)
-		hit_radius = 66.0 * range_mult
+		offset = Vector2(0.0, 22.0)
+		hit_radius = 78.0 * range_mult
 		dmg = float(combo_dmgs[1]) * 0.95
-	elif aim_y < -0.55:
+	elif not force_down_pogo and aim_y < -0.55:
 		slash_type = "up"
-		offset = Vector2(0.0, -90.0)
-		hit_radius = 66.0 * range_mult
+		offset = Vector2(0.0, -104.0)
+		hit_radius = 76.0 * range_mult
 		dmg = float(combo_dmgs[0]) * 1.08
 
-	_attack_cooldown = float(mods["weapon_cooldown"]) * (1.28 if is_finisher and not is_great else 1.0)
-	_combo_reset_timer = 0.62
+	_attack_cooldown = float(mods["weapon_cooldown"]) * (1.22 if is_finisher and not is_great else 1.0)
+	_swing_facing_lock = 0.075
+	_combo_reset_timer = 0.72
 	var swing_idx := 3 if slash_type == "up" else (4 if slash_type == "down" else _combo_index)
 	_rig.trigger_swing(swing_idx)
 
@@ -531,13 +595,9 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 	var fx := SlashFX.new()
 	fx.setup(facing, slash_type, 2 if is_great or is_dash_slash else _combo_index, false)
 	fx.scale = Vector2.ONE * clampf(range_mult, 0.85, 1.55)
-	fx.global_position = global_position + Vector2(0, -38.0)
+	fx.global_position = global_position + Vector2(0, -40.0)
 	_add_fx(fx)
 
-	var hit_center := global_position + offset
-	var hit_anything := false
-	var pogo_hit := false
-	var parried := false
 	var hit_info := {
 		"chill_duration": float(mods["chill_duration"]),
 		"chill_slow": float(mods["chill_slow"]),
@@ -554,11 +614,66 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 		"attacker_x": global_position.x,
 	}
 
+	_active_slash = {
+		"offset": offset,
+		"hit_radius": hit_radius,
+		"slash_type": slash_type,
+		"dmg": dmg,
+		"is_finisher": is_finisher,
+		"is_dash_slash": is_dash_slash,
+		"facing": facing,
+		"mods": mods,
+		"hit_info": hit_info,
+		"recoil_applied": false,
+	}
+	_active_slash_hit_ids.clear()
+	_active_slash_timer = SLASH_ACTIVE_DURATION
+
+	# Evaluate frame 0 immediately for razor-instant Hollow Knight responsiveness
+	_evaluate_active_slash()
+
+	if is_finisher and bool(mods["combo_shockwave"]):
+		var sw := SlashFX.new()
+		sw.setup(facing, "side", 2, true)
+		sw.global_position = global_position + offset
+		_add_fx(sw)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(e) and e is Node2D and (global_position + offset).distance_to((e as Node2D).global_position + Vector2(0, -34.0)) <= 155.0:
+				if e.has_method("take_damage"):
+					e.take_damage(dmg * 0.45, Vector2(facing * 240.0, -70.0), false, hit_info)
+
+	if slash_type == "side":
+		_combo_index = (_combo_index + 1) % 3
+
+
+func _evaluate_active_slash() -> void:
+	if _active_slash.is_empty():
+		return
+	var offset: Vector2 = _active_slash["offset"]
+	var hit_radius: float = float(_active_slash["hit_radius"])
+	var slash_type: String = String(_active_slash["slash_type"])
+	var dmg: float = float(_active_slash["dmg"])
+	var is_finisher: bool = bool(_active_slash["is_finisher"])
+	var is_dash_slash: bool = bool(_active_slash["is_dash_slash"])
+	var s_facing: float = float(_active_slash["facing"])
+	var mods: Dictionary = _active_slash["mods"]
+	var hit_info: Dictionary = _active_slash["hit_info"]
+	hit_info["attacker_x"] = global_position.x
+
+	var hit_center := global_position + offset
+	var hit_anything := false
+	var pogo_hit := false
+	var parried := false
+
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(e) or not (e is Node2D):
 			continue
+		var eid := e.get_instance_id()
+		if _active_slash_hit_ids.has(eid):
+			continue
 		var e_pos := (e as Node2D).global_position + Vector2(0, -36.0)
 		if hit_center.distance_to(e_pos) <= hit_radius + _get_enemy_hit_padding(e):
+			_active_slash_hit_ids[eid] = true
 			# Hollow Knight PARRY CLASH check (NEVER hijack down-pogo strikes!)
 			if slash_type != "down" and e.has_method("is_parryable_attack") and bool(e.is_parryable_attack()):
 				_trigger_parry(e as Node2D)
@@ -580,7 +695,7 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 					final_dmg *= float(mods["weapon_crit_mult"])
 					is_crit = true
 
-			var kb := Vector2(facing * (300.0 if is_crit else 195.0), -90.0)
+			var kb := Vector2(s_facing * (300.0 if is_crit else 195.0), -90.0)
 			if slash_type == "down":
 				kb = Vector2(0.0, 120.0)
 			if e.has_method("take_damage"):
@@ -595,7 +710,11 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 	for grp in ["crystals", "pogo_hazards"]:
 		for c in get_tree().get_nodes_in_group(grp):
 			if is_instance_valid(c) and c is Node2D:
+				var cid := c.get_instance_id()
+				if _active_slash_hit_ids.has(cid):
+					continue
 				if hit_center.distance_to((c as Node2D).global_position + Vector2(0, -24.0)) <= hit_radius + 26.0 and c.has_method("take_hit"):
+					_active_slash_hit_ids[cid] = true
 					c.take_hit(dmg)
 					hit_anything = true
 					if slash_type == "down":
@@ -604,47 +723,42 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 	# Deflect enemy projectiles (also counts as Parry!)
 	for p in get_tree().get_nodes_in_group("enemy_projectiles"):
 		if is_instance_valid(p) and p is Node2D:
+			var pid := p.get_instance_id()
+			if _active_slash_hit_ids.has(pid):
+				continue
 			if hit_center.distance_to((p as Node2D).global_position) <= hit_radius + 20.0 and p.has_method("deflect"):
-				p.deflect(facing)
+				_active_slash_hit_ids[pid] = true
+				p.deflect(s_facing)
 				_trigger_parry(null)
 				parried = true
 				hit_anything = true
 				if slash_type == "down":
 					pogo_hit = true
 
-	if is_finisher and bool(mods["combo_shockwave"]):
-		var sw := SlashFX.new()
-		sw.setup(facing, "side", 2, true)
-		sw.global_position = hit_center
-		_add_fx(sw)
-		for e in get_tree().get_nodes_in_group("enemies"):
-			if is_instance_valid(e) and e is Node2D and hit_center.distance_to((e as Node2D).global_position + Vector2(0, -34.0)) <= 155.0:
-				if e.has_method("take_damage"):
-					e.take_damage(dmg * 0.45, Vector2(facing * 240.0, -70.0), false, hit_info)
-
 	if hit_anything:
 		if pogo_hit:
-			velocity.y = -550.0
+			velocity.y = -615.0
+			_jump_hold_timer = 0.0
+			_air_dash_available = true
 			_jumps_left = 1 + int(mods["extra_jumps"])
 			if bool(mods["pogo_reset_dash"]):
-				_air_dash_available = true
 				_dash_cooldown = 0.0
 			if float(mods["pogo_energy_gain"]) > 0.0:
 				GameState.add_soul(float(mods["pogo_energy_gain"]))
 			AudioManager.play_sfx("pogo_bounce", -3.0, 0.05)
-		elif slash_type == "side" and not parried and not is_dash_slash:
-			# Subtle crisp Hollow Knight horizontal nail recoil (never cancels Dash Slash!)
-			velocity.x = -facing * 125.0
+		elif slash_type == "side" and not parried and not is_dash_slash and not bool(_active_slash["recoil_applied"]):
+			# Crisp authentic Hollow Knight horizontal nail recoil (held for 0.085s!)
+			_active_slash["recoil_applied"] = true
+			_recoil_timer = 0.085
+			_recoil_vx = -s_facing * 230.0
+			velocity.x = _recoil_vx
 			AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", -3.0, 0.07)
 		elif not parried:
 			AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", -3.0, 0.07)
 
 		if camera_rig != null and not parried:
 			camera_rig.hitstop(0.055 if is_finisher else 0.032)
-			camera_rig.add_shake(0.38 if is_finisher else 0.22, Vector2(facing, 0.0))
-
-	if slash_type == "side":
-		_combo_index = (_combo_index + 1) % 3
+			camera_rig.add_shake(0.38 if is_finisher else 0.22, Vector2(s_facing, 0.0))
 
 
 func _trigger_parry(enemy: Node2D) -> void:
@@ -708,8 +822,10 @@ func _apply_spell_ward(mods: Dictionary) -> void:
 
 
 func _cast_vengeful_spirit(mods: Dictionary) -> void:
-	_attack_cooldown = 0.22
+	_attack_cooldown = 0.28
+	_spell_stall_timer = 0.16
 	velocity.x = -facing * 180.0
+	velocity.y = 0.0
 	_apply_spell_ward(mods)
 	AudioManager.play_sfx("spirit_lance", -1.5, 0.05)
 	if camera_rig != null:
@@ -729,8 +845,9 @@ func _cast_vengeful_spirit(mods: Dictionary) -> void:
 
 
 func _cast_howling_wraiths(mods: Dictionary) -> void:
-	_attack_cooldown = 0.34
-	velocity.y = minf(velocity.y, -120.0)
+	_attack_cooldown = 0.36
+	_spell_stall_timer = 0.16
+	velocity.y = 0.0
 	_apply_spell_ward(mods)
 	AudioManager.play_sfx("spell_howling_wraiths", -1.0, 0.04)
 	AudioManager.duck_bgm(-6.0, 0.5)
@@ -799,6 +916,7 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 	if _dead or _invuln_timer > 0.0 or _is_diving:
 		return
 	_invuln_timer = HURT_INVULN_TIME
+	_hurt_lock_timer = HURT_CONTROL_LOCK
 	_rig.hurt_flash = 1.0
 	_is_focusing = false
 	_heal_hold_time = 0.0

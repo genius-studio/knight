@@ -15,7 +15,7 @@
       "flawless": "FLAWLESS ×%d",
       "cursed": "CURSED • %d KILLS LEFT",
       "ascension_fmt": "ASC %d",
-      "controls_bar": "[%s] %s Move • %s Jump • %s Strike/Hold • %s Shade • %s Spells • %s Heal • %s Interact • %s Pause",
+      "controls_bar": "[%s] %s Move • %s Jump • %s Strike • %s Pogo • %s Dash • %s Spell • %s Heal • %s Use • %s Pause",
       "device_keyboard": "Keyboard"
     },
     "pause": {
@@ -41,6 +41,7 @@
       "act_move_down": "Look Down",
       "act_jump": "Jump",
       "act_attack": "Attack",
+      "act_pogo_attack": "Down Pogo",
       "act_dash": "Dash",
       "act_skill": "Spell",
       "act_heal": "Heal",

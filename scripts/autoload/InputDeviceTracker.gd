@@ -12,14 +12,14 @@ var current_device: String = DEVICE_KEYBOARD
 const PROMPTS := {
 	DEVICE_KEYBOARD: {
 		"move": "A/D",
-		"jump": "Space",
+		"jump": "K",
 		"attack": "J",
-		"dash": "Shift",
-		"skill": "U",
-		"heal": "Q",
+		"dash": "L",
+		"skill": "H",
+		"heal": "U",
 		"interact": "F",
 		"pause": "Esc",
-		"pogo": "S+J",
+		"pogo": "N",
 	},
 	DEVICE_XBOX: {
 		"move": "LS/D-Pad",
@@ -94,10 +94,8 @@ func get_prompt(action: String) -> String:
 			if l != "" and r != "":
 				return "%s/%s" % [l, r]
 		elif action == "pogo":
-			var d := SettingsManager.get_key_display("move_down")
-			var a := SettingsManager.get_key_display("attack")
-			if d != "" and a != "":
-				return "%s+%s" % [d, a]
+			var pk := SettingsManager.get_key_display("pogo_attack")
+			return pk if pk != "" else "N"
 		elif SettingsManager.key_bindings.has(action):
 			var custom := SettingsManager.get_key_display(action)
 			if custom != "":

@@ -326,34 +326,119 @@ class ParryFlashFX extends Node2D:
 
 class MonarchWingsFX extends Node2D:
 	var _age: float = 0.0
-	var _duration: float = 0.34
+	var _duration: float = 0.42
+	var _is_triple: bool = false
+	var _owner_node: Node2D = null
+
+	func setup(is_triple: bool = false, owner_node: Node2D = null) -> void:
+		_is_triple = is_triple
+		_owner_node = owner_node
 
 	func _ready() -> void:
 		var add_mat := CanvasItemMaterial.new()
 		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		material = add_mat
 
+		# Delicate downward drifting moth-scale dust particles
+		var p := CPUParticles2D.new()
+		p.one_shot = true
+		p.explosiveness = 0.72
+		p.amount = 30 if _is_triple else 22
+		p.lifetime = 0.48
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		p.emission_rect_extents = Vector2(56, 12)
+		p.direction = Vector2(0, 1)
+		p.spread = 58.0
+		p.gravity = Vector2(0, 90)
+		p.initial_velocity_min = 38.0
+		p.initial_velocity_max = 128.0
+		p.scale_amount_min = 0.14
+		p.scale_amount_max = 0.30
+		p.texture = GlowTextureFactory.get_soft_dot(32)
+		p.color = Color(1.0, 0.94, 0.78, 0.68) if _is_triple else Color(0.84, 0.96, 1.0, 0.68)
+		p.material = add_mat
+		p.emitting = true
+		add_child(p)
+
 	func _process(delta: float) -> void:
 		_age += delta
+		# Follow heroine closely during the initial wingbeat unfurl, then gently trail behind
+		if _age <= 0.16 and _owner_node != null and is_instance_valid(_owner_node):
+			global_position = _owner_node.global_position + Vector2(0, -44)
 		if _age >= _duration:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
-		var p := clampf(_age / _duration, 0.0, 1.0)
-		var fade := (1.0 - p) * (1.0 - p * 0.4)
-		var span := lerpf(26.0, 92.0, 1.0 - pow(1.0 - p, 2.2))
+		var t := clampf(_age / _duration, 0.0, 1.0)
+		var unfurl := 1.0
+		var beat_y := 0.0
+		var alpha := 1.0
+		if t < 0.22:
+			var u := t / 0.22
+			unfurl = lerpf(0.22, 1.0, 1.0 - pow(1.0 - u, 2.4))
+			beat_y = lerpf(8.0, -14.0, u)
+			alpha = lerpf(0.45, 1.0, u)
+		elif t < 0.65:
+			var u := (t - 0.22) / 0.43
+			unfurl = lerpf(1.0, 1.08, u)
+			beat_y = lerpf(-14.0, 26.0, u * u)
+			alpha = lerpf(1.0, 0.66, u)
+		else:
+			var u := (t - 0.65) / 0.35
+			unfurl = lerpf(1.08, 1.16, u)
+			beat_y = lerpf(26.0, 44.0, u)
+			alpha = (1.0 - u) * 0.66
+
+		var fill_col := Color(0.96, 0.90, 0.72, 0.56 * alpha) if _is_triple else Color(0.84, 0.95, 1.0, 0.54 * alpha)
+		var inner_col := Color(1.0, 0.96, 0.84, 0.34 * alpha) if _is_triple else Color(0.92, 0.98, 1.0, 0.32 * alpha)
+		var vein_col := Color(1.0, 0.96, 0.82, 0.85 * alpha) if _is_triple else Color(0.88, 0.98, 1.0, 0.85 * alpha)
+		var span := (118.0 if _is_triple else 104.0) * unfurl
+
+		# Subtle luminous crest glow anchored behind the heroine's shoulders
+		draw_texture_rect(GlowTextureFactory.get_soft_dot(48), Rect2(-26, -24 + beat_y * 0.25, 52, 48), false, Color(vein_col.r, vein_col.g, vein_col.b, 0.32 * alpha))
+
 		for s in [-1.0, 1.0]:
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(0, 0),
-				Vector2(s * span, -span * 0.55),
-				Vector2(s * span * 0.82, span * 0.16),
-				Vector2(s * span * 0.38, span * 0.46),
-			]), Color(0.50, 0.96, 0.98, fade * 0.48))
+			# Upper sweeping moth forewing
+			var fore := PackedVector2Array([
+				Vector2(s * 6.0, -4.0 + beat_y * 0.15),
+				Vector2(s * span * 0.42, -34.0 * unfurl + beat_y * 0.55),
+				Vector2(s * span * 0.86, -42.0 * unfurl + beat_y * 0.88),
+				Vector2(s * span, -16.0 * unfurl + beat_y),
+				Vector2(s * span * 0.78, 12.0 * unfurl + beat_y * 0.85),
+				Vector2(s * span * 0.40, 16.0 * unfurl + beat_y * 0.45),
+			])
+			draw_colored_polygon(fore, fill_col)
+			# Scalloped delicate lower hindwing
+			var hind := PackedVector2Array([
+				Vector2(s * 6.0, 4.0 + beat_y * 0.15),
+				Vector2(s * span * 0.46, 12.0 * unfurl + beat_y * 0.50),
+				Vector2(s * span * 0.68, 36.0 * unfurl + beat_y * 0.90),
+				Vector2(s * span * 0.44, 52.0 * unfurl + beat_y * 0.96),
+				Vector2(s * span * 0.22, 44.0 * unfurl + beat_y * 0.70),
+				Vector2(s * 10.0, 24.0 + beat_y * 0.30),
+			])
+			draw_colored_polygon(hind, inner_col)
+			# Crisp leading-edge vein & inner delicate gossamer filaments
 			draw_polyline(PackedVector2Array([
-				Vector2(0, 0), Vector2(s * span, -span * 0.55), Vector2(s * span * 0.82, span * 0.16)
-			]), Color(0.95, 1.0, 1.0, fade * 0.82), 2.8, true)
+				Vector2(s * 6.0, -4.0 + beat_y * 0.15),
+				Vector2(s * span * 0.42, -34.0 * unfurl + beat_y * 0.55),
+				Vector2(s * span * 0.86, -42.0 * unfurl + beat_y * 0.88),
+				Vector2(s * span, -16.0 * unfurl + beat_y),
+			]), vein_col, 2.6, true)
+			draw_line(
+				Vector2(s * 10.0, -2.0 + beat_y * 0.2),
+				Vector2(s * span * 0.74, -8.0 * unfurl + beat_y * 0.80),
+				Color(vein_col.r, vein_col.g, vein_col.b, 0.58 * alpha),
+				1.6, true
+			)
+			draw_line(
+				Vector2(s * 10.0, 4.0 + beat_y * 0.2),
+				Vector2(s * span * 0.42, 42.0 * unfurl + beat_y * 0.88),
+				Color(vein_col.r, vein_col.g, vein_col.b, 0.48 * alpha),
+				1.4, true
+			)
 
 
 class CycloneSlashFX extends Node2D:

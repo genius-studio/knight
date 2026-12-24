@@ -32,8 +32,8 @@ const BASE_MAX_HP := 100.0
 const MAX_SOUL := 99.0
 const SPELL_SOUL_COST := 33.0
 const BASE_FLASKS := 2
-const BASE_MOVE_SPEED := 445.0
-const BASE_DASH_COOLDOWN := 0.44
+const BASE_MOVE_SPEED := 460.0
+const BASE_DASH_COOLDOWN := 0.58
 const RALLY_WINDOW_SEC := 3.5
 
 # Persistent meta data
@@ -160,8 +160,8 @@ func get_active_weapon() -> Dictionary:
 			"name": "Luminous Nail",
 			"color": "#64f8ff",
 			"combo_damages": [18, 22, 29],
-			"cooldown": 0.19,
-			"range_mult": 1.0,
+			"cooldown": 0.32,
+			"range_mult": 1.05,
 			"crit_mult": 1.0,
 			"breaks_shields": false,
 			"shade_crit": false,

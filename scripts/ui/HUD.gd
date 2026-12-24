@@ -549,6 +549,7 @@ func _update_controls_hint() -> void:
 		t.get_prompt("move"),
 		t.get_prompt("jump"),
 		t.get_prompt("attack"),
+		t.get_prompt("pogo"),
 		t.get_prompt("dash"),
 		t.get_prompt("skill"),
 		t.get_prompt("heal"),

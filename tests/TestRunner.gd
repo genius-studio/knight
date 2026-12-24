@@ -116,7 +116,7 @@ func _test_relic_modifiers() -> void:
 
 	var base_mods := GameState.get_stat_modifiers()
 	_assert(is_equal_approx(float(base_mods["max_hp"]), 100.0), "Base max HP is 100")
-	_assert(is_equal_approx(float(base_mods["move_speed"]), 445.0), "Base move speed is 445")
+	_assert(is_equal_approx(float(base_mods["move_speed"]), 460.0), "Base move speed is 460")
 
 	GameState.add_relic("glass_spark")
 	GameState.add_relic("crescendo_blade")
@@ -128,7 +128,7 @@ func _test_relic_modifiers() -> void:
 	var expected_finisher := 29.0 * 1.4 * 1.75
 	_assert(is_equal_approx(finisher, expected_finisher), "Crescendo + Glass Spark finisher damage = %.2f" % expected_finisher)
 	_assert(float(mods["move_speed"]) > 500.0, "Gale Stride boosts move speed above 500")
-	_assert(float(mods["dash_cooldown"]) < 0.36, "Gale Stride lowers dash cooldown below 0.36s")
+	_assert(float(mods["dash_cooldown"]) < 0.42, "Gale Stride lowers dash cooldown below 0.42s")
 
 	GameState.relics.clear()
 	GameState.relic_ids.clear()
@@ -410,16 +410,42 @@ func _test_phase2_and_3() -> void:
 	SettingsManager._apply_key_bindings()
 	var prev_jump := SettingsManager._get_effective_key("jump")
 	var prev_attack := SettingsManager._get_effective_key("attack")
+	# Verify default WASD + J/K/L/H/U/N/F layout & zero banned legacy keys
+	SettingsManager.reset_key_bindings()
+	var expected_keys := {
+		"move_left": KEY_A, "move_right": KEY_D, "move_up": KEY_W, "move_down": KEY_S,
+		"attack": KEY_J, "jump": KEY_K, "dash": KEY_L, "skill": KEY_H,
+		"heal": KEY_U, "pogo_attack": KEY_N, "interact": KEY_F,
+	}
+	var layout_ok := true
+	for act in expected_keys.keys():
+		if SettingsManager._get_effective_key(String(act)) != int(expected_keys[act]):
+			layout_ok = false
+			printerr("    Key mismatch for %s: got %d expected %d" % [act, SettingsManager._get_effective_key(String(act)), int(expected_keys[act])])
+	_assert(layout_ok, "Default keyboard layout matches WASD + J/K/L/H/U/N/F")
+
+	var banned_keys: Array[int] = [KEY_SPACE, KEY_SHIFT, KEY_Z, KEY_X, KEY_C, KEY_Q, KEY_E]
+	var banned_found: Array[String] = []
+	for act in SettingsManager.REBINDABLE_ACTIONS:
+		for ev in InputMap.action_get_events(act):
+			if ev is InputEventKey and banned_keys.has(int((ev as InputEventKey).physical_keycode)):
+				banned_found.append("%s:%s" % [act, OS.get_keycode_string((ev as InputEventKey).physical_keycode)])
+	_assert(banned_found.is_empty(), "No banned legacy keys bound (%s)" % str(banned_found))
+
+	# Verify duplicate swap & secondary collision cleanup (using KEY_M as unused test key)
 	SettingsManager.rebind_key("jump", prev_attack, false)
 	_assert(SettingsManager._get_effective_key("jump") == prev_attack and SettingsManager._get_effective_key("attack") == prev_jump, "rebind_key swaps duplicate key collision")
 	SettingsManager.reset_key_bindings()
-	# Verify secondary default key collision cleanup (KEY_X is secondary on attack)
-	SettingsManager.rebind_key("jump", KEY_X, false)
-	var atk_has_x := false
+	# Verify secondary default key collision cleanup if a secondary event exists
+	var extra_ev := InputEventKey.new()
+	extra_ev.physical_keycode = KEY_M
+	InputMap.action_add_event("attack", extra_ev)
+	SettingsManager.rebind_key("jump", KEY_M, false)
+	var atk_has_m := false
 	for ev in InputMap.action_get_events("attack"):
-		if ev is InputEventKey and int((ev as InputEventKey).physical_keycode) == KEY_X:
-			atk_has_x = true
-	_assert(not atk_has_x, "rebind_key clears colliding secondary default key")
+		if ev is InputEventKey and int((ev as InputEventKey).physical_keycode) == KEY_M:
+			atk_has_m = true
+	_assert(not atk_has_m, "rebind_key clears colliding secondary default key")
 	SettingsManager.reset_key_bindings()
 	SettingsManager.deserialize(saved_cfg)
 	SettingsManager._apply_key_bindings()

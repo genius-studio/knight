@@ -272,114 +272,259 @@ def gen_bgm_boss() -> None:
     write_wav_stereo_bgm("bgm_boss.wav", L, R, target_rms=0.145)
 
 
-# === Crisp Hollow Knight Combat & Tactile Foley SFX ===
+# === Authentic Hollow Knight Combat, Movement & Foley SFX ===
 
-def gen_slash(filename: str, f_start: float, f_end: float, dur: float, bright: float = 0.52) -> None:
+def gen_slash(filename: str, f_start: float, f_end: float, dur: float, bright: float = 0.62) -> None:
+    """Dry metallic steel-whip nail swoosh (tight bandpass air slice + crisp zing, zero boom)."""
     rng = random.Random(det_seed(filename))
     n = int(SR * dur)
-    noise = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], bright), 0.985)
+    noise = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], bright), 0.90)
+    air_tail = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.38), 0.95)
     out = []
     phase = 0.0
     for i in range(n):
         t = i / SR
         p = t / dur
-        env = math.sin(math.pi * min(1.0, p)) ** 1.3 * math.exp(-p * 1.25)
+        env = (math.sin(math.pi * min(1.0, p ** 0.72)) ** 1.15) * math.exp(-p * 1.65)
         freq = f_start * ((f_end / f_start) ** p)
         phase += 2.0 * math.pi * freq / SR
-        tone = math.sin(phase) * 0.34 + math.sin(phase * 2.1) * 0.14
-        out.append((tone + noise[i] * 0.72) * env)
-    write_wav_mono(filename, out)
+        zing = (math.sin(phase) * 0.22 + math.sin(phase * 2.42) * 0.11) * math.exp(-p * 2.8)
+        out.append((zing + noise[i] * 0.88 + air_tail[i] * 0.45) * env)
+    write_wav_mono(filename, out, 0.82)
+
+
+def gen_cyclone_slash() -> None:
+    """3 rapid cyclic steel-whip arcs matching Cyclone Slash multi-hit cadence."""
+    rng = random.Random(det_seed("cyclone_slash"))
+    dur = 0.38
+    n = int(SR * dur)
+    noise = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.68), 0.90)
+    out = [0.0] * n
+    for pulse in range(3):
+        start_i = int(pulse * 0.11 * SR)
+        plen = int(0.12 * SR)
+        ph = 0.0
+        for k in range(plen):
+            idx = start_i + k
+            if idx >= n:
+                break
+            t = k / SR
+            p = k / plen
+            env = math.sin(math.pi * min(1.0, p ** 0.7)) * math.exp(-p * 1.5)
+            f = (1180.0 + pulse * 110.0) * math.exp(-p * 1.3) + 280.0
+            ph += 2.0 * math.pi * f / SR
+            out[idx] += (math.sin(ph) * 0.22 + noise[idx] * 0.92) * env
+    write_wav_mono("cyclone_slash.wav", out, 0.84)
 
 
 def gen_hit(filename: str, crit: bool = False, armor: bool = False) -> None:
     rng = random.Random(det_seed(filename))
-    dur = 0.24 if crit else (0.18 if armor else 0.14)
+    if armor:
+        # Sharp bright Hollow Knight needle tink / sword_hit_reject!
+        dur = 0.17
+        n = int(SR * dur)
+        click_n = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.85), 0.78)
+        out = []
+        freqs = [2200.0, 3340.0, 4920.0]
+        for i in range(n):
+            t = i / SR
+            ring = sum(math.sin(2.0 * math.pi * f * t) * (0.44 / (k + 1)) * math.exp(-t * (18.0 + k * 9.0)) for k, f in enumerate(freqs))
+            click = click_n[i] * env_ad(t, 0.0005, 0.010) * 0.95
+            out.append(ring + click)
+        write_wav_mono(filename, out, 0.86)
+        return
+    # Organic carapace-crunch + crisp wet mid-snap + tight punch
+    dur = 0.16 if crit else 0.115
     n = int(SR * dur)
-    noise = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.65 if armor else 0.45), 0.982)
+    snap = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.72), 0.84)
+    crunch = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.42), 0.92)
     out = []
     phase = 0.0
     for i in range(n):
         t = i / SR
-        f = (290.0 if crit else (420.0 if armor else 185.0)) * math.exp(-t * 24.0) + 56.0
+        f = (210.0 if crit else 145.0) * math.exp(-t * 30.0) + 48.0
         phase += 2.0 * math.pi * f / SR
-        punch = math.sin(phase) * env_ad(t, 0.002, 0.045)
-        crack = noise[i] * env_ad(t, 0.001, 0.025) * 0.85
-        metal = 0.0
-        if armor:
-            metal = (math.sin(2 * math.pi * 980 * t) * 0.38 + math.sin(2 * math.pi * 1490 * t) * 0.28) * env_ad(t, 0.002, 0.08)
-        elif crit:
-            metal = (math.sin(2 * math.pi * 1046.5 * t) * 0.24 + math.sin(2 * math.pi * 1568.0 * t) * 0.18) * env_ad(t, 0.003, 0.095)
-        out.append(punch * 0.92 + crack + metal)
-    write_wav_mono(filename, out)
+        punch = math.sin(phase) * env_ad(t, 0.001, 0.036)
+        wet = (snap[i] * env_ad(t, 0.0008, 0.018) * 0.92) + (crunch[i] * env_ad(t, 0.004, 0.042) * 0.65)
+        chime = 0.0
+        if crit:
+            chime = (math.sin(2.0 * math.pi * 1568.0 * t) * 0.24 + math.sin(2.0 * math.pi * 2349.0 * t) * 0.14) * env_ad(t, 0.002, 0.068)
+        out.append(punch * 0.82 + wet + chime)
+    write_wav_mono(filename, out, 0.86)
 
 
 def gen_parry_clang() -> None:
-    """Iconic crisp HK metallic parry CLANG with true phase-accumulated transient."""
-    dur = 0.44
+    """Resonant dual-blade Hollow Knight steel SHING-CLANG."""
+    rng = random.Random(det_seed("parry_clang"))
+    dur = 0.46
     n = int(SR * dur)
+    spark = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.88), 0.75)
     out = []
-    freqs = [880.0, 1318.5, 1975.5, 2637.0] # Tamed upper partials so never piercing!
+    freqs = [1180.0, 1770.0, 2640.0, 3820.0]
     crack_phase = 0.0
     for i in range(n):
         t = i / SR
-        env = env_ad(t, 0.002, 0.15)
-        ring = sum(math.sin(2 * math.pi * f * t) * (0.40 / (k + 1)) * math.exp(-t * (4.2 + k * 2.8)) for k, f in enumerate(freqs))
-        f_crack = 460.0 * math.exp(-t * 36.0) + 120.0
+        ring = sum(
+            (math.sin(2.0 * math.pi * f * t) + 0.35 * math.sin(2.0 * math.pi * (f * 1.008) * t))
+            * (0.34 / (k + 1)) * math.exp(-t * (5.2 + k * 3.4))
+            for k, f in enumerate(freqs)
+        )
+        f_crack = 520.0 * math.exp(-t * 42.0) + 140.0
         crack_phase += 2.0 * math.pi * f_crack / SR
-        crack = math.sin(crack_phase) * env_ad(t, 0.001, 0.028) * 0.78
-        out.append((ring + crack) * env)
+        crack = math.sin(crack_phase) * env_ad(t, 0.0008, 0.022) * 0.78 + spark[i] * env_ad(t, 0.0005, 0.016) * 0.72
+        out.append(ring + crack)
     write_wav_mono("parry_clang.wav", out, 0.88)
 
 
+def gen_mothwing_dash() -> None:
+    """Crisp fabric cloak-snap + aerodynamic wind burst (zero synth beep)."""
+    rng = random.Random(det_seed("mothwing_dash"))
+    dur = 0.19
+    n = int(SR * dur)
+    whoosh = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.56), 0.90)
+    snap = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.78), 0.82)
+    out = []
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        p = t / dur
+        ph += 2.0 * math.pi * (240.0 * math.exp(-p * 3.5) + 72.0) / SR
+        env = env_ad(t, 0.006, 0.075) * (1.0 - p * 0.25)
+        s = whoosh[i] * 0.95 * env + snap[i] * env_ad(t, 0.001, 0.018) * 0.75 + math.sin(ph) * 0.22 * env
+        out.append(s)
+    write_wav_mono("dash.wav", out, 0.84)
+
+
 def gen_shade_cloak() -> None:
+    """Deep haunting void-whoosh + shadowy low sweep."""
     rng = random.Random(det_seed("shade_cloak"))
     dur = 0.28
     n = int(SR * dur)
-    noise = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.28)
+    low_air = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.24)
+    whisper = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.52), 0.93)
     out = []
     phase = 0.0
     for i in range(n):
         t = i / SR
         p = t / dur
-        f = 340.0 * math.exp(-p * 2.8) + 64.0
-        phase += 2 * math.pi * f / SR
+        f = 260.0 * math.exp(-p * 3.0) + 52.0
+        phase += 2.0 * math.pi * f / SR
         env = env_ad(t, 0.008, 0.12)
-        out.append((math.sin(phase) * 0.65 + noise[i] * 0.92) * env)
-    write_wav_mono("shade_cloak.wav", out)
+        out.append((math.sin(phase) * 0.62 + low_air[i] * 0.96 + whisper[i] * 0.42) * env)
+    write_wav_mono("shade_cloak.wav", out, 0.86)
 
 
-def gen_spell_wave(filename: str, f0: float, f1: float, dur: float, roar_mix: float = 0.6) -> None:
+def gen_spell_wave(filename: str, f0: float, f1: float, dur: float, roar_mix: float = 0.6, shriek: bool = False) -> None:
     rng = random.Random(det_seed(filename))
     n = int(SR * dur)
-    noise = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.48), 0.985)
+    noise = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.58 if shriek else 0.48), 0.94)
     out = []
-    phase = 0.0
+    ph1 = 0.0
+    ph2 = 0.0
     for i in range(n):
         t = i / SR
         p = t / dur
-        f = f0 * ((f1 / f0) ** p) + math.sin(2 * math.pi * 24.0 * t) * 18.0
-        phase += 2 * math.pi * f / SR
-        env = env_ad(t, 0.012, dur * 0.42)
-        s = math.sin(phase) * 0.55 + math.sin(phase * 1.5) * 0.26 + noise[i] * roar_mix
+        vib = math.sin(2.0 * math.pi * 22.0 * t) * 16.0
+        f = f0 * ((f1 / f0) ** p) + vib
+        ph1 += 2.0 * math.pi * f / SR
+        ph2 += 2.0 * math.pi * (f * 1.498) / SR
+        env = env_ad(t, 0.010, dur * 0.42)
+        voice = math.sin(ph1) * 0.48 + math.sin(ph2) * (0.34 if shriek else 0.22)
+        if shriek:
+            voice += math.sin(ph1 * 2.01) * 0.22
+        out.append((voice + noise[i] * roar_mix) * env)
+    write_wav_mono(filename, out, 0.86)
+
+
+def gen_jump(filename: str, dur: float = 0.095, pogo: bool = False) -> None:
+    """Crisp soft cloth-and-boot air hop (zero cartoon synth beep!)."""
+    rng = random.Random(det_seed(filename))
+    n = int(SR * dur)
+    puff = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.44), 0.91)
+    out = []
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        p = t / dur
+        env = env_ad(t, 0.005, dur * 0.36) * (1.0 - p * 0.28)
+        f = (440.0 + 380.0 * p) if pogo else (190.0 * math.exp(-p * 2.2) + 88.0)
+        ph += 2.0 * math.pi * f / SR
+        s = puff[i] * (0.72 if not pogo else 0.55) + math.sin(ph) * (0.34 if not pogo else 0.46)
+        if pogo:
+            s += (math.sin(2.0 * math.pi * 1680.0 * t) * 0.30 + math.sin(2.0 * math.pi * 2480.0 * t) * 0.16) * math.exp(-t * 28.0)
         out.append(s * env)
-    write_wav_mono(filename, out)
+    write_wav_mono(filename, out, 0.78)
 
 
-def gen_jump(filename: str, f0: float, f1: float, dur: float, sparkle: bool = False) -> None:
+def gen_monarch_wings() -> None:
+    """Two rapid gossamer moth-wingbeat air-flutters + delicate silver-crystal shimmer."""
+    rng = random.Random(det_seed("double_jump"))
+    dur = 0.32
+    n = int(SR * dur)
+    air = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.52), 0.92)
+    out = [0.0] * n
+    # Two rapid silky wingbeat bursts at 0.0s & 0.055s
+    for start_s, amp in [(0.0, 0.88), (0.055, 0.72)]:
+        si = int(start_s * SR)
+        blen = int(0.14 * SR)
+        for k in range(blen):
+            idx = si + k
+            if idx >= n:
+                break
+            p = k / blen
+            env = math.sin(math.pi * min(1.0, p ** 0.65)) * math.exp(-p * 1.4)
+            out[idx] += air[idx] * amp * env
+    # Delicate ethereal pale-silver shimmer
+    for f, a, d in [(987.77, 0.12, 0.18), (1318.5, 0.10, 0.22), (1975.5, 0.06, 0.16)]:
+        for i in range(n):
+            t = i / SR
+            out[i] += math.sin(2.0 * math.pi * f * t) * a * env_ad(t, 0.014, d)
+    write_wav_mono("double_jump.wav", out, 0.82)
+
+
+def gen_mask_hurt() -> None:
+    """Sharp visceral HK shell/glass mask-crack + low stagger thud."""
+    rng = random.Random(det_seed("player_hurt"))
+    dur = 0.26
+    n = int(SR * dur)
+    crack_n = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.82), 0.80)
+    out = []
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        ph += 2.0 * math.pi * (165.0 * math.exp(-t * 18.0) + 46.0) / SR
+        thud = math.sin(ph) * env_ad(t, 0.002, 0.095) * 0.92
+        glass = (math.sin(2.0 * math.pi * 1760.0 * t) * 0.26 + math.sin(2.0 * math.pi * 2920.0 * t) * 0.20) * env_ad(t, 0.001, 0.042)
+        crunch = crack_n[i] * env_ad(t, 0.001, 0.032) * 0.88
+        out.append(thud + glass + crunch)
+    write_wav_mono("player_hurt.wav", out, 0.88)
+
+
+def gen_geo_clink() -> None:
+    """Tiny crisp bright metallic Geo coin clink."""
+    dur = 0.095
     n = int(SR * dur)
     out = []
-    phase = 0.0
     for i in range(n):
         t = i / SR
-        p = t / dur
-        freq = f0 + (f1 - f0) * (p ** 0.7)
-        phase += 2.0 * math.pi * freq / SR
-        env = env_ad(t, 0.008, dur * 0.42) * (1.0 - p * 0.3)
-        s = math.sin(phase) * 0.72 + math.sin(phase * 1.5) * 0.16
-        if sparkle:
-            s += math.sin(2.0 * math.pi * (880.0 + 440.0 * p) * t) * 0.24 * math.sin(math.pi * p)
+        env = env_ad(t, 0.001, 0.026)
+        s = math.sin(2.0 * math.pi * 2650.0 * t) * 0.62 + math.sin(2.0 * math.pi * 4180.0 * t) * 0.36
         out.append(s * env)
-    write_wav_mono(filename, out)
+    write_wav_mono("mote_pickup.wav", out, 0.72)
+
+
+def gen_ui_tick() -> None:
+    """Delicate dry ivory/wood UI cursor tick."""
+    rng = random.Random(det_seed("ui_move"))
+    dur = 0.042
+    n = int(SR * dur)
+    noise = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.58), 0.86)
+    out = []
+    for i in range(n):
+        t = i / SR
+        env = env_ad(t, 0.001, 0.011)
+        out.append((math.sin(2.0 * math.pi * 920.0 * t) * 0.48 + noise[i] * 0.44) * env)
+    write_wav_mono("ui_move.wav", out, 0.64)
 
 
 def gen_chime_seq(filename: str, freqs: list[float], step: float, decay: float) -> None:
@@ -390,23 +535,23 @@ def gen_chime_seq(filename: str, freqs: list[float], step: float, decay: float) 
         start = int(idx * step * SR)
         for i in range(start, n):
             t = (i - start) / SR
-            env = env_ad(t, 0.006, decay)
-            out[i] += (math.sin(2.0 * math.pi * f * t) * 0.65 + math.sin(2.0 * math.pi * f * 2.0 * t) * 0.18) * env
-    write_wav_mono(filename, out)
+            env = env_ad(t, 0.005, decay)
+            out[i] += (math.sin(2.0 * math.pi * f * t) * 0.62 + math.sin(2.0 * math.pi * f * 2.0 * t) * 0.18 + math.sin(2.0 * math.pi * f * 3.0 * t) * 0.08 * math.exp(-t * 8.0)) * env
+    write_wav_mono(filename, out, 0.80)
 
 
-def gen_foley_tap(filename: str, f0: float, dur: float, noise_mix: float = 0.5) -> None:
+def gen_foley_tap(filename: str, f0: float, dur: float, noise_mix: float = 0.62) -> None:
     rng = random.Random(det_seed(filename))
     n = int(SR * dur)
-    noise = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.24)
+    noise = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.30), 0.88)
     out = []
     phase = 0.0
     for i in range(n):
         t = i / SR
-        phase += 2.0 * math.pi * (f0 * math.exp(-t * 28.0) + 48.0) / SR
-        env = env_ad(t, 0.002, dur * 0.32)
+        phase += 2.0 * math.pi * (f0 * math.exp(-t * 32.0) + 46.0) / SR
+        env = env_ad(t, 0.002, dur * 0.28)
         out.append((math.sin(phase) * (1.0 - noise_mix) + noise[i] * noise_mix) * env)
-    write_wav_mono(filename, out, 0.72)
+    write_wav_mono(filename, out, 0.70)
 
 
 def gen_boss_roar() -> None:
@@ -520,48 +665,48 @@ def main() -> None:
     gen_bgm_conservatory()
     gen_bgm_combat_layer()
 
-    gen_slash("slash_1.wav", 760.0, 230.0, 0.13, 0.55)
-    gen_slash("slash_2.wav", 880.0, 260.0, 0.13, 0.60)
-    gen_slash("slash_3.wav", 1080.0, 190.0, 0.20, 0.65)
-    gen_slash("nail_swing_up.wav", 940.0, 320.0, 0.14, 0.58)
-    gen_slash("nail_swing_down.wav", 680.0, 210.0, 0.14, 0.56)
-    gen_slash("great_slash.wav", 1240.0, 160.0, 0.28, 0.72)
-    gen_slash("cyclone_slash.wav", 980.0, 460.0, 0.34, 0.68)
+    gen_slash("slash_1.wav", 980.0, 290.0, 0.098, 0.62)
+    gen_slash("slash_2.wav", 1080.0, 320.0, 0.102, 0.66)
+    gen_slash("slash_3.wav", 1220.0, 240.0, 0.125, 0.68)
+    gen_slash("nail_swing_up.wav", 1120.0, 360.0, 0.105, 0.64)
+    gen_slash("nail_swing_down.wav", 860.0, 260.0, 0.105, 0.62)
+    gen_slash("great_slash.wav", 1360.0, 190.0, 0.24, 0.74)
+    gen_cyclone_slash()
 
     gen_hit("hit_impact.wav", crit=False, armor=False)
     gen_hit("hit_crit.wav", crit=True, armor=False)
     gen_hit("nail_hit_armor.wav", crit=False, armor=True)
     gen_parry_clang()
 
-    gen_jump("jump.wav", 250.0, 540.0, 0.13, sparkle=False)
-    gen_jump("double_jump.wav", 400.0, 780.0, 0.18, sparkle=True)
-    gen_jump("pogo_bounce.wav", 360.0, 860.0, 0.16, sparkle=False)
-    gen_foley_tap("footstep.wav", 160.0, 0.055, 0.65)
-    gen_foley_tap("land_thud.wav", 130.0, 0.11, 0.45)
-    gen_slash("dash.wav", 520.0, 140.0, 0.19, 0.36)
+    gen_jump("jump.wav", 0.095, pogo=False)
+    gen_monarch_wings()
+    gen_jump("pogo_bounce.wav", 0.135, pogo=True)
+    gen_foley_tap("footstep.wav", 150.0, 0.045, 0.68)
+    gen_foley_tap("land_thud.wav", 118.0, 0.10, 0.56)
+    gen_mothwing_dash()
     gen_shade_cloak()
 
-    gen_spell_wave("slam_impact.wav", 150.0, 38.0, 0.44, 0.92)
-    gen_spell_wave("spirit_lance.wav", 1040.0, 260.0, 0.34, 0.52)
-    gen_spell_wave("spell_howling_wraiths.wav", 380.0, 1180.0, 0.48, 0.75)
-    gen_spell_wave("spell_desolate_dive.wav", 420.0, 46.0, 0.52, 0.95)
-    gen_spell_wave("dive_windup.wav", 680.0, 180.0, 0.18, 0.42)
-    gen_spell_wave("focus_channel.wav", 260.0, 520.0, 0.52, 0.25)
-    gen_spell_wave("enemy_death.wav", 280.0, 58.0, 0.34, 0.68)
-    gen_spell_wave("player_hurt.wav", 240.0, 62.0, 0.28, 0.62)
+    gen_spell_wave("slam_impact.wav", 150.0, 38.0, 0.44, 0.96, shriek=False)
+    gen_spell_wave("spirit_lance.wav", 760.0, 220.0, 0.34, 0.72, shriek=False)
+    gen_spell_wave("spell_howling_wraiths.wav", 360.0, 1240.0, 0.50, 0.85, shriek=True)
+    gen_spell_wave("spell_desolate_dive.wav", 380.0, 44.0, 0.54, 1.0, shriek=False)
+    gen_spell_wave("dive_windup.wav", 520.0, 880.0, 0.16, 0.35, shriek=False)
+    gen_spell_wave("focus_channel.wav", 240.0, 480.0, 0.56, 0.22, shriek=False)
+    gen_spell_wave("enemy_death.wav", 260.0, 56.0, 0.32, 0.74, shriek=False)
+    gen_mask_hurt()
 
     gen_chime_seq("enemy_telegraph.wav", [440.0, 659.25], 0.06, 0.12)
     gen_chime_seq("nail_charge_ready.wav", [659.25, 987.77, 1318.5], 0.04, 0.24)
-    gen_chime_seq("focus_complete.wav", [523.25, 659.25, 783.99, 1046.5], 0.05, 0.32)
-    gen_chime_seq("mote_pickup.wav", [880.0, 1174.66], 0.045, 0.12)
+    gen_chime_seq("focus_complete.wav", [523.25, 659.25, 783.99, 1046.5], 0.05, 0.34)
+    gen_geo_clink()
     gen_chime_seq("relic_select.wav", [523.25, 659.25, 783.99, 1046.5], 0.065, 0.34)
     gen_chime_seq("scroll_pickup.wav", [587.33, 880.0, 1174.66], 0.055, 0.32)
     gen_chime_seq("curse_accept.wav", [220.0, 207.65, 164.81], 0.09, 0.36)
     gen_chime_seq("weapon_equip.wav", [440.0, 659.25], 0.04, 0.16)
     gen_chime_seq("streak_bonus.wav", [783.99, 1046.5, 1318.5], 0.05, 0.28)
     gen_chime_seq("heal_flask.wav", [440.0, 554.37, 659.25, 880.0], 0.06, 0.28)
-    gen_chime_seq("ui_move.wav", [660.0], 0.02, 0.045)
-    gen_chime_seq("ui_confirm.wav", [587.33, 880.0], 0.045, 0.14)
+    gen_ui_tick()
+    gen_chime_seq("ui_confirm.wav", [587.33, 880.0], 0.045, 0.16)
     gen_boss_roar()
 
     files = sorted(f for f in os.listdir(OUT_DIR) if f.endswith(".wav"))

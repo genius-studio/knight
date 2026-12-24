@@ -30,7 +30,8 @@ var run_cycle: float = 0.0
 var idle_time: float = 0.0
 var visual_scale: Vector2 = Vector2.ONE
 var lean_angle: float = 0.0
-var spin_angle: float = 0.0
+var _wing_lift_timer: float = 0.0
+var _wing_lift_is_triple: bool = false
 var blade_swing_timer: float = 0.0
 var blade_swing_dir: int = 0
 
@@ -197,9 +198,10 @@ func trigger_land_squash() -> void:
 	visual_scale = Vector2(1.20, 0.82)
 
 
-func trigger_double_jump_spin() -> void:
-	spin_angle = TAU * facing
-	visual_scale = Vector2(0.88, 1.14)
+func trigger_monarch_wings(is_triple: bool = false) -> void:
+	_wing_lift_timer = 0.16
+	_wing_lift_is_triple = is_triple
+	visual_scale = Vector2(0.82, 1.22) if is_triple else Vector2(0.86, 1.18)
 
 
 func trigger_swing(dir_idx: int) -> void:
@@ -235,7 +237,8 @@ func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: 
 	if hurt_flash > 0.0:
 		target_lean = -facing * 0.22 * hurt_flash
 	lean_angle = lerpf(lean_angle, target_lean, minf(1.0, delta * 16.0))
-	spin_angle = lerpf(spin_angle, 0.0, minf(1.0, delta * 12.0))
+	if _wing_lift_timer > 0.0:
+		_wing_lift_timer = maxf(0.0, _wing_lift_timer - delta)
 
 	if blade_swing_timer > 0.0:
 		blade_swing_timer = maxf(0.0, blade_swing_timer - delta)
@@ -259,8 +262,9 @@ func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: 
 		_apply_pose(target_pose)
 
 	var bob := absf(sin(run_cycle)) * 3.8 if is_running else (sin(idle_time * 3.0) * 1.4 + (4.5 if is_focusing else 0.0))
-	_pivot.position = Vector2(0, -bob)
-	_pivot.rotation = lean_angle + spin_angle
+	var wing_lift := (-sin((_wing_lift_timer / 0.16) * PI) * 5.0) if _wing_lift_timer > 0.0 else 0.0
+	_pivot.position = Vector2(0, -bob + wing_lift)
+	_pivot.rotation = lean_angle
 	_pivot.scale = Vector2(visual_scale.x * facing, visual_scale.y)
 
 	if _living_mat != null:
@@ -300,9 +304,10 @@ func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: 
 	var wisp_target := Vector2(-facing * 50.0 + sin(idle_time * 2.3) * 8.0, -96.0 + cos(idle_time * 2.9) * 8.0)
 	_wisp_pos = _wisp_pos.lerp(wisp_target, minf(1.0, delta * 7.0))
 
-	_aura_sprite.scale = Vector2.ONE * (1.46 + sin(idle_time * 3.0) * 0.06 + (0.30 if is_dashing or is_focusing else 0.0))
+	_aura_sprite.scale = Vector2.ONE * (1.46 + sin(idle_time * 3.0) * 0.06 + (0.30 if is_dashing or is_focusing or _wing_lift_timer > 0.0 else 0.0))
 	var base_aura := Color(_skin_aura.r, _skin_aura.g, _skin_aura.b, 0.13)
-	_aura_sprite.modulate = Color(1.0, 0.90, 0.45, 0.25) if nail_art_charged else (Color(0.55, 1.0, 0.85, 0.24) if is_focusing else base_aura)
+	var wing_aura := Color(1.0, 0.94, 0.72, 0.28) if _wing_lift_is_triple else Color(0.88, 0.97, 1.0, 0.28)
+	_aura_sprite.modulate = wing_aura if _wing_lift_timer > 0.0 else (Color(1.0, 0.90, 0.45, 0.25) if nail_art_charged else (Color(0.55, 1.0, 0.85, 0.24) if is_focusing else base_aura))
 	_light.energy = 0.86 + sin(idle_time * 3.0) * 0.07 + (0.40 if is_dashing or nail_art_charged else 0.0)
 
 	queue_redraw()

@@ -2,13 +2,13 @@ class_name SlashFX
 extends Node2D
 
 var _elapsed: float = 0.0
-var _duration: float = 0.21
-var _radius_x: float = 96.0
-var _radius_y: float = 54.0
+var _duration: float = 0.13
+var _radius_x: float = 114.0
+var _radius_y: float = 60.0
 var _start_angle: float = -1.25
 var _end_angle: float = 1.25
-var _core_color: Color = Color(0.95, 1.0, 1.0, 1.0)
-var _edge_color: Color = Color(0.28, 0.95, 0.92, 0.95)
+var _core_color: Color = Color(0.96, 0.99, 1.0, 1.0)
+var _edge_color: Color = Color(0.76, 0.94, 0.98, 0.92)
 var _thickness: float = 24.0
 var _is_shockwave: bool = false
 
@@ -30,34 +30,34 @@ func setup(
 	else:
 		match slash_type:
 			"up":
-				_radius_x = 72.0
-				_radius_y = 88.0
+				_radius_x = 84.0
+				_radius_y = 96.0
 				_start_angle = -PI * 0.95
 				_end_angle = -PI * 0.05
 				_thickness = 24.0
 			"down":
-				_radius_x = 72.0
-				_radius_y = 86.0
+				_radius_x = 84.0
+				_radius_y = 96.0
 				_start_angle = PI * 0.08
 				_end_angle = PI * 0.92
 				_thickness = 26.0
 			_:
 				if combo_idx == 2:
-					_radius_x = 132.0
-					_radius_y = 72.0
-					_thickness = 34.0
-					_duration = 0.26
-					_core_color = Color(1.0, 0.98, 0.84, 1.0)
-					_edge_color = Color(0.42, 0.98, 1.0, 0.95)
+					_radius_x = 144.0
+					_radius_y = 78.0
+					_thickness = 32.0
+					_duration = 0.17
+					_core_color = Color(1.0, 0.99, 0.90, 1.0)
+					_edge_color = Color(0.72, 0.96, 1.0, 0.94)
 				elif combo_idx == 1:
-					_radius_x = 108.0
-					_radius_y = 58.0
+					_radius_x = 118.0
+					_radius_y = 62.0
 					_thickness = 25.0
-					_core_color = Color(0.94, 1.0, 1.0, 1.0)
-					_edge_color = Color(0.35, 0.92, 1.0, 0.92)
+					_core_color = Color(0.96, 0.99, 1.0, 1.0)
+					_edge_color = Color(0.74, 0.93, 0.98, 0.92)
 				else:
-					_radius_x = 102.0
-					_radius_y = 54.0
+					_radius_x = 114.0
+					_radius_y = 60.0
 					_thickness = 23.0
 				if facing_dir >= 0.0:
 					_start_angle = -1.25

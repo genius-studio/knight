@@ -15,7 +15,7 @@
       "flawless": "无伤连击 ×%d",
       "cursed": "诅咒中 • 还需击杀 %d",
       "ascension_fmt": "飞升 %d",
-      "controls_bar": "[%s] %s 移动 • %s 跳跃 • %s 斩击/蓄力 • %s 暗影冲刺 • %s 法术 • %s 治疗 • %s 交互 • %s 暂停",
+      "controls_bar": "[%s] %s 移动 • %s 跳跃 • %s 斩击 • %s 下劈 • %s 冲刺 • %s 法术 • %s 治疗 • %s 交互 • %s 暂停",
       "device_keyboard": "键盘"
     },
     "pause": {
@@ -41,6 +41,7 @@
       "act_move_down": "向下",
       "act_jump": "跳跃",
       "act_attack": "斩击",
+      "act_pogo_attack": "下劈",
       "act_dash": "冲刺",
       "act_skill": "法术",
       "act_heal": "治疗",

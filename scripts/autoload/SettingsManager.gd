@@ -4,9 +4,10 @@ signal settings_changed
 signal bindings_changed
 
 const SETTINGS_PATH := "user://settings.json"
+const KEY_LAYOUT_VERSION := 2
 const REBINDABLE_ACTIONS: Array[String] = [
 	"move_left", "move_right", "move_up", "move_down",
-	"jump", "attack", "dash", "skill", "heal", "interact"
+	"jump", "attack", "pogo_attack", "dash", "skill", "heal", "interact"
 ]
 
 var locale: String = ""
@@ -158,6 +159,7 @@ func set_assist(dmg_mult: float, enemy_spd: float, shake: float, hitstop: float,
 
 func serialize() -> Dictionary:
 	return {
+		"key_layout_version": KEY_LAYOUT_VERSION,
 		"locale": locale,
 		"master_volume": master_volume,
 		"bgm_volume": bgm_volume,
@@ -180,7 +182,10 @@ func deserialize(data: Dictionary) -> void:
 	assist_damage_mult = clampf(float(data.get("assist_damage_mult", 1.0)), 0.5, 1.0)
 	assist_enemy_speed = clampf(float(data.get("assist_enemy_speed", 1.0)), 0.7, 1.0)
 	var kb: Variant = data.get("key_bindings", {})
-	key_bindings = kb.duplicate() if kb is Dictionary else {}
+	if int(data.get("key_layout_version", 1)) < KEY_LAYOUT_VERSION:
+		key_bindings = {}
+	else:
+		key_bindings = kb.duplicate() if kb is Dictionary else {}
 
 
 func save_settings(path: String = SETTINGS_PATH) -> bool:
