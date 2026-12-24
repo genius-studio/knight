@@ -6,6 +6,7 @@ const DEVICE_KEYBOARD := "KEYBOARD"
 const DEVICE_XBOX := "XBOX"
 const DEVICE_PLAYSTATION := "PLAYSTATION"
 const DEVICE_SWITCH := "SWITCH"
+const DEVICE_TOUCH := "TOUCH"
 
 var current_device: String = DEVICE_KEYBOARD
 
@@ -54,6 +55,17 @@ const PROMPTS := {
 		"pause": "+",
 		"pogo": "↓+(Y)",
 	},
+	DEVICE_TOUCH: {
+		"move": "Stick",
+		"jump": "Jump",
+		"attack": "Atk",
+		"dash": "Dash",
+		"skill": "Spell",
+		"heal": "Heal",
+		"interact": "Use",
+		"pause": "II",
+		"pogo": "↓Atk",
+	},
 }
 
 
@@ -71,6 +83,8 @@ func _input(event: InputEvent) -> void:
 		detected = _classify_joypad(event.device)
 	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.38:
 		detected = _classify_joypad(event.device)
+	elif event is InputEventScreenTouch and event.pressed:
+		detected = DEVICE_TOUCH
 
 	if detected != "" and detected != current_device:
 		current_device = detected
@@ -105,7 +119,11 @@ func get_prompt(action: String) -> String:
 
 
 func is_gamepad() -> bool:
-	return current_device != DEVICE_KEYBOARD
+	return current_device != DEVICE_KEYBOARD and current_device != DEVICE_TOUCH
+
+
+func is_touch() -> bool:
+	return current_device == DEVICE_TOUCH
 
 
 func get_device_label() -> String:
@@ -113,4 +131,5 @@ func get_device_label() -> String:
 		DEVICE_XBOX: return "Xbox"
 		DEVICE_PLAYSTATION: return "PlayStation"
 		DEVICE_SWITCH: return "Switch"
+		DEVICE_TOUCH: return LocaleManager.t("ui.hud.device_touch", "Touch")
 		_: return LocaleManager.t("ui.hud.device_keyboard", "Keyboard")

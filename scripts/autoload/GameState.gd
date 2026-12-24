@@ -3,6 +3,7 @@ extends Node
 signal hp_changed(current: float, maximum: float)
 signal rally_changed(rally_hp: float, maximum: float)
 signal soul_changed(current: float, maximum: float)
+signal energy_regen_changed(active: bool)
 signal flasks_changed(current: int, maximum: int)
 signal motes_changed(run_motes: int, bank_motes: int)
 signal relics_changed(relics: Array)
@@ -64,6 +65,9 @@ var max_hp: float = BASE_MAX_HP
 var rally_hp: float = 0.0
 var rally_timer: float = 0.0
 var soul: float = 66.0
+var in_combat: bool = false
+var _combat_activity_timer: float = 0.0
+var energy_regenerating: bool = false
 var flasks: int = BASE_FLASKS
 var max_flasks: int = BASE_FLASKS
 
@@ -92,6 +96,34 @@ func _process(delta: float) -> void:
 		if rally_timer <= 0.0:
 			rally_hp = 0.0
 			rally_changed.emit(rally_hp, max_hp)
+	if _combat_activity_timer > 0.0:
+		_combat_activity_timer = maxf(0.0, _combat_activity_timer - delta)
+	# Generous out-of-combat Energy auto-regen; in-combat breather capped to 1 spell cast after 7.5s idle
+	var out_of_combat := not in_combat
+	var in_combat_breather := in_combat and _combat_activity_timer <= 0.0 and soul < SPELL_SOUL_COST
+	var should_regen := in_run and soul < MAX_SOUL and (out_of_combat or in_combat_breather)
+	if should_regen:
+		var prev_int := int(soul)
+		var rate := 18.0 if out_of_combat else 8.0
+		var cap := MAX_SOUL if out_of_combat else SPELL_SOUL_COST
+		soul = minf(cap, soul + rate * delta)
+		if int(soul) != prev_int or soul >= cap:
+			soul_changed.emit(soul, MAX_SOUL)
+	if should_regen != energy_regenerating:
+		energy_regenerating = should_regen
+		energy_regen_changed.emit(energy_regenerating)
+
+
+func set_room_combat_state(active: bool) -> void:
+	in_combat = active
+	if active:
+		_combat_activity_timer = maxf(_combat_activity_timer, 1.5)
+	else:
+		_combat_activity_timer = 0.0
+
+
+func mark_combat_activity(duration: float = 3.0) -> void:
+	_combat_activity_timer = maxf(_combat_activity_timer, duration)
 
 
 func start_new_run(seed_value: int = 0) -> void:
@@ -106,6 +138,9 @@ func start_new_run(seed_value: int = 0) -> void:
 	curse_remaining = 0
 	rally_hp = 0.0
 	rally_timer = 0.0
+	in_combat = false
+	_combat_activity_timer = 0.0
+	energy_regenerating = false
 	scrolls = { "brutality": 0, "tactics": 0, "survival": 0 }
 	current_weapon_id = "luminous_nail"
 	current_weapon_affix = ""

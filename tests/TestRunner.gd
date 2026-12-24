@@ -536,3 +536,31 @@ func _test_phase4_packaging() -> void:
 	_assert(cam_test.movie_hitstop_mode and cam_test._zoom_kick > 0.04, "CameraRig supports movie hitstop mode & zoom kick")
 	cam_test.clear_hitstop()
 	cam_test.free()
+
+	# App icon, multi-platform preset & out-of-combat Energy auto-regen
+	_assert(FileAccess.file_exists("res://assets/art/app_icon.png"), "app_icon.png exists")
+	_assert(FileAccess.file_exists("res://assets/art/app_icon.icns"), "app_icon.icns exists")
+	_assert(FileAccess.file_exists("res://assets/art/app_icon.ico"), "app_icon.ico exists")
+	var pf := FileAccess.open("res://project.godot", FileAccess.READ)
+	var ptxt := pf.get_as_text() if pf != null else ""
+	if pf != null:
+		pf.close()
+	_assert(ptxt.contains("app_icon.png") and ptxt.contains("rendering_method.mobile"), "project.godot wires app icon & mobile renderer")
+	_assert(etxt.contains("Linux / SteamOS"), "export_presets.cfg defines Linux / SteamOS preset")
+
+	var prev_in_run := GameState.in_run
+	var prev_soul := GameState.soul
+	var prev_in_combat := GameState.in_combat
+	GameState.in_run = true
+	GameState.soul = 10.0
+	GameState.set_room_combat_state(false)
+	GameState._process(1.0)
+	_assert(is_equal_approx(GameState.soul, 28.0) and GameState.energy_regenerating, "Out-of-combat Energy auto-regenerates at 18/s")
+	GameState.set_room_combat_state(true)
+	GameState._combat_activity_timer = 0.0
+	GameState.soul = 30.0
+	GameState._process(1.0)
+	_assert(is_equal_approx(GameState.soul, GameState.SPELL_SOUL_COST), "In-combat breather regen caps cleanly at 1 spell cast (33)")
+	GameState.in_run = prev_in_run
+	GameState.soul = prev_soul
+	GameState.in_combat = prev_in_combat

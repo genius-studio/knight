@@ -177,7 +177,7 @@ func play_bgm(track_key: String, fade_sec: float = 1.2) -> void:
 		_fade_tween.kill()
 	# Equal-power amplitude crossfade so biome transitions never dip in perceived loudness
 	var out_playing := outgoing.playing
-	_fade_tween = create_tween()
+	_fade_tween = create_tween().set_ignore_time_scale(true)
 	_fade_tween.tween_method(func(t: float):
 		var in_gain := sin(t * PI * 0.5)
 		incoming.volume_db = _bgm_target_db + _duck_db + linear_to_db(maxf(in_gain, 0.0001))
@@ -206,9 +206,14 @@ func set_combat_intensity(active: bool, fade_sec: float = 0.85) -> void:
 			_combat_layer.seek(_active_bgm.get_playback_position())
 	if _combat_tween != null and _combat_tween.is_valid():
 		_combat_tween.kill()
-	_combat_tween = create_tween()
-	var target_db := (_combat_target_db + _duck_db) if active else -60.0
-	_combat_tween.tween_property(_combat_layer, "volume_db", target_db, fade_sec).set_ease(Tween.EASE_OUT)
+	_combat_tween = create_tween().set_ignore_time_scale(true)
+	var start_gain := db_to_linear(_combat_layer.volume_db - _duck_db) if _combat_layer.playing else 0.0
+	var end_db := _combat_target_db if active else -60.0
+	var start_db := _combat_layer.volume_db - _duck_db if _combat_layer.playing else -60.0
+	_combat_tween.tween_method(func(v: float):
+		if _combat_layer != null:
+			_combat_layer.volume_db = v + _duck_db
+	, start_db, end_db, fade_sec).set_ease(Tween.EASE_OUT)
 	if not active:
 		_combat_tween.tween_callback(func():
 			if not _combat_active and _combat_layer != null:
@@ -221,8 +226,8 @@ func duck_bgm(duck_db: float = -7.5, hold_and_release: float = 0.50) -> void:
 		return
 	if _duck_tween != null and _duck_tween.is_valid():
 		_duck_tween.kill()
-	# Smooth 20ms attack + gentle release without colliding with crossfade!
-	_duck_tween = create_tween()
+	# Time-scale-independent attack + brief hold + smooth release so hitstop never stalls BGM recovery
+	_duck_tween = create_tween().set_ignore_time_scale(true)
 	_duck_tween.tween_method(func(v: float):
 		_duck_db = v
 		if _fade_tween == null or not _fade_tween.is_valid():
@@ -230,6 +235,7 @@ func duck_bgm(duck_db: float = -7.5, hold_and_release: float = 0.50) -> void:
 		if _combat_active and _combat_layer != null and _combat_layer.playing and (_combat_tween == null or not _combat_tween.is_valid()):
 			_combat_layer.volume_db = _combat_target_db + _duck_db
 	, _duck_db, duck_db, 0.025)
+	_duck_tween.tween_interval(0.06)
 	_duck_tween.tween_method(func(v: float):
 		_duck_db = v
 		if _fade_tween == null or not _fade_tween.is_valid():
@@ -262,17 +268,32 @@ func _exit_tree() -> void:
 func play_sfx(sfx_name: String, volume_db: float = -4.0, pitch_variance: float = 0.06) -> void:
 	if muted or DisplayServer.get_name() == "headless":
 		return
-	# Rate-limit rapid mote pickup bursts to prevent harsh stacking
-	if sfx_name == "mote_pickup":
+	# Rate-limit bursty SFX so multi-kills & multi-hits never clip the Master limiter
+	var throttle_ms := 0
+	match sfx_name:
+		"mote_pickup": throttle_ms = 48
+		"hit_impact": throttle_ms = 28
+		"hit_crit": throttle_ms = 36
+		"enemy_death": throttle_ms = 55
+	if throttle_ms > 0:
 		var now := Time.get_ticks_msec()
-		if now - int(_last_play_ms.get(sfx_name, 0)) < 48:
+		if now - int(_last_play_ms.get(sfx_name, 0)) < throttle_ms:
 			return
 		_last_play_ms[sfx_name] = now
 	var stream: AudioStream = _streams.get(sfx_name, null)
 	if stream == null:
 		return
-	var p := _sfx_players[_sfx_cursor]
-	_sfx_cursor = (_sfx_cursor + 1) % POOL_SIZE
+	# Prefer an idle voice so rapid footsteps never cut off ringing parry/boss tails
+	var p: AudioStreamPlayer = null
+	for i in range(POOL_SIZE):
+		var idx := (_sfx_cursor + i) % POOL_SIZE
+		if not _sfx_players[idx].playing:
+			p = _sfx_players[idx]
+			_sfx_cursor = (idx + 1) % POOL_SIZE
+			break
+	if p == null:
+		p = _sfx_players[_sfx_cursor]
+		_sfx_cursor = (_sfx_cursor + 1) % POOL_SIZE
 	p.stream = stream
 	p.volume_db = volume_db
 	p.pitch_scale = randf_range(1.0 - pitch_variance, 1.0 + pitch_variance) if pitch_variance > 0.0 else 1.0

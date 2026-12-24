@@ -58,10 +58,11 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
 ---
 
 ## Phase 4 — Cross-Platform Packaging, Performance & Release Prep
-**Goal**: Ship-ready macOS & Windows builds.
-- [x] **Export Presets & CI Builds**: Added `export_presets.cfg` (`macOS Universal` + `Windows Desktop` `x86_64`) and GitHub Actions `export-builds` matrix job in `.github/workflows/ci.yml` (`workflow_dispatch` + `v*` tags).
-- [ ] **Performance Profiling**: Target rock-solid `60–120 FPS` at `1080p` / `1440p` on M1 Air & mid-range GTX 1650 (shutdown cleanup added in `AudioManager`, `LocaleManager`, and `Main`).
+**Goal**: Ship-ready multi-platform builds (`macOS`, `Windows`, `SteamOS/Linux` → `Android APK` → `iOS self-signed IPA`, no App Store for now).
+- [x] **Export Presets & CI Builds**: Added `export_presets.cfg` (`macOS Universal`, `Windows Desktop` `x86_64`, `Linux / SteamOS` `x86_64`) and GitHub Actions `export-builds` + `publish-release` jobs in `.github/workflows/ci.yml` (`ubuntu-latest` cross-platform exports on `v*` tags).
+- [x] **Custom App Icon & Multi-Platform Prep**: Generated Plan A emblem (`assets/art/app_icon.{png,icns,ico}` via `tools/generate_icon.py`), configured `renderer/rendering_method.mobile="mobile"` in `project.godot`, reserved `DEVICE_TOUCH` in `InputDeviceTracker.gd`.
+- [ ] **Performance Profiling & Mobile Controls**: Target rock-solid `60–120 FPS` at `1080p` / `1440p` on M1 Air & Steam Deck; build Android touch HUD (virtual joystick + gesture/buttons + safe area insets) & OGG BGM compression for APK / self-signed iOS IPA.
 - [x] **Playtest Telemetry & QA**: Atomic run report export (`user://last_run_report.json`), versioned save schema migration (`migrate_save_data()` with `.bak` backup), Steam Cloud save compatibility (`user://save_data.json` & `user://settings.json`).
-- [ ] **Storefront Pack**: Steam capsule art, 60-second gameplay trailer captured via scripted camera, localized English & Simplified Chinese store copy.
+- [x] **Plain Universal Copy & Feel Polish (pre-`v0.1.1` playtest)**: Replaced HK-specific jargon with plain universal terminology, added out-of-combat Energy auto-regen, upgraded spell hit-feel, fixed down-strike one-way platform pass-through, opened central boss arenas, and recorded frame-accurate hitstop trailer (`v0.1.1` tag held until playtest approval).
 
 **Exit Criteria**: Signed macOS + Windows demo packages tested on clean machines, ready for Steam Next Fest / exhibition booth submission.

@@ -26,11 +26,11 @@
     },
     {
       "id": "pogo_surge",
-      "name": "Pogo Surge",
+      "name": "Bounce Surge",
       "rarity": "uncommon",
       "color": "#7dffb3",
       "icon": "arrow_up",
-      "description": "Down-pogo hits reset air dash and restore 12 SOUL.",
+      "description": "Down Strike hits reset air dash and restore 12 Energy.",
       "effects": {
         "pogo_reset_dash": true,
         "pogo_energy_gain": 12
@@ -62,11 +62,11 @@
     },
     {
       "id": "arc_lance",
-      "name": "Arc Lance",
+      "name": "Chain Wave",
       "rarity": "epic",
       "color": "#b48cff",
       "icon": "bolt",
-      "description": "Spirit Lance chains lightning to up to 2 nearby foes for 60% damage.",
+      "description": "Energy Wave chains lightning to up to 2 nearby foes for 60% damage.",
       "effects": {
         "lance_chain_count": 2,
         "lance_chain_mult": 0.6,
@@ -158,11 +158,11 @@
     },
     {
       "id": "soul_mirror",
-      "name": "Soul Mirror",
+      "name": "Energy Mirror",
       "rarity": "rare",
       "color": "#9ebdff",
       "icon": "mirror",
-      "description": "Casting any SOUL spell restores 10 SOUL on hit and reduces damage taken briefly.",
+      "description": "Casting any Energy spell restores 10 Energy on hit and reduces damage taken briefly.",
       "effects": {
         "spell_soul_refund": 10.0,
         "spell_ward_duration": 1.1

@@ -57,6 +57,10 @@ func _ready() -> void:
 	GameState.hp_changed.connect(_on_hp_changed)
 	GameState.rally_changed.connect(_on_rally_changed)
 	GameState.soul_changed.connect(_on_soul_changed)
+	GameState.energy_regen_changed.connect(func(active: bool):
+		if _soul_vessel != null and _soul_vessel.has_method("set_regenerating"):
+			_soul_vessel.set_regenerating(active)
+	)
 	GameState.flasks_changed.connect(_on_flasks_changed)
 	GameState.motes_changed.connect(_on_motes_changed)
 	GameState.relics_changed.connect(_on_relics_changed)
@@ -559,7 +563,7 @@ func show_lore(lore_id: String) -> void:
 
 func _on_weapon_changed(w: Dictionary) -> void:
 	var wid := String(w.get("id", "luminous_nail"))
-	var w_name := LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", "Luminous Nail")))
+	var w_name := LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", "Light Blade")))
 	if GameState.current_weapon_affix != "":
 		w_name = "[%s] %s" % [LocaleManager.t("affixes." + GameState.current_weapon_affix, GameState.current_weapon_affix), w_name]
 	_weapon_label.text = w_name
@@ -663,6 +667,7 @@ func _update_controls_hint() -> void:
 class SoulVesselWidget extends Control:
 	var _fill: float = 0.66
 	var _can_cast: bool = true
+	var _regenerating: bool = false
 	var _t: float = 0.0
 
 	func set_fill(pct: float, can_cast: bool) -> void:
@@ -670,9 +675,13 @@ class SoulVesselWidget extends Control:
 		_can_cast = can_cast
 		queue_redraw()
 
+	func set_regenerating(active: bool) -> void:
+		_regenerating = active
+		queue_redraw()
+
 	func _process(delta: float) -> void:
 		_t += delta
-		if _can_cast:
+		if _can_cast or _regenerating:
 			queue_redraw()
 
 	func _draw() -> void:
@@ -701,4 +710,8 @@ class SoulVesselWidget extends Control:
 			draw_line(Vector2(c.x + 14, ty), Vector2(c.x + 27, ty), Color(1.0, 0.92, 0.56, 0.95), 1.8)
 		if _can_cast:
 			draw_arc(c, r + 3.5 + sin(_t * 6.0) * 1.2, 0.0, TAU, 36, Color(0.65, 1.0, 1.0, 0.35), 2.0, true)
+		if _regenerating:
+			var pulse_r := r + 5.0 + fmod(_t * 14.0, 8.0)
+			var pulse_a := (1.0 - fmod(_t * 1.75, 1.0)) * 0.55
+			draw_arc(c, pulse_r, 0.0, TAU, 36, Color(0.55, 0.98, 1.0, pulse_a), 2.2, true)
 		draw_arc(c, r - 6.0, -2.4, -1.2, 14, Color(1.0, 1.0, 1.0, 0.55), 3.0, true)

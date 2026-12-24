@@ -712,10 +712,10 @@ def main() -> None:
 
     gen_spell_wave("slam_impact.wav", 150.0, 38.0, 0.44, 0.96, shriek=False)
     gen_spell_wave("spirit_lance.wav", 760.0, 220.0, 0.34, 0.72, shriek=False)
-    gen_spell_wave("spell_howling_wraiths.wav", 360.0, 1240.0, 0.50, 0.85, shriek=True)
+    gen_spell_wave("spell_howling_wraiths.wav", 360.0, 1240.0, 0.34, 0.85, shriek=True)
     gen_spell_wave("spell_desolate_dive.wav", 380.0, 44.0, 0.54, 1.0, shriek=False)
     gen_spell_wave("dive_windup.wav", 520.0, 880.0, 0.16, 0.35, shriek=False)
-    gen_spell_wave("focus_channel.wav", 240.0, 480.0, 0.56, 0.22, shriek=False)
+    gen_spell_wave("focus_channel.wav", 240.0, 480.0, 0.78, 0.22, shriek=False)
     gen_spell_wave("enemy_death.wav", 260.0, 56.0, 0.32, 0.74, shriek=False)
     gen_mask_hurt()
 

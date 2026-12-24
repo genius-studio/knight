@@ -16,7 +16,8 @@
       "cursed": "诅咒中 • 还需击杀 %d",
       "ascension_fmt": "飞升 %d",
       "controls_bar": "[%s] %s 移动 • %s 跳跃 • %s 斩击 • %s 下劈 • %s 冲刺 • %s 法术 • %s 治疗 • %s 交互 • %s 暂停",
-      "device_keyboard": "键盘"
+      "device_keyboard": "键盘",
+      "device_touch": "触控"
     },
     "pause": {
       "title": "已暂停",
@@ -46,7 +47,7 @@
       "act_skill": "法术",
       "act_heal": "治疗",
       "act_interact": "交互",
-      "controls_card": "操作说明（%s）\n移动：%s  •  跳跃/二段跳：%s  •  交互：%s\n斩击 / 长按骨钉技：%s  •  下劈弹跳：%s\n冲刺 / 暗影披风：%s\n法术（33 灵魂）：%s 冲击波 • ↑+%s 嚎叫 • ↓+%s 下砸\n治疗：短按 %s 灵露瓶 • 长按 %s 凝聚回血",
+      "controls_card": "操作说明（%s）\n移动：%s  •  跳跃/二段跳：%s  •  交互：%s\n攻击 / 长按蓄力斩：%s  •  下劈：%s\n冲刺 / 暗影冲刺：%s\n法术（33 能量）：%s 能量波 • ↑+%s 升空冲击 • ↓+%s 下砸冲击\n治疗：短按 %s 治疗药水 • 长按 %s 蓄力回血",
       "resume": "继续游戏",
       "restart": "重新开始",
       "quit": "退出游戏"
@@ -68,8 +69,8 @@
       "skin_locked_streak": "解锁条件：无伤连击 ×%d",
       "asc_desc_0": "飞升 0 — 标准难度。",
       "asc_desc_1": "飞升 I — 敌人生命 +22%、伤害 +16%、速度 +6%、微光 +25%。",
-      "asc_desc_2": "飞升 II — 敌人生命 +44%、伤害 +32%、速度 +12%、微光 +50%、灵露 -15%。",
-      "asc_desc_3": "飞升 III — 敌人生命 +66%、伤害 +48%、速度 +18%、微光 +75%、灵露 -28%。",
+      "asc_desc_2": "飞升 II — 敌人生命 +44%、伤害 +32%、速度 +12%、微光 +50%、药水 -15%。",
+      "asc_desc_3": "飞升 III — 敌人生命 +66%、伤害 +48%、速度 +18%、微光 +75%、药水 -28%。",
       "asc_select": "启用",
       "asc_active": "当前启用",
       "asc_locked": "未解锁",
@@ -81,7 +82,7 @@
       "tactics": "战 术",
       "survival": "生 存",
       "brutality_desc": "近战伤害 +15%\n最大生命 +5%",
-      "tactics_desc": "法术与灵枪伤害 +15%\n最大生命 +5%",
+      "tactics_desc": "法术与能量波伤害 +15%\n最大生命 +5%",
       "survival_desc": "最大生命 +12%\n强化弹反与追击恢复",
       "absorb": "吸收卷轴"
     },
@@ -94,15 +95,15 @@
       "rarity_epic": "史诗"
     },
     "merchant": {
-      "title": "灵 魂 商 人",
+      "title": "神 秘 商 人",
       "motes_fmt": "本局微光：✦ %d   （圣所安全库存：%d）",
       "leave": "离开",
       "item_relic_name": "随机灵光遗物",
       "item_relic_desc": "立即获得并绑定一枚尚未拥有的核心构筑遗物。",
       "item_scroll_name": "力量卷轴礼包",
       "item_scroll_desc": "暴虐、战术与生存各 +1（全面强化近战、法术与生命）。",
-      "item_flask_name": "额外灵露瓶（上限 +1）",
-      "item_flask_desc": "本局内最大灵露瓶数量永久 +1。",
+      "item_flask_name": "额外治疗药水（上限 +1）",
+      "item_flask_desc": "本局内最大治疗药水数量永久 +1。",
       "weapon_prefix": "武器："
     },
     "upgrade": {
@@ -122,7 +123,7 @@
       "claim_relic": "领取灵光遗物",
       "claim_scroll": "吸收力量卷轴",
       "sanctuary_upgrades": "圣所永久强化",
-      "spirit_merchant": "灵魂商人",
+      "spirit_merchant": "神秘商人",
       "cursed_chest": "诅咒宝箱（史诗遗物+卷轴，2次击杀解咒）",
       "read_lore": "阅读石碑铭文",
       "try_weapon_fmt": "试用武器 → %s（%s）",
@@ -131,8 +132,8 @@
       "portal_descend_fmt": "深入第 %d 层"
     },
     "signposts": {
-      "combat_basics": "%s 斩击 / 长按蓄力骨钉技\n%s 下劈弹跳  •  %s 暗影披风",
-      "spells_basics": "灵魂法术：%s 波动  •  ↑+%s 嚎叫幽魂\n↓+%s 俯冲震地  •  长按 %s 凝聚回血"
+      "combat_basics": "%s 攻击 / 长按蓄力斩\n%s 下劈  •  %s 暗影冲刺",
+      "spells_basics": "能量法术：%s 能量波  •  ↑+%s 升空冲击\n↓+%s 下砸冲击  •  长按 %s 蓄力回血"
     }
   },
   "skins": {
@@ -159,7 +160,7 @@
     "venomous": "淬毒",
     "serrated_bleed": "锯齿",
     "shield_piercer": "破盾",
-    "soul_siphon": "汲魂",
+    "soul_siphon": "充能",
     "frost_infused": "霜华",
     "vampiric_edge": "嗜血"
   },
@@ -174,10 +175,10 @@
     },
     "pogo_surge": {
       "name": "弹跃涌流",
-      "desc": "下劈弹跳命中后重置空中冲刺，并恢复 12 点灵魂。"
+      "desc": "下劈命中后重置空中冲刺，并恢复 12 点能量。"
     },
     "siphon_wisp": {
-      "name": "汲魂萤火",
+      "name": "吸能萤火",
       "desc": "击败敌人时唤出萤火微光，恢复 8 点生命值。"
     },
     "frostlight_edge": {
@@ -185,8 +186,8 @@
       "desc": "斩击使敌人霜冻（移速 -40%，持续 2.5 秒），对霜冻目标伤害 +15%。"
     },
     "arc_lance": {
-      "name": "电弧灵枪",
-      "desc": "灵魂冲击波会向附近最多 2 名敌人连锁闪电，造成 60% 伤害。"
+      "name": "连锁电弧",
+      "desc": "能量波会向附近最多 2 名敌人连锁闪电，造成 60% 伤害。"
     },
     "glass_spark": {
       "name": "琉璃火花",
@@ -217,8 +218,8 @@
       "desc": "终结技击中霜冻敌人时引发碎冰，造成 +38 额外伤害。"
     },
     "soul_mirror": {
-      "name": "灵魂之镜",
-      "desc": "施放灵魂法术时返还 10 点灵魂，并短暂降低受伤。"
+      "name": "能量之镜",
+      "desc": "施放能量法术时返还 10 点能量，并短暂降低受伤。"
     },
     "aerial_ballet": {
       "name": "空灵芭蕾",
@@ -231,9 +232,9 @@
   },
   "weapons": {
     "luminous_nail": {
-      "name": "微光骨钉",
-      "style": "均衡 • 骨钉技",
-      "desc": "灵巧优雅的灵魂细剑，擅长下劈弹跳、精准弹反与蓄力骨钉技。"
+      "name": "微光长剑",
+      "style": "均衡 • 蓄力斩",
+      "desc": "灵巧优雅的微光长剑，擅长下劈、精准弹反与蓄力斩。"
     },
     "crescent_twins": {
       "name": "弦月双刃",
@@ -247,8 +248,8 @@
     },
     "thorn_halberd": {
       "name": "荆棘长戟",
-      "style": "长距 • 弹跃大师",
-      "desc": "修长的荆棘长柄武器，擅长腾空连段与强化下劈弹跳。"
+      "style": "长距 • 空战",
+      "desc": "修长的荆棘长柄武器，擅长腾空连段与强化下劈。"
     },
     "sylph_whip": {
       "name": "灵藤长鞭",
@@ -257,8 +258,8 @@
     },
     "starfall_lantern": {
       "name": "星落提灯",
-      "style": "奥术 • 灵魂涌动",
-      "desc": "璀璨的灵魂香炉，迅疾打击能快速汲取灵魂支撑法术连发。"
+      "style": "奥术 • 能量涌动",
+      "desc": "璀璨的星光提灯，迅疾打击能额外恢复能量支撑法术连发。"
     }
   },
   "upgrades": {
@@ -267,12 +268,12 @@
       "desc": "每级最大生命值 +20。"
     },
     "spirit_edge": {
-      "name": "灵魂淬锋",
+      "name": "微光淬锋",
       "desc": "每级所有武器与法术伤害 +8%。"
     },
     "dew_vessel": {
-      "name": "灵露圣瓶",
-      "desc": "每级最大灵露瓶数量 +1。"
+      "name": "药水容量",
+      "desc": "每级最大治疗药水数量 +1。"
     }
   },
   "rooms": {

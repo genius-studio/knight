@@ -21,7 +21,7 @@ func _ready() -> void:
 		if visible:
 			_rebuild()
 		else:
-			_title_lbl.text = LocaleManager.t("ui.merchant.title", "SPIRIT MERCHANT")
+			_title_lbl.text = LocaleManager.t("ui.merchant.title", "WANDERING MERCHANT")
 			_close_btn.text = LocaleManager.t("ui.merchant.leave", "Leave")
 	)
 
@@ -55,7 +55,7 @@ func _build_ui() -> void:
 	panel.add_child(vb)
 
 	_title_lbl = Label.new()
-	_title_lbl.text = LocaleManager.t("ui.merchant.title", "SPIRIT MERCHANT")
+	_title_lbl.text = LocaleManager.t("ui.merchant.title", "WANDERING MERCHANT")
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_lbl.add_theme_font_override("font", LocaleManager.get_ui_font(true))
 	_title_lbl.add_theme_font_size_override("font_size", 30)
@@ -96,7 +96,7 @@ func open_shop() -> void:
 
 
 func _rebuild() -> void:
-	_title_lbl.text = LocaleManager.t("ui.merchant.title", "SPIRIT MERCHANT")
+	_title_lbl.text = LocaleManager.t("ui.merchant.title", "WANDERING MERCHANT")
 	_close_btn.text = LocaleManager.t("ui.merchant.leave", "Leave")
 	for c in _list_box.get_children():
 		c.queue_free()

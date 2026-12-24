@@ -15,8 +15,9 @@
       "flawless": "FLAWLESS ×%d",
       "cursed": "CURSED • %d KILLS LEFT",
       "ascension_fmt": "ASC %d",
-      "controls_bar": "[%s] %s Move • %s Jump • %s Strike • %s Pogo • %s Dash • %s Spell • %s Heal • %s Use • %s Pause",
-      "device_keyboard": "Keyboard"
+      "controls_bar": "[%s] %s Move • %s Jump • %s Strike • %s Down Strike • %s Dash • %s Spell • %s Heal • %s Use • %s Pause",
+      "device_keyboard": "Keyboard",
+      "device_touch": "Touch"
     },
     "pause": {
       "title": "PAUSED",
@@ -41,12 +42,12 @@
       "act_move_down": "Look Down",
       "act_jump": "Jump",
       "act_attack": "Attack",
-      "act_pogo_attack": "Down Pogo",
+      "act_pogo_attack": "Down Strike",
       "act_dash": "Dash",
       "act_skill": "Spell",
       "act_heal": "Heal",
       "act_interact": "Interact",
-      "controls_card": "Controls (%s)\nMove: %s  •  Jump / Wings: %s  •  Interact: %s\nStrike / Hold Nail Art: %s  •  Pogo: %s\nMothwing / Shade Cloak: %s\nSpells (33 SOUL): %s Wave • ↑+%s Wraiths • ↓+%s Dive\nHeal: Tap %s Flask • Hold %s Focus",
+      "controls_card": "Controls (%s)\nMove: %s  •  Jump / Double Jump: %s  •  Interact: %s\nAttack / Hold Charge Attack: %s  •  Down Strike: %s\nDash / Shadow Dash: %s\nSpells (33 Energy): %s Wave • ↑+%s Rising Blast • ↓+%s Ground Slam\nHeal: Tap %s Potion • Hold %s Heal",
       "resume": "Resume",
       "restart": "Restart Run",
       "quit": "Quit Game"
@@ -81,7 +82,7 @@
       "tactics": "TACTICS",
       "survival": "SURVIVAL",
       "brutality_desc": "+15% Melee Damage\n+5% Maximum HP",
-      "tactics_desc": "+15% Spell & Lance Damage\n+5% Maximum HP",
+      "tactics_desc": "+15% Spell & Wave Damage\n+5% Maximum HP",
       "survival_desc": "+12% Maximum HP\nStronger Parry & Rally",
       "absorb": "Absorb Scroll"
     },
@@ -94,15 +95,15 @@
       "rarity_epic": "EPIC"
     },
     "merchant": {
-      "title": "SPIRIT MERCHANT",
+      "title": "WANDERING MERCHANT",
       "motes_fmt": "Run Spirit Motes: ✦ %d   (Sanctuary Bank Safe: %d)",
       "leave": "Leave",
       "item_relic_name": "Random Spirit Relic",
       "item_relic_desc": "Bind an unowned build-defining relic immediately.",
       "item_scroll_name": "Power Scroll Bundle",
       "item_scroll_desc": "+1 Brutality, +1 Tactics & +1 Survival (melee, spell & HP).",
-      "item_flask_name": "Extra Dew Flask (+1 Max)",
-      "item_flask_desc": "Increases Flask capacity for this run.",
+      "item_flask_name": "Extra Healing Potion (+1 Max)",
+      "item_flask_desc": "Increases Healing Potion capacity for this run.",
       "weapon_prefix": "Weapon: "
     },
     "upgrade": {
@@ -122,7 +123,7 @@
       "claim_relic": "Claim Spirit Relic",
       "claim_scroll": "Claim Power Scroll",
       "sanctuary_upgrades": "Sanctuary Upgrades",
-      "spirit_merchant": "Spirit Merchant",
+      "spirit_merchant": "Wandering Merchant",
       "cursed_chest": "Cursed Chest (+Epic Relic, +Scroll, 2-Kill Curse)",
       "read_lore": "Read Lore Tablet",
       "try_weapon_fmt": "Try Weapon → %s (%s)",
@@ -131,8 +132,8 @@
       "portal_descend_fmt": "Descend to Depth %d"
     },
     "signposts": {
-      "combat_basics": "%s Strike / Hold for Nail Art\n%s Pogo  •  %s Shade Cloak",
-      "spells_basics": "SOUL Spells: %s Wave  •  ↑+%s Wraiths\n↓+%s Dive  •  Hold %s Focus"
+      "combat_basics": "%s Attack / Hold for Charge Attack\n%s Down Strike  •  %s Shadow Dash",
+      "spells_basics": "Spells (Energy): %s Wave  •  ↑+%s Rising Blast\n↓+%s Ground Slam  •  Hold %s Heal"
     }
   },
   "skins": {
@@ -159,7 +160,7 @@
     "venomous": "Venomous",
     "serrated_bleed": "Serrated",
     "shield_piercer": "Piercing",
-    "soul_siphon": "Siphoning",
+    "soul_siphon": "Energy Drain",
     "frost_infused": "Frosted",
     "vampiric_edge": "Vampiric"
   },
@@ -173,8 +174,8 @@
       "desc": "3rd combo hit deals +75% damage and fires a luminous shockwave."
     },
     "pogo_surge": {
-      "name": "Pogo Surge",
-      "desc": "Down-pogo hits reset air dash and restore 12 SOUL."
+      "name": "Bounce Surge",
+      "desc": "Down Strike hits reset air dash and restore 12 Energy."
     },
     "siphon_wisp": {
       "name": "Siphon Wisp",
@@ -185,8 +186,8 @@
       "desc": "Blade hits chill foes (-40% speed for 2.5s) and deal +15% dmg to chilled."
     },
     "arc_lance": {
-      "name": "Arc Lance",
-      "desc": "Spirit Lance chains lightning to up to 2 nearby foes for 60% damage."
+      "name": "Chain Wave",
+      "desc": "Energy Wave chains lightning to up to 2 nearby foes for 60% damage."
     },
     "glass_spark": {
       "name": "Glass Spark",
@@ -217,8 +218,8 @@
       "desc": "Finishers shatter frost on chilled foes for +38 bonus damage."
     },
     "soul_mirror": {
-      "name": "Soul Mirror",
-      "desc": "Casting SOUL spells refunds 10 SOUL and briefly reduces damage taken."
+      "name": "Energy Mirror",
+      "desc": "Casting Energy spells refunds 10 Energy and briefly reduces damage taken."
     },
     "aerial_ballet": {
       "name": "Aerial Ballet",
@@ -231,14 +232,14 @@
   },
   "weapons": {
     "luminous_nail": {
-      "name": "Luminous Nail",
-      "style": "Balanced • Nail Arts",
-      "desc": "Graceful spirit blade built for pogo chains, parries, and charged Nail Arts."
+      "name": "Light Blade",
+      "style": "Balanced • Charge Attack",
+      "desc": "Graceful light blade built for Down Strikes, parries, and Charge Attacks."
     },
     "crescent_twins": {
       "name": "Crescent Twins",
-      "style": "Agile • Shade Crit",
-      "desc": "Blistering twin moonlight blades. Deals critical strikes after Shade Cloak dash or behind foes."
+      "style": "Agile • Shadow Crit",
+      "desc": "Blistering twin moonlight blades. Deals critical strikes after Shadow Dash or behind foes."
     },
     "moonlight_blade": {
       "name": "Moonlight Blade",
@@ -247,8 +248,8 @@
     },
     "thorn_halberd": {
       "name": "Thorn Halberd",
-      "style": "Reach • Pogo Master",
-      "desc": "Long-reach briar polearm built for soaring aerial combos and crushing down-pogo strikes."
+      "style": "Reach • Air Combat",
+      "desc": "Long-reach briar polearm built for soaring aerial combos and crushing Down Strikes."
     },
     "sylph_whip": {
       "name": "Sylph Whip",
@@ -257,8 +258,8 @@
     },
     "starfall_lantern": {
       "name": "Starfall Lantern",
-      "style": "Arcane • SOUL Surge",
-      "desc": "Radiant spirit censer whose swift strikes harvest surging SOUL for spellcasting."
+      "style": "Arcane • Energy Gain",
+      "desc": "Radiant lantern whose swift strikes restore extra Energy for frequent spells."
     }
   },
   "upgrades": {
@@ -271,8 +272,8 @@
       "desc": "+8% All Weapon & Spell Damage per rank."
     },
     "dew_vessel": {
-      "name": "Dew Vessel",
-      "desc": "+1 Spirit Flask charge per rank."
+      "name": "Potion Pouch",
+      "desc": "+1 Healing Potion charge per rank."
     }
   },
   "rooms": {

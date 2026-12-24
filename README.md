@@ -23,8 +23,8 @@ A 2D Action Roguelite built in **Godot 4.8** (GDScript, Forward+), targeting **m
 </p>
 
 ## Features
-- **Hand-Painted Atmosphere & Normal-Mapped Lighting**: 8-pose silver-haired heroine, hand-painted *Spirit Merchant* NPC, Sobel normal maps (`_n.png`), god rays, ground mist, shimmering water, and shader-driven slash/spell VFX.
-- **Crisp Movement & Combat**: Coyote time, jump buffer, variable-hold jump, **Monarch Wings** double/triple jump, **Mantis Claw** wall slide & wall jump, **Mothwing Dash** vs **Shade Cloak** (`1.5s` CD phasing i-frames), 4-way nail attacks with recoil & down-pogo, **Parry Clang** + stagger, charged Nail Arts (*Great Slash*, *Dash Slash*, *Cyclone Slash*), 3 SOUL spells (*Vengeful Spirit*, *Howling Wraiths*, *Desolate Dive*), and tap-Flask / hold-Focus healing.
+- **Hand-Painted Atmosphere & Normal-Mapped Lighting**: 8-pose silver-haired heroine, hand-painted *Wandering Merchant* NPC, Sobel normal maps (`_n.png`), god rays, ground mist, shimmering water, and shader-driven slash/spell VFX.
+- **Crisp Movement & Combat**: Coyote time, jump buffer, 3-stage parabolic gravity jump, **Double / Triple Jump**, **Wall Jump**, **Dash** vs **Shadow Dash** (`1.5s` CD phasing i-frames), 4-way attacks with recoil & **Down Strike** (passes cleanly through one-way platforms), **Parry Clang** + stagger, **Charge Attacks** (*Great Slash*, *Dash Slash*, *Cyclone Slash*), 3 Energy spells (*Energy Wave*, *Rising Blast*, *Ground Slam*) with out-of-combat Energy auto-regen, and tap-Potion / hold-to-Heal recovery.
 - **Deep Roguelite Loop**: Seeded 5-room runs across **2 biomes** (*Glimmerwood Depths* & *Sunken Glass Conservatory*), **2 bosses** (*Root Warden*, *Warden of Mirrors*) + **1 mini-boss** (*Hollowed Stag*), **6 weapons**, **16 relics**, **6 weapon affixes**, orange **Rally HP**, compounding **Brutality / Tactics / Survival** Power Scrolls, Flawless Kill Streaks, Cursed Chests, **Ascension 0–3**, **4 unlockable heroine skins**, and persistent **Archive / Codex**.
 - **Adaptive Procedural Audio**: 46 stereo WAVs (orchestral BGM loops, Conservatory theme, phase-locked combat layer, and foley/combat SFX) on dedicated `BGM`/`SFX` buses with Master limiter and pause low-pass filter.
 - **Accessibility & Multi-Language**: In-game **Key Rebinding**, **Assist Mode** sliders (Damage Taken, Enemy Speed, Screen Shake, Hitstop), auto-detected controller glyphs, and live `en` / `zh_CN` switching persisted in `user://settings.json`.
@@ -36,16 +36,16 @@ All keyboard bindings can be remapped in-game via **Pause → Controls**.
 | Action | Keyboard | Xbox | PlayStation | Switch |
 |---|---|---|---|---|
 | Move / Aim | `WASD` | Left Stick / D-Pad | Left Stick / D-Pad | Left Stick / D-Pad |
-| Attack / Hold Nail Art | `J` | `X` | `□` | `Y` |
-| Dedicated Down-Pogo | `N` | `Down + X` | `Down + □` | `Down + Y` |
-| Jump / Monarch Wings | `K` | `A` | `×` | `B` |
-| Dash / Shade Cloak | `L` | `B` / `RT` | `○` / `R2` | `A` / `ZR` |
-| SOUL Spell (33 SOUL) | `H` | `Y` / `LB` | `△` / `L1` | `X` / `L` |
-| Heal (Tap Flask / Hold Focus) | `U` | `RB` | `R1` | `R` |
+| Attack / Hold Charge Attack | `J` | `X` | `□` | `Y` |
+| Dedicated Down Strike | `N` | `Down + X` | `Down + □` | `Down + Y` |
+| Jump / Double Jump | `K` | `A` | `×` | `B` |
+| Dash / Shadow Dash | `L` | `B` / `RT` | `○` / `R2` | `A` / `ZR` |
+| Energy Spell (33 Energy) | `H` | `Y` / `LB` | `△` / `L1` | `X` / `L` |
+| Heal (Tap Potion / Hold Heal) | `U` | `RB` | `R1` | `R` |
 | Interact | `F` | `LT` | `L2` | `ZL` |
 | Pause / Settings / Codex | `Esc` | `Menu` | `Options` | `+` |
 
-> Tip: Hold **Down (`S`) + Spell (`H`)** for *Desolate Dive* (works grounded or airborne), or **Up (`W`) + Spell (`H`)** for *Howling Wraiths*.
+> Tip: Hold **Down (`S`) + Spell (`H`)** for *Ground Slam* (works grounded or airborne), or **Up (`W`) + Spell (`H`)** for *Rising Blast*. Energy refills automatically when out of combat.
 
 ## Quick Start (From Source)
 

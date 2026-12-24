@@ -2,9 +2,9 @@
   "weapons": [
     {
       "id": "luminous_nail",
-      "name": "Luminous Nail",
-      "style": "Balanced • Nail Arts",
-      "description": "Graceful spirit blade built for pogo chains, parries, and charged Nail Arts.",
+      "name": "Light Blade",
+      "style": "Balanced • Charge Attack",
+      "description": "Graceful light blade built for Down Strikes, parries, and Charge Attacks.",
       "color": "#64f8ff",
       "sprite": "res://assets/art/heroine/weapon_nail.png",
       "combo_damages": [18, 22, 29],
@@ -22,8 +22,8 @@
     {
       "id": "crescent_twins",
       "name": "Crescent Twins",
-      "style": "Agile • Shade Crit",
-      "description": "Blistering twin moonlight blades. Deals critical strikes after Shade Cloak dash or behind foes.",
+      "style": "Agile • Shadow Crit",
+      "description": "Blistering twin moonlight blades. Deals critical strikes after Shadow Dash or behind foes.",
       "color": "#c99cff",
       "sprite": "res://assets/art/heroine/weapon_daggers.png",
       "combo_damages": [13, 15, 22],
@@ -60,8 +60,8 @@
     {
       "id": "thorn_halberd",
       "name": "Thorn Halberd",
-      "style": "Reach • Pogo Master",
-      "description": "Long-reach briar polearm engineered for soaring aerial combos and crushing down-pogo strikes.",
+      "style": "Reach • Air Combat",
+      "description": "Long-reach briar polearm engineered for soaring aerial combos and crushing Down Strikes.",
       "color": "#7dffb3",
       "sprite": "res://assets/art/heroine/weapon_nail.png",
       "combo_damages": [22, 26, 36],
@@ -98,8 +98,8 @@
     {
       "id": "starfall_lantern",
       "name": "Starfall Lantern",
-      "style": "Arcane • SOUL Surge",
-      "description": "A radiant spirit censer whose swift strikes harvest surging SOUL for relentless spellcasting.",
+      "style": "Arcane • Energy Gain",
+      "description": "A radiant lantern whose swift strikes restore extra Energy for frequent spellcasting.",
       "color": "#a9c8ff",
       "sprite": "res://assets/art/heroine/weapon_greatsword.png",
       "combo_damages": [15, 18, 25],

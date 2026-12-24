@@ -15,9 +15,11 @@ class VengefulSpiritWave extends Node2D:
 	var _hit_info: Dictionary = { "breaks_shields": true }
 	var _soul_refund: float = 0.0
 	var _refund_used: bool = false
+	var _player_ref: Player = null
+	var _juice_cd: float = 0.0
 	var _mat: ShaderMaterial
 
-	func setup(dir: float, dmg: float, chain_count: int = 0, chain_mult: float = 0.6, chain_range: float = 260.0, hit_info: Dictionary = {}, soul_refund: float = 0.0) -> void:
+	func setup(dir: float, dmg: float, chain_count: int = 0, chain_mult: float = 0.6, chain_range: float = 260.0, hit_info: Dictionary = {}, soul_refund: float = 0.0, player_ref: Player = null) -> void:
 		_dir = dir
 		_damage = dmg
 		_chain_count = chain_count
@@ -25,8 +27,10 @@ class VengefulSpiritWave extends Node2D:
 		_chain_range = chain_range
 		_hit_info = hit_info.duplicate() if not hit_info.is_empty() else {}
 		_hit_info["breaks_shields"] = true
+		_hit_info["hit_power"] = "heavy"
 		_soul_refund = soul_refund
 		_refund_used = false
+		_player_ref = player_ref
 
 		var l := PointLight2D.new()
 		l.texture = GlowTextureFactory.get_radial_glow(128, 2.2)
@@ -72,6 +76,8 @@ class VengefulSpiritWave extends Node2D:
 
 	func _physics_process(delta: float) -> void:
 		_age += delta
+		if _juice_cd > 0.0:
+			_juice_cd = maxf(0.0, _juice_cd - delta)
 		var next_pos := global_position + Vector2(_dir * _speed * delta, 0.0)
 		# Stop cleanly at solid walls
 		var space := get_world_2d().direct_space_state
@@ -79,6 +85,8 @@ class VengefulSpiritWave extends Node2D:
 			var q := PhysicsRayQueryParameters2D.create(global_position, next_pos, 1)
 			var hit := space.intersect_ray(q)
 			if not hit.is_empty():
+				_spawn_impact_ring(hit.get("position", next_pos) as Vector2, Color(0.58, 0.96, 1.0, 0.92), 68.0)
+				AudioManager.play_sfx("nail_hit_armor", -4.0, 0.10)
 				queue_free()
 				return
 		global_position = next_pos
@@ -88,6 +96,8 @@ class VengefulSpiritWave extends Node2D:
 			return
 		queue_redraw()
 
+		var hit_any := false
+		var first_hit_pos := Vector2.ZERO
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if not is_instance_valid(e) or not (e is Node2D):
 				continue
@@ -98,13 +108,27 @@ class VengefulSpiritWave extends Node2D:
 			if global_position.distance_to(epos) <= 58.0:
 				_hit_ids[eid] = true
 				if e.has_method("take_damage"):
-					e.take_damage(_damage, Vector2(_dir * 290.0, -70.0), true, _hit_info)
+					e.take_damage(_damage, Vector2(_dir * 480.0, -165.0), true, _hit_info)
+					_spawn_impact_ring(epos, Color(0.65, 0.96, 1.0, 0.95), 96.0)
+					if not hit_any:
+						hit_any = true
+						first_hit_pos = epos
 					if not _refund_used and _soul_refund > 0.0:
 						_refund_used = true
 						GameState.add_soul(_soul_refund)
-					AudioManager.play_sfx("hit_crit", -2.5, 0.08)
 					if _chain_count > 0:
 						_trigger_chain(e as Node2D, epos)
+		if hit_any and _juice_cd <= 0.0:
+			_juice_cd = 0.12
+			AudioManager.play_sfx("hit_crit", -1.5, 0.08)
+			if _player_ref != null and is_instance_valid(_player_ref):
+				if _player_ref.camera_rig != null:
+					_player_ref.camera_rig.hitstop(0.055, 0.02)
+					_player_ref.camera_rig.add_shake(0.36, Vector2(_dir, 0.0))
+					_player_ref.camera_rig.add_punch(Vector2(_dir * 12.0, 0.0))
+					_player_ref.camera_rig.add_zoom_kick(0.036)
+				_player_ref.impact_flash_requested.emit(0.14, Color(0.68, 0.96, 1.0))
+				_player_ref._rumble(0.45, 0.58, 0.10)
 
 		for c in get_tree().get_nodes_in_group("crystals"):
 			if is_instance_valid(c) and c is Node2D:
@@ -144,6 +168,22 @@ class VengefulSpiritWave extends Node2D:
 				target.take_damage(_damage * _chain_mult, Vector2.ZERO, false, _hit_info)
 			remaining -= 1
 
+	func _spawn_impact_ring(pos: Vector2, col: Color, target_size: float) -> void:
+		var sp := Sprite2D.new()
+		sp.texture = GlowTextureFactory.get_ring_glow(128, 0.14)
+		sp.global_position = pos
+		sp.modulate = col
+		sp.scale = Vector2(0.18, 0.18)
+		var add_mat := CanvasItemMaterial.new()
+		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		sp.material = add_mat
+		get_parent().add_child(sp)
+		var es := target_size / 64.0
+		var tw := sp.create_tween().set_parallel(true)
+		tw.tween_property(sp, "scale", Vector2(es, es), 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(sp, "modulate:a", 0.0, 0.22)
+		tw.chain().tween_callback(sp.queue_free)
+
 	func _draw() -> void:
 		var pulse := 1.0 + sin(_age * 24.0) * 0.07
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(_dir, 1.0))
@@ -161,15 +201,20 @@ class HowlingWraithsPillar extends Node2D:
 	var _hit_info: Dictionary = { "breaks_shields": true }
 	var _soul_refund: float = 0.0
 	var _refund_used: bool = false
+	var _player_ref: Player = null
+	var _ticks_fired: int = 0
 	var _plume_mats: Array[ShaderMaterial] = []
 	var _plumes: Array[Sprite2D] = []
 
-	func setup(per_tick_dmg: float, hit_info: Dictionary = {}, soul_refund: float = 0.0) -> void:
+	func setup(per_tick_dmg: float, hit_info: Dictionary = {}, soul_refund: float = 0.0, player_ref: Player = null) -> void:
 		_damage = per_tick_dmg
 		_hit_info = hit_info.duplicate() if not hit_info.is_empty() else {}
 		_hit_info["breaks_shields"] = true
+		_hit_info["hit_power"] = "up"
 		_soul_refund = soul_refund
 		_refund_used = false
+		_player_ref = player_ref
+		_ticks_fired = 0
 		var l := PointLight2D.new()
 		l.texture = GlowTextureFactory.get_radial_glow(192, 2.0)
 		l.color = Color(0.42, 0.90, 1.0, 1.0)
@@ -245,15 +290,48 @@ class HowlingWraithsPillar extends Node2D:
 		queue_redraw()
 
 	func _deal_tick_damage() -> void:
+		_ticks_fired += 1
+		var is_final := _ticks_left == 0
+		var hit_any := false
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if is_instance_valid(e) and e is Node2D:
 				var ep := (e as Node2D).global_position + Vector2(0, -36)
 				if absf(ep.x - global_position.x) <= 135.0 and ep.y <= global_position.y + 30.0 and ep.y >= global_position.y - 310.0:
 					if e.has_method("take_damage"):
-						e.take_damage(_damage, Vector2(signf(ep.x - global_position.x) * 140.0, -240.0), true, _hit_info)
+						hit_any = true
+						var juggle_vy := -380.0 if is_final else -155.0
+						e.take_damage(_damage, Vector2(signf(ep.x - global_position.x) * (155.0 if is_final else 60.0), juggle_vy), is_final, _hit_info)
 						if not _refund_used and _soul_refund > 0.0:
 							_refund_used = true
 							GameState.add_soul(_soul_refund)
+		if hit_any:
+			AudioManager.play_sfx("hit_crit" if is_final else "hit_impact", -1.5 if is_final else -3.5, 0.04)
+			if _player_ref != null and is_instance_valid(_player_ref):
+				if _player_ref.camera_rig != null:
+					_player_ref.camera_rig.hitstop(0.068 if is_final else 0.028, 0.02)
+					_player_ref.camera_rig.add_shake(0.30 if is_final else 0.14, Vector2.UP)
+					_player_ref.camera_rig.add_punch(Vector2(0.0, -13.0 if is_final else -7.0))
+					if is_final:
+						_player_ref.camera_rig.add_zoom_kick(0.052)
+				if is_final:
+					_player_ref.impact_flash_requested.emit(0.18, Color(0.68, 0.96, 1.0))
+				_player_ref._rumble(0.50 if is_final else 0.30, 0.72 if is_final else 0.36, 0.11 if is_final else 0.06)
+
+	func _spawn_impact_ring(pos: Vector2, col: Color, target_size: float) -> void:
+		var sp := Sprite2D.new()
+		sp.texture = GlowTextureFactory.get_ring_glow(128, 0.14)
+		sp.global_position = pos
+		sp.modulate = col
+		sp.scale = Vector2(0.18, 0.18)
+		var add_mat := CanvasItemMaterial.new()
+		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		sp.material = add_mat
+		get_parent().add_child(sp)
+		var es := target_size / 64.0
+		var tw := sp.create_tween().set_parallel(true)
+		tw.tween_property(sp, "scale", Vector2(es, es), 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(sp, "modulate:a", 0.0, 0.22)
+		tw.chain().tween_callback(sp.queue_free)
 
 	func _draw() -> void:
 		var p := clampf(_age / 0.46, 0.0, 1.0)
@@ -270,6 +348,23 @@ class DesolateDiveShockwave extends Node2D:
 		var add_mat := CanvasItemMaterial.new()
 		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		material = add_mat
+		# Heavy upward stone/energy debris burst for unmistakable slam weight
+		var debris := CPUParticles2D.new()
+		debris.one_shot = true
+		debris.explosiveness = 1.0
+		debris.amount = 26
+		debris.lifetime = 0.44
+		debris.direction = Vector2(0, -1)
+		debris.spread = 68.0
+		debris.gravity = Vector2(0, 720)
+		debris.initial_velocity_min = 240.0
+		debris.initial_velocity_max = 560.0
+		debris.scale_amount_min = 0.20
+		debris.scale_amount_max = 0.48
+		debris.texture = GlowTextureFactory.get_soft_dot(32)
+		debris.color = Color(0.76, 0.96, 1.0, 0.92)
+		add_child(debris)
+		debris.emitting = true
 
 	func _process(delta: float) -> void:
 		_age += delta
@@ -277,6 +372,22 @@ class DesolateDiveShockwave extends Node2D:
 			queue_free()
 			return
 		queue_redraw()
+
+	func _spawn_impact_ring(pos: Vector2, col: Color, target_size: float) -> void:
+		var sp := Sprite2D.new()
+		sp.texture = GlowTextureFactory.get_ring_glow(128, 0.14)
+		sp.global_position = pos
+		sp.modulate = col
+		sp.scale = Vector2(0.18, 0.18)
+		var add_mat := CanvasItemMaterial.new()
+		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		sp.material = add_mat
+		get_parent().add_child(sp)
+		var es := target_size / 64.0
+		var tw := sp.create_tween().set_parallel(true)
+		tw.tween_property(sp, "scale", Vector2(es, es), 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(sp, "modulate:a", 0.0, 0.22)
+		tw.chain().tween_callback(sp.queue_free)
 
 	func _draw() -> void:
 		var p := clampf(_age / _duration, 0.0, 1.0)
@@ -305,6 +416,23 @@ class ParryFlashFX extends Node2D:
 		var add_mat := CanvasItemMaterial.new()
 		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		material = add_mat
+		# Crisp radial golden steel sparks for Parry Clash
+		var sparks := CPUParticles2D.new()
+		sparks.one_shot = true
+		sparks.explosiveness = 1.0
+		sparks.amount = 18
+		sparks.lifetime = 0.28
+		sparks.spread = 180.0
+		sparks.gravity = Vector2(0, 240)
+		sparks.initial_velocity_min = 240.0
+		sparks.initial_velocity_max = 520.0
+		sparks.scale_amount_min = 0.14
+		sparks.scale_amount_max = 0.32
+		sparks.texture = GlowTextureFactory.get_soft_dot(32)
+		sparks.color = Color(1.0, 0.90, 0.48, 0.96)
+		sparks.material = add_mat
+		add_child(sparks)
+		sparks.emitting = true
 
 	func _process(delta: float) -> void:
 		_age += delta
@@ -339,7 +467,7 @@ class MonarchWingsFX extends Node2D:
 		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		material = add_mat
 
-		# Delicate downward drifting moth-scale dust particles
+		# Delicate downward drifting wing-scale dust particles
 		var p := CPUParticles2D.new()
 		p.one_shot = true
 		p.explosiveness = 0.72
@@ -486,15 +614,34 @@ class CycloneSlashFX extends Node2D:
 			var e_center := (e as Node2D).global_position + Vector2(0, -36)
 			if global_position.distance_to(e_center) <= 138.0 and e.has_method("take_damage"):
 				var push_dir := 1.0 if e_center.x >= origin_x else -1.0
-				e.take_damage(_tick_damage, Vector2(push_dir * 220.0, -90.0), is_final_tick, _hit_info)
+				e.take_damage(_tick_damage, Vector2(push_dir * 260.0, -110.0), is_final_tick, _hit_info)
+				GameState.mark_combat_activity()
 				GameState.add_soul(5.0)
 				GameState.recover_rally(8.0 * _rally_mult)
 				hit_any = true
 		if hit_any:
-			AudioManager.play_sfx("hit_crit" if is_final_tick else "hit_impact", -3.0, 0.07)
-			if _owner_player != null and is_instance_valid(_owner_player) and _owner_player.camera_rig != null:
-				_owner_player.camera_rig.hitstop(0.032)
-				_owner_player.camera_rig.add_shake(0.26)
+			AudioManager.play_sfx("hit_crit" if is_final_tick else "hit_impact", -2.5, 0.06)
+			if _owner_player != null and is_instance_valid(_owner_player):
+				if _owner_player.camera_rig != null:
+					_owner_player.camera_rig.hitstop(0.055 if is_final_tick else 0.032, 0.02)
+					_owner_player.camera_rig.add_shake(0.34 if is_final_tick else 0.22)
+				_owner_player._rumble(0.40 if is_final_tick else 0.24, 0.50 if is_final_tick else 0.28, 0.08)
+
+	func _spawn_impact_ring(pos: Vector2, col: Color, target_size: float) -> void:
+		var sp := Sprite2D.new()
+		sp.texture = GlowTextureFactory.get_ring_glow(128, 0.14)
+		sp.global_position = pos
+		sp.modulate = col
+		sp.scale = Vector2(0.18, 0.18)
+		var add_mat := CanvasItemMaterial.new()
+		add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		sp.material = add_mat
+		get_parent().add_child(sp)
+		var es := target_size / 64.0
+		var tw := sp.create_tween().set_parallel(true)
+		tw.tween_property(sp, "scale", Vector2(es, es), 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(sp, "modulate:a", 0.0, 0.22)
+		tw.chain().tween_callback(sp.queue_free)
 
 	func _draw() -> void:
 		var p := clampf(_age / _duration, 0.0, 1.0)

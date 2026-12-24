@@ -68,7 +68,7 @@ func _process(delta: float) -> void:
 
 
 func get_prompt_text() -> String:
-	return "%s  %s" % [InputDeviceTracker.get_prompt("interact"), LocaleManager.t("ui.prompts.spirit_merchant", "Spirit Merchant")]
+	return "%s  %s" % [InputDeviceTracker.get_prompt("interact"), LocaleManager.t("ui.prompts.spirit_merchant", "Wandering Merchant")]
 
 
 func interact(_player: Player) -> void:

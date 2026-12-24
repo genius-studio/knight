@@ -83,7 +83,10 @@ var _dive_windup_timer: float = 0.0
 var _attack_buffer: float = 0.0
 var _pogo_buffer: float = 0.0
 var _dash_buffer: float = 0.0
+var _skill_buffer: float = 0.0
 var _last_buf_ms: int = 0
+var _rumble_end_ms: int = 0
+var _rumble_strength: float = 0.0
 var _heal_hold_time: float = 0.0
 var _is_focusing: bool = false
 
@@ -141,6 +144,8 @@ func _input(event: InputEvent) -> void:
 		_pogo_buffer = 0.14
 	if event.is_action_pressed("dash"):
 		_dash_buffer = 0.14
+	if event.is_action_pressed("skill"):
+		_skill_buffer = 0.14
 
 
 func reset_for_room(spawn_pos: Vector2) -> void:
@@ -154,6 +159,7 @@ func reset_for_room(spawn_pos: Vector2) -> void:
 	_attack_buffer = 0.0
 	_pogo_buffer = 0.0
 	_dash_buffer = 0.0
+	_skill_buffer = 0.0
 	_last_buf_ms = Time.get_ticks_msec()
 	_jump_cut_active = false
 	_pre_land_vy = 0.0
@@ -235,6 +241,8 @@ func _physics_process(delta: float) -> void:
 		_pogo_buffer = maxf(0.0, _pogo_buffer - real_dt)
 	if _dash_buffer > 0.0:
 		_dash_buffer = maxf(0.0, _dash_buffer - real_dt)
+	if _skill_buffer > 0.0:
+		_skill_buffer = maxf(0.0, _skill_buffer - real_dt)
 
 	if _dash_cooldown > 0.0:
 		_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
@@ -299,17 +307,20 @@ func _physics_process(delta: float) -> void:
 					_focus_hum_played = true
 					AudioManager.play_sfx("focus_channel", -6.0, 0.03)
 				if _heal_hold_time >= FOCUS_CHANNEL_TIME:
+					GameState.mark_combat_activity()
 					if GameState.spend_soul(GameState.SPELL_SOUL_COST):
 						GameState.heal(36.0)
 						AudioManager.play_sfx("focus_complete", -2.0, 0.04)
+						_rumble(0.35, 0.30, 0.10)
 						_spawn_heal_burst()
 					_heal_hold_time = 0.0
 					_is_focusing = false
 					_focus_hum_played = false
 		elif Input.is_action_just_released("heal"):
-			# Zero deadzone: if Focus didn't trigger and HP < max, pop Flask cleanly!
-			if not _is_focusing and GameState.hp < GameState.max_hp and GameState.use_flask():
+			# Zero deadzone: if Focus did not complete and HP < max, pop Healing Potion cleanly!
+			if GameState.hp < GameState.max_hp and GameState.use_flask():
 				AudioManager.play_sfx("heal_flask", -2.0, 0.04)
+				_rumble(0.28, 0.20, 0.08)
 				_spawn_heal_burst()
 			_heal_hold_time = 0.0
 			_is_focusing = false
@@ -357,8 +368,9 @@ func _physics_process(delta: float) -> void:
 			_attack_hold_time = 0.0
 			_nail_art_charged = false
 
-		# Hollow Knight SOUL Spells (Cost 33 SOUL; Desolate Dive works both grounded & airborne!)
-		if Input.is_action_just_pressed("skill") and _attack_cooldown <= 0.0 and not _is_diving:
+		# Energy Spells (Cost 33 Energy; buffered across hitstop!)
+		if (_skill_buffer > 0.0 or Input.is_action_just_pressed("skill")) and _attack_cooldown <= 0.0 and not _is_diving:
+			_skill_buffer = 0.0
 			if aim_y < -0.55:
 				if GameState.spend_soul(GameState.SPELL_SOUL_COST):
 					_cast_howling_wraiths(mods)
@@ -499,8 +511,11 @@ func _physics_process(delta: float) -> void:
 			pass
 		elif _recoil_timer > 0.0:
 			velocity.x = _recoil_vx
-		elif _is_focusing or _spell_stall_timer > 0.0:
+		elif _is_focusing:
 			velocity.x = 0.0
+		elif _spell_stall_timer > 0.0:
+			# Preserve cast kickback recoil instead of hard-zeroing velocity.x on frame 0
+			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 		elif _wall_jump_lock <= 0.0:
 			var apex_boost := 1.07 if (not grounded and absf(velocity.y) < APEX_VY_THRESHOLD) else 1.0
 			var target_vx := move_x * move_speed * apex_boost
@@ -575,6 +590,7 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 		_shade_crit_timer = 0.85
 		GameState.shade_cloak_changed.emit(false, 0.0)
 		AudioManager.play_sfx("shade_cloak", -3.0, 0.06)
+		_rumble(0.28, 0.22, 0.07)
 		_spawn_ring_burst(global_position + Vector2(0, -38), Color(0.55, 0.40, 1.0, 0.90), 54.0)
 	else:
 		# Normal Mothwing Dash: fast positioning burst WITHOUT phasing through attacks!
@@ -786,8 +802,9 @@ func _evaluate_active_slash() -> void:
 				hit_anything = true
 				if slash_type == "down":
 					pogo_hit = true
-				# Authentic HK SOUL gain + Weapon/Affix bonus + Survival-scaled Rally recovery!
-				GameState.add_soul((11.0 if not is_crit else 15.0) + float(mods["soul_bonus_on_hit"]))
+				# Energy gain on melee hit + mark combat activity + Survival-scaled Rally recovery
+				GameState.mark_combat_activity()
+				GameState.add_soul((13.0 if not is_crit else 18.0) + float(mods["soul_bonus_on_hit"]))
 				GameState.recover_rally((12.0 if not is_crit else 18.0) * float(mods["rally_recovery_mult"]))
 
 	for grp in ["crystals", "pogo_hazards"]:
@@ -861,6 +878,7 @@ func _evaluate_active_slash() -> void:
 
 func _trigger_parry(enemy: Node2D) -> void:
 	var mods := GameState.get_stat_modifiers()
+	GameState.mark_combat_activity()
 	_invuln_timer = maxf(_invuln_timer, 0.30)
 	GameState.add_soul(float(mods["parry_soul_gain"]))
 	GameState.recover_rally(24.0 * float(mods["rally_recovery_mult"]))
@@ -924,14 +942,19 @@ func _apply_spell_ward(mods: Dictionary) -> void:
 
 
 func _cast_vengeful_spirit(mods: Dictionary) -> void:
+	GameState.mark_combat_activity()
 	_attack_cooldown = 0.28
 	_spell_stall_timer = 0.16
 	velocity.x = -facing * 180.0
 	velocity.y = 0.0
+	_rig.trigger_swing(0, false)
 	_apply_spell_ward(mods)
 	AudioManager.play_sfx("spirit_lance", -1.5, 0.05)
+	_spawn_ring_burst(global_position + Vector2(facing * 32.0, -42.0), Color(0.55, 0.96, 1.0, 0.85), 52.0)
+	_rumble(0.22, 0.18, 0.07)
 	if camera_rig != null:
 		camera_rig.add_shake(0.28, Vector2(-facing, 0.0))
+		camera_rig.add_punch(Vector2(-facing * 7.0, 0.0))
 	var wave := SpellFX.VengefulSpiritWave.new()
 	wave.global_position = global_position + Vector2(facing * 32.0, -42.0)
 	wave.setup(
@@ -941,35 +964,42 @@ func _cast_vengeful_spirit(mods: Dictionary) -> void:
 		float(mods["lance_chain_mult"]),
 		float(mods["lance_chain_range"]),
 		_make_spell_hit_info(mods),
-		float(mods["spell_soul_refund"])
+		float(mods["spell_soul_refund"]),
+		self
 	)
 	_add_fx(wave)
 
 
 func _cast_howling_wraiths(mods: Dictionary) -> void:
+	GameState.mark_combat_activity()
 	_attack_cooldown = 0.36
 	_spell_stall_timer = 0.16
 	velocity.y = 0.0
+	_rig.trigger_swing(3, true)
 	_apply_spell_ward(mods)
 	AudioManager.play_sfx("spell_howling_wraiths", -1.0, 0.04)
 	AudioManager.duck_bgm(-6.0, 0.5)
 	shockwave_requested.emit(global_position + Vector2(0, -120), 0.88)
+	_rumble(0.32, 0.30, 0.10)
 	if camera_rig != null:
 		camera_rig.add_shake(0.45, Vector2.UP)
+		camera_rig.add_punch(Vector2(0.0, -9.0))
 	var pillar := SpellFX.HowlingWraithsPillar.new()
 	pillar.global_position = global_position + Vector2(0, -18)
-	pillar.setup(float(mods["spell_damage"]) * 0.55, _make_spell_hit_info(mods), float(mods["spell_soul_refund"]))
+	pillar.setup(float(mods["spell_damage"]) * 0.55, _make_spell_hit_info(mods), float(mods["spell_soul_refund"]), self)
 	_add_fx(pillar)
 
 
 func _cast_desolate_dive(mods: Dictionary = {}) -> void:
+	GameState.mark_combat_activity()
 	_is_dashing = false
 	_is_shade_dashing = false
 	_nail_art_charged = false
 	_attack_hold_time = 0.0
 	_is_diving = true
-	_dive_timer = 0.65
-	_invuln_timer = 0.85
+	_dive_timer = 1.45
+	_invuln_timer = maxf(_invuln_timer, 0.22)
+	_rig.trigger_jump_squash()
 	if not mods.is_empty():
 		_apply_spell_ward(mods)
 	if is_on_floor():
@@ -985,33 +1015,40 @@ func _finish_desolate_dive(mods: Dictionary) -> void:
 	_is_diving = false
 	_invuln_timer = maxf(_invuln_timer, 0.35)
 	velocity.y = 0.0
+	_rig.trigger_land_squash(1.0)
 	AudioManager.play_sfx("spell_desolate_dive", -0.5, 0.04)
 	AudioManager.duck_bgm(-8.0, 0.6)
 	var sw := SpellFX.DesolateDiveShockwave.new()
 	sw.global_position = global_position
 	_add_fx(sw)
 	shockwave_requested.emit(global_position + Vector2(0, -24), 1.0)
-	if camera_rig != null:
-		camera_rig.hitstop(0.095, 0.02)
-		camera_rig.add_shake(0.78, Vector2.DOWN)
-		camera_rig.add_punch(Vector2(0.0, 16.0))
-		camera_rig.add_zoom_kick(0.082)
-	impact_flash_requested.emit(0.24, Color(0.72, 0.96, 1.0))
-	_rumble(0.70, 0.95, 0.20)
 
 	var dmg := float(mods["spell_damage"]) * 1.65
 	var hit_info := _make_spell_hit_info(mods)
+	hit_info["hit_power"] = "down"
 	var refund := float(mods["spell_soul_refund"])
 	var refunded := false
+	var hit_any := false
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(e) and e is Node2D and absf((e as Node2D).global_position.x - global_position.x) <= 260.0 and absf((e as Node2D).global_position.y - global_position.y) <= 130.0:
 			if e.has_method("take_damage"):
+				hit_any = true
 				var dx := (e as Node2D).global_position.x - global_position.x
 				var push_dir := 1.0 if dx >= 0.0 else -1.0
-				e.take_damage(dmg, Vector2(push_dir * 320.0, -220.0), true, hit_info)
+				e.take_damage(dmg, Vector2(push_dir * 460.0, -310.0), true, hit_info)
 				if not refunded and refund > 0.0:
 					refunded = true
 					GameState.add_soul(refund)
+
+	if hit_any:
+		AudioManager.play_sfx("hit_crit", -0.5, 0.04)
+	if camera_rig != null:
+		camera_rig.hitstop(0.115 if hit_any else 0.075, 0.02)
+		camera_rig.add_shake(0.86 if hit_any else 0.68, Vector2.DOWN)
+		camera_rig.add_punch(Vector2(0.0, 18.0 if hit_any else 13.0))
+		camera_rig.add_zoom_kick(0.092 if hit_any else 0.064)
+	impact_flash_requested.emit(0.28 if hit_any else 0.18, Color(0.72, 0.96, 1.0))
+	_rumble(0.80 if hit_any else 0.60, 1.0 if hit_any else 0.80, 0.24 if hit_any else 0.16)
 
 
 func _get_enemy_hit_padding(e: Node) -> float:
@@ -1022,6 +1059,7 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 	if _dead or _invuln_timer > 0.0 or _is_diving:
 		return
 	var is_heavy := amount >= 18.0 or knockback.length() >= 380.0
+	GameState.mark_combat_activity()
 	var kb := knockback if knockback.length_squared() > 1.0 else Vector2(-facing * (410.0 if is_heavy else 260.0), -340.0 if is_heavy else -240.0)
 	if is_heavy and knockback.length_squared() > 1.0:
 		kb = knockback * 1.18
@@ -1088,7 +1126,7 @@ func _spawn_afterimage(is_shade: bool = false) -> void:
 		var ghost := Sprite2D.new()
 		ghost.texture = tex
 		var ts := tex.get_size()
-		var s := 114.0 / maxf(ts.y, 1.0)
+		var s := (HeroineRig.BASE_HEIGHT * float(HeroineRig.POSE_HEIGHT_MULT.get("dash", 0.86))) / maxf(ts.y, 1.0)
 		ghost.scale = Vector2(s * facing, s)
 		ghost.offset = Vector2(0.0, -ts.y * 0.485)
 		ghost.modulate = Color(0.35, 0.25, 0.95, 0.68) if is_shade else Color(0.42, 0.98, 1.0, 0.52)
@@ -1154,6 +1192,13 @@ func _rumble(weak: float, strong: float, duration: float) -> void:
 	var scale_f := SettingsManager.shake_scale
 	if scale_f <= 0.05:
 		return
+	var peak := maxf(weak, strong) * scale_f
+	var now_ms := Time.get_ticks_msec()
+	# Never let a weaker impulse overwrite an active stronger rumble (e.g. Parry / Ground Slam)
+	if now_ms < _rumble_end_ms and peak < _rumble_strength:
+		return
+	_rumble_strength = peak
+	_rumble_end_ms = now_ms + int(duration * 1000.0)
 	for dev in Input.get_connected_joypads():
 		Input.start_joy_vibration(dev, clampf(weak * scale_f, 0.0, 1.0), clampf(strong * scale_f, 0.0, 1.0), duration)
 

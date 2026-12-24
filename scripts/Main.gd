@@ -427,6 +427,7 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 	_current_portal = built["portal"] as ExitPortal
 	_enemies_remaining = int(built["enemies_remaining"])
 	_room_cleared = (_enemies_remaining == 0)
+	GameState.set_room_combat_state(_enemies_remaining > 0 and room_type != "sanctuary" and room_type != "relic")
 	AudioManager.set_combat_intensity(_enemies_remaining > 0 and room_type == "combat", 0.9)
 
 	_camera.set_bounds(float(built["width"]), float(built["height"]))
@@ -452,6 +453,7 @@ func _on_enemy_defeated(_enemy: EnemyBase) -> void:
 	_enemies_remaining = maxi(0, _enemies_remaining - 1)
 	if _enemies_remaining == 0 and not _room_cleared:
 		_room_cleared = true
+		GameState.set_room_combat_state(false)
 		AudioManager.set_combat_intensity(false, 1.1)
 		GameState.rooms_cleared += 1
 		if _current_portal != null and is_instance_valid(_current_portal):

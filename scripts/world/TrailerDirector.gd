@@ -86,7 +86,7 @@ func run(main: Node2D) -> void:
 	_camera.zoom = Vector2(1.0, 1.0)
 	_camera.snap_to_target()
 	await _fade_frames(24, 1.0, 0.0)
-	_set_caption("Precision Movement", "Monarch Wings  ·  Shade Cloak")
+	_set_caption("Precision Movement", "Double Jump  ·  Shadow Dash")
 
 	# Sprint right & leap into Monarch Wings double/triple jump arc!
 	_press("move_right")
@@ -133,7 +133,7 @@ func run(main: Node2D) -> void:
 	# =========================================================================
 	# BEAT 3 (16.0s – 30.0s | 840 frames): Combat, Parry, Pogo & 3 SOUL Spells
 	# =========================================================================
-	_set_caption("Fluid Combat & SOUL Spells", "Parry  ·  Down-Pogo  ·  Arcane Arts")
+	_set_caption("Fluid Combat & Energy Spells", "Parry  ·  Down Strike  ·  Arcane Arts")
 	GameState.add_scroll("brutality")
 	GameState.add_scroll("tactics")
 	GameState.add_relic("crescendo_blade")
@@ -232,7 +232,7 @@ func run(main: Node2D) -> void:
 	_camera.zoom = Vector2(1.26, 1.26)
 	_camera.snap_to_target()
 	await _fade_frames(24, 1.0, 0.0)
-	_set_caption("Forged by Every Choice", "Spirit Merchant  ·  Scrolls  ·  Relics")
+	_set_caption("Forged by Every Choice", "Wandering Merchant  ·  Scrolls  ·  Relics")
 
 	# Walk up beside the newly hand-painted Spirit Merchant so her lantern glows
 	_press("move_right")

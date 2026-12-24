@@ -22,8 +22,8 @@
     },
     {
       "id": "dew_vessel",
-      "name": "Dew Vessel",
-      "description": "+1 Spirit Flask charge per rank.",
+      "name": "Potion Pouch",
+      "description": "+1 Healing Potion charge per rank.",
       "max_rank": 2,
       "base_cost": 55,
       "cost_step": 50,

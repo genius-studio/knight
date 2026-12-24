@@ -8,11 +8,11 @@ Hand-off & engineering guide for AI agents starting a **new conversation** or cl
 
 ## 1. Project Snapshot
 - **Codename**: `knight` (final title TBD) — 2D Action Roguelite in **Godot 4.8** (GDScript, Forward+ renderer).
-- **Target Platforms**: macOS (`arm64` / Universal) + Windows (`x86_64`), **Keyboard + Xbox / PlayStation / Switch** controllers.
+- **Target Platforms**: macOS (`arm64` / Universal), Windows (`x86_64`), and SteamOS/Linux (`x86_64`) now; planned expansion to **Android** (APK) and **iOS self-signed** (IPA, no App Store for now), **Keyboard + Xbox / PlayStation / Switch** controllers (+ `TOUCH` abstraction reserved).
 - **Languages**: **English (`en`)** + **Simplified Chinese (`zh_CN`)** via `LocaleManager` (`data/i18n/en.json`, `data/i18n/zh_CN.json`).
 - **Three Reference Pillars**:
   1. **Visuals, Atmosphere & Adaptive Music**: *Ori and the Will of the Wisps* × *Ender Lilies* (8-pose hand-painted silver-haired heroine, parallax painted vistas, Sobel normal maps, shader spectral spells, 3 seamless 16s stereo orchestral BGM loops).
-  2. **Combat, Movement & SFX**: *Hollow Knight* (coyote time, jump buffer, Monarch Wings, Mantis Claw, Mothwing Dash vs Shade Cloak `1.5s` CD, 4-way Nail + recoil + down-pogo, Parry Clang + stagger, Nail Arts, SOUL vessel + Vengeful Spirit / Howling Wraiths / Desolate Dive, Focus heal vs Dew Flask).
+  2. **Combat, Movement & SFX**: *Hollow Knight*-inspired physics (coyote time, jump buffer, Double Jump, Wall Jump, Dash vs Shadow Dash `1.5s` CD, 4-way blade + recoil + Down Strike, Parry Clang + stagger, Charge Attacks, Energy bar w/ out-of-combat auto-regen + Energy Wave / Rising Blast / Ground Slam, Hold to Heal vs Healing Potion). Always use **plain, universal player-facing terminology** — never HK-specific jargon (`骨钉`/`灵魂`/`帝王之翼`/`蛾翼冲刺`/`SOUL`/`Nail`).
   3. **Roguelite Structure**: *Dead Cells* (seeded 5-room runs, 3 weapons, orange Rally HP, compounding Brutality/Tactics/Survival Power Scrolls, Flawless Kill Streak milestones, Cursed Chests, Spirit Merchant, permanent Sanctuary Altar upgrades).
 - **Repository**: Open-source GitHub repository (`main` branch; code: `MIT`, assets: `CC BY-NC-SA 4.0`; see your local `.git/config` for remote URL).
 
@@ -104,7 +104,7 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 8. **Physics Layers**: `1=World`, `2=OneWay`, `3=Player`, `4=Enemy`, `5=PlayerHitbox`, `6=EnemyHitbox`, `7=Interactable`, `8=Collectible`.
 9. **Art Pipeline Caution**: `tools/process_art.py` re-runs all raw assets if invoked directly. Call `process_heroine_pose()` directly via Python if updating only heroine poses so manually despilled sprites like `tex_moss_trim.png` aren't overwritten.
 10. **Image-Gen Quota**: Nano Banana (`image-generator`) has rate-limit cooldown windows (~5h). Generate in small waves (3–4 parallel calls) with flat `#FF00FF` background and reference image path.
-11. **Versioning (Single Source of Truth)**: Game releases use SemVer (`MAJOR.MINOR.PATCH`) starting at `0.1.0` in `project.godot` (`application/config/version`). Keep `export_presets.cfg` in exact sync (enforced by `TestRunner.gd` Section `[10]`). Internal schema versions (`SAVE_VERSION`, `KEY_LAYOUT_VERSION`) evolve independently. Pushing a `v*` tag triggers CI dual-platform builds.
+11. **Versioning (Single Source of Truth)**: Game releases use SemVer (`MAJOR.MINOR.PATCH`) starting at `0.1.0` in `project.godot` (`application/config/version`; next planned release after playtest approval is **`v0.1.1`**). Keep `export_presets.cfg` in exact sync (enforced by `TestRunner.gd` Section `[10]`). Internal schema versions (`SAVE_VERSION`, `KEY_LAYOUT_VERSION`) evolve independently. Pushing a `v*` tag triggers CI tri-platform builds (`macOS`, `Windows`, `Linux / SteamOS`).
 
 ---
 

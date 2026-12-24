@@ -58,6 +58,11 @@ jobs:
             artifact: "ProjectKnight-Windows-x64"
             out_dir: "build/windows"
             out_file: "build/windows/ProjectKnight-Windows-x64.zip"
+          - platform: linux
+            preset: "Linux / SteamOS"
+            artifact: "ProjectKnight-Linux-SteamOS"
+            out_dir: "build/linux"
+            out_file: "build/linux/ProjectKnight-Linux-SteamOS.zip"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -79,9 +84,13 @@ jobs:
           mkdir -p "${{ matrix.out_dir }}"
           if [ "${{ matrix.platform }}" = "macos" ]; then
             godot --headless --path . --export-release "${{ matrix.preset }}" "${{ matrix.out_file }}"
-          else
+          elif [ "${{ matrix.platform }}" = "windows" ]; then
             godot --headless --path . --export-release "${{ matrix.preset }}" "build/windows/ProjectKnight.exe"
             zip -j "${{ matrix.out_file }}" "build/windows/ProjectKnight.exe"
+          else
+            godot --headless --path . --export-release "${{ matrix.preset }}" "build/linux/ProjectKnight.x86_64"
+            chmod +x "build/linux/ProjectKnight.x86_64"
+            zip -j "${{ matrix.out_file }}" "build/linux/ProjectKnight.x86_64"
           fi
           ls -lh "${{ matrix.out_file }}"
 
@@ -112,15 +121,18 @@ jobs:
           mkdir -p dist
           cp release-artifacts/ProjectKnight-macOS-Universal/ProjectKnight.zip "dist/ProjectKnight-${TAG}-macOS-Universal.zip"
           cp release-artifacts/ProjectKnight-Windows-x64/ProjectKnight-Windows-x64.zip "dist/ProjectKnight-${TAG}-Windows-x64.zip"
+          cp release-artifacts/ProjectKnight-Linux-SteamOS/ProjectKnight-Linux-SteamOS.zip "dist/ProjectKnight-${TAG}-Linux-SteamOS.zip"
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$TAG" \
               "dist/ProjectKnight-${TAG}-macOS-Universal.zip" \
               "dist/ProjectKnight-${TAG}-Windows-x64.zip" \
+              "dist/ProjectKnight-${TAG}-Linux-SteamOS.zip" \
               --repo "${{ github.repository }}" --clobber
           else
             gh release create "$TAG" \
               "dist/ProjectKnight-${TAG}-macOS-Universal.zip" \
               "dist/ProjectKnight-${TAG}-Windows-x64.zip" \
+              "dist/ProjectKnight-${TAG}-Linux-SteamOS.zip" \
               --repo "${{ github.repository }}" \
               --title "Project Knight ${TAG}" \
               --generate-notes

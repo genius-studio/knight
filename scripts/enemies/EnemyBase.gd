@@ -290,8 +290,7 @@ func _die() -> void:
 			player_ref.camera_rig.trigger_slowmo(0.24, 0.25)
 			player_ref.camera_rig.add_zoom_kick(0.075)
 		elif _last_hit_heavy:
-			player_ref.camera_rig.trigger_slowmo(0.13, 0.34)
-			player_ref.camera_rig.add_zoom_kick(0.038)
+			player_ref.camera_rig.add_zoom_kick(0.028)
 	_spawn_death_burst()
 	_spawn_motes(mote_drop)
 	GameState.record_discovery("enemies", enemy_id)
