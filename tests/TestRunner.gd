@@ -17,6 +17,7 @@ func _ready() -> void:
 	_test_exhibition_systems()
 	_test_localization()
 	_test_phase2_and_3()
+	_test_phase4_packaging()
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
@@ -455,3 +456,57 @@ func _test_phase2_and_3() -> void:
 	# Adaptive BGM WAV assets
 	_assert(FileAccess.file_exists("res://assets/audio/bgm_conservatory.wav"), "bgm_conservatory.wav exists")
 	_assert(FileAccess.file_exists("res://assets/audio/bgm_combat_layer.wav"), "bgm_combat_layer.wav exists")
+
+
+func _test_phase4_packaging() -> void:
+	print("[10] Phase 4 Packaging, Save Migration & Telemetry")
+	_assert(FileAccess.file_exists("res://assets/audio/wall_slide.wav"), "wall_slide.wav exists")
+
+	var v1_save := {
+		"version": 1,
+		"bank_motes": 180,
+		"upgrade_ranks": { "vitality_bloom": 1 },
+	}
+	var migrated := GameState.migrate_save_data(v1_save)
+	_assert(int(migrated["version"]) == GameState.SAVE_VERSION, "migrate_save_data upgrades v1 to v%d" % GameState.SAVE_VERSION)
+	_assert(int(migrated["bank_motes"]) == 180, "migrate_save_data preserves bank_motes")
+	_assert(int(migrated["max_ascension_unlocked"]) == 0, "migrate_save_data defaults max_ascension_unlocked to 0")
+	_assert((migrated["discovered_weapons"] as Dictionary).has("luminous_nail"), "migrate_save_data preserves starter weapon")
+
+	var tmp_report := "user://test_run_report.json"
+	var ok := GameState.export_run_report({
+		"seed": 12345,
+		"depth": 2,
+		"rooms_cleared": 4,
+		"kills": 19,
+		"best_streak": 7,
+		"weapon": "Thorn Halberd",
+		"affix": "venomous",
+		"scrolls": { "brutality": 2, "tactics": 1, "survival": 1 },
+		"relic_ids": ["aerial_ballet"],
+		"ascension_level": 1,
+		"victory": true,
+	}, tmp_report)
+	_assert(ok and FileAccess.file_exists(tmp_report), "export_run_report writes atomic JSON report")
+	var rf := FileAccess.open(tmp_report, FileAccess.READ)
+	var rparsed: Variant = JSON.parse_string(rf.get_as_text()) if rf != null else null
+	if rf != null:
+		rf.close()
+	_assert(rparsed is Dictionary and int((rparsed as Dictionary).get("seed", 0)) == 12345 and bool((rparsed as Dictionary).get("victory", false)), "export_run_report JSON valid")
+	var dir := DirAccess.open("user://")
+	if dir != null and FileAccess.file_exists(tmp_report):
+		dir.remove("test_run_report.json")
+
+	_assert(FileAccess.file_exists("res://export_presets.cfg"), "export_presets.cfg exists")
+	var ef := FileAccess.open("res://export_presets.cfg", FileAccess.READ)
+	var etxt := ef.get_as_text() if ef != null else ""
+	if ef != null:
+		ef.close()
+	_assert(etxt.contains("macOS Universal") and etxt.contains("Windows Desktop"), "export_presets.cfg defines macOS & Windows presets")
+
+	_assert(FileAccess.file_exists("res://.github/workflows/ci.yml"), "ci.yml exists")
+	var cf := FileAccess.open("res://.github/workflows/ci.yml", FileAccess.READ)
+	var ctxt := cf.get_as_text() if cf != null else ""
+	if cf != null:
+		cf.close()
+	_assert(ctxt.contains("export-builds"), "ci.yml contains export-builds matrix job")

@@ -1,6 +1,6 @@
 # Roadmap — Project Knight (`knight`)
 
-Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-pose hand-painted silver-haired heroine, adaptive orchestral BGM, full HK skill kit, Dead Cells roguelite loop). Visual Director **8.6/10 APPROVED**, Action **8.4/10**, Newcomer **8.4/10**, Audio **8.6/10**.
+Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-pose hand-painted silver-haired heroine, adaptive orchestral BGM, 1:1 Hollow Knight feel & Monarch Wings VFX, `WASD + J/K/L/H/U/N/F` keyboard layout, Dead Cells roguelite loop, cross-platform export presets & CI). All 5 critics **APPROVED** (**Visual 8.3 · Action 8.8 · Roguelite 8.7 · Newcomer 9.1 · Audio 9.1**, avg **8.8/10**).
 
 ---
 
@@ -10,15 +10,14 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
   - `char_thorn_sentinel.png` (+ `_n.png`) — moss-armored knight with jade-crystal briar tower shield.
   - `char_vine_hopper.png` (+ `_n.png`) — coiled amethyst-emerald leaping predator.
   - `npc_spirit_merchant.png` (+ `_n.png`) — hooded forest sage with amber blossom lantern.
-- [ ] **Shader & Lighting Micro-Polish**:
-  - Soften `VengefulSpiritWave` comet core so it matches `HowlingWraiths` wispy mist quality (`shaders/spell_wisp.gdshader`).
-  - Upgrade melee `SlashFX` crescent to use the same fbm dissolve gradient aesthetic.
-  - Dim remaining bright highlight on `WeaponRack` floating blade and platform hanging blossom in `sanctuary_start`.
-- [ ] **Visual Variety & UI Details**:
-  - Randomize flip/scale/flora density per floating mossy platform slab in `RoomBuilder.gd` to eliminate copy-paste staging.
-  - Add distinct crest/glyph icons on `ScrollChoiceUI` cards (Brutality sword, Tactics bolt, Survival shield).
-  - Add localized subtitle/tooltip hover badges on HUD relic chips.
-- [ ] **Re-run 5-BC Dead Cells Critic** to push Roguelite score `7.4 → 8.5+ APPROVED` (verify economy pacing, flask economy, and build synergies across Depth 1 → Depth 2).
+- [x] **Shader & Lighting Micro-Polish**:
+  - Softened `VengefulSpiritWave` comet core (`shaders/spell_wisp.gdshader`) and upgraded melee `SlashFX` crescent with subtle `fbm` mist dissolve (`shaders/slash_arc.gdshader`).
+  - Dimmed bright highlights on `WeaponRack` floating blade and platform hanging blossom in `sanctuary_start`.
+- [x] **Visual Variety & UI Details**:
+  - Randomized underside arch, wave, moss tint/flip, fern density, and lantern placement per floating mossy platform slab in `RoomBuilder.gd`.
+  - Added distinct vector crest emblems on `ScrollChoiceUI` cards (Brutality crossed blade, Tactics arcane bolt, Survival kite shield).
+  - Added localized hover/tooltip panels on HUD relic chips (`HUD.gd`).
+- [x] **Re-run 5-BC Dead Cells Critic** — Roguelite score cleared **`7.4 → 8.7 / 10 APPROVED`** (all 5 critics APPROVED).
 
 **Exit Criteria**: All 5 critic roles ≥ **8.4/10 (`APPROVED`)**, zero placeholder geometry in active rooms.
 
@@ -46,7 +45,7 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
 ## Phase 3 — Game Feel, Audio Depth & Accessibility (Core Systems Completed!)
 **Goal**: Raise kinesthetics and accessibility to full commercial indie release quality.
 - [ ] **Full Animation Fluidity**: Secondary hand-painted heroine poses (`wall_slide`, `hurt`, `death`, `parry_stance`, `up_slash`, `down_pogo`) once image-gen quota opens. (Hurt recoil tilt & skin tinting active.)
-- [x] **Adaptive Music Layers**: Added `bgm_conservatory.wav` + phase-locked `bgm_combat_layer.wav` dynamically faded by `AudioManager.set_combat_intensity()` (45 WAVs total).
+- [x] **Adaptive Music & Foley**: Added `bgm_conservatory.wav`, phase-locked unpitched `bgm_combat_layer.wav`, equal-power BGM crossfades, pause low-pass filter, full HK SFX overhaul, and `wall_slide.wav` foley (46 WAVs total).
 - [x] **Accessibility & Controls**:
   - In-game **Key Rebinding** menu (`SettingsManager` + `PauseUI`) persisted in `user://settings.json` with live prompt updates and Reset Defaults.
   - **Assist Mode** sliders (Damage Taken `50–100%`, Enemy Speed `70–100%`, Screen Shake, Hitstop intensity).
@@ -59,9 +58,9 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
 
 ## Phase 4 — Cross-Platform Packaging, Performance & Release Prep
 **Goal**: Ship-ready macOS & Windows builds.
-- [ ] **Export Presets & CI Builds**: Add `export_presets.cfg` and GitHub Actions build jobs for macOS Universal (`.app`/`.dmg`, codesign/notarize ready) and Windows (`x86_64` `.exe`).
-- [ ] **Performance Profiling**: Target rock-solid `60–120 FPS` at `1080p` / `1440p` on M1 Air & mid-range GTX 1650; eliminate `ObjectDB` exit leak warnings (`6 instances / 3 resources`).
-- [ ] **Playtest Telemetry & QA**: Local run summary export, crash-safe atomic saves with schema migration, Steam Cloud save compatibility (`user://save_data.json` & `user://settings.json`).
+- [x] **Export Presets & CI Builds**: Added `export_presets.cfg` (`macOS Universal` + `Windows Desktop` `x86_64`) and GitHub Actions `export-builds` matrix job in `.github/workflows/ci.yml` (`workflow_dispatch` + `v*` tags).
+- [ ] **Performance Profiling**: Target rock-solid `60–120 FPS` at `1080p` / `1440p` on M1 Air & mid-range GTX 1650 (shutdown cleanup added in `AudioManager`, `LocaleManager`, and `Main`).
+- [x] **Playtest Telemetry & QA**: Atomic run report export (`user://last_run_report.json`), versioned save schema migration (`migrate_save_data()` with `.bak` backup), Steam Cloud save compatibility (`user://save_data.json` & `user://settings.json`).
 - [ ] **Storefront Pack**: Steam capsule art, 60-second gameplay trailer captured via scripted camera, localized English & Simplified Chinese store copy.
 
 **Exit Criteria**: Signed macOS + Windows demo packages tested on clean machines, ready for Steam Next Fest / exhibition booth submission.

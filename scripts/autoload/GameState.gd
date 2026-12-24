@@ -137,6 +137,8 @@ func end_run(victory: bool = false) -> void:
 		unlock_next_ascension()
 	save_meta()
 	var summary := {
+		"timestamp_unix": int(Time.get_unix_time_from_system()),
+		"seed": run_seed,
 		"depth": depth,
 		"rooms_cleared": rooms_cleared,
 		"kills": run_kills,
@@ -144,12 +146,46 @@ func end_run(victory: bool = false) -> void:
 		"motes_earned": run_motes,
 		"bank_motes": bank_motes,
 		"relics": relics.duplicate(true),
+		"relic_ids": relic_ids.keys(),
 		"scrolls": scrolls.duplicate(),
 		"weapon": get_active_weapon().get("name", "Luminous Nail"),
+		"affix": current_weapon_affix,
+		"ascension_level": ascension_level,
 		"victory": victory,
 	}
+	export_run_report(summary)
 	boss_updated.emit(false, "", 0.0, 1.0)
 	run_ended.emit(victory, summary)
+
+
+func export_run_report(summary: Dictionary, path: String = "user://last_run_report.json") -> bool:
+	var report := {
+		"version": SAVE_VERSION,
+		"timestamp_unix": int(summary.get("timestamp_unix", Time.get_unix_time_from_system())),
+		"seed": int(summary.get("seed", run_seed)),
+		"depth": int(summary.get("depth", depth)),
+		"rooms_cleared": int(summary.get("rooms_cleared", rooms_cleared)),
+		"kills": int(summary.get("kills", run_kills)),
+		"best_streak": int(summary.get("best_streak", best_streak)),
+		"weapon": String(summary.get("weapon", get_active_weapon().get("name", "Luminous Nail"))),
+		"affix": String(summary.get("affix", current_weapon_affix)),
+		"scrolls": (summary.get("scrolls", scrolls) as Dictionary).duplicate(),
+		"relic_ids": summary.get("relic_ids", relic_ids.keys()),
+		"ascension_level": int(summary.get("ascension_level", ascension_level)),
+		"victory": bool(summary.get("victory", false)),
+	}
+	var tmp_path := path + ".tmp"
+	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(report, "  "))
+	file.close()
+	var dir := DirAccess.open(path.get_base_dir())
+	if dir != null:
+		if FileAccess.file_exists(path):
+			dir.remove(path.get_file())
+		return dir.rename(tmp_path.get_file(), path.get_file()) == OK
+	return false
 
 
 func get_active_weapon() -> Dictionary:
@@ -670,25 +706,45 @@ func serialize_meta() -> Dictionary:
 	}
 
 
+func migrate_save_data(data: Dictionary) -> Dictionary:
+	var out := data.duplicate(true)
+	var ver := int(out.get("version", 1))
+	out["version"] = SAVE_VERSION
+	out["bank_motes"] = maxi(0, int(out.get("bank_motes", 0)))
+	out["upgrade_ranks"] = (out.get("upgrade_ranks", {}) as Dictionary).duplicate() if out.get("upgrade_ranks", {}) is Dictionary else {}
+	out["best_depth"] = maxi(1, int(out.get("best_depth", 1)))
+	out["best_streak"] = maxi(0, int(out.get("best_streak", 0)))
+	out["total_runs"] = maxi(0, int(out.get("total_runs", 0)))
+	out["total_kills"] = maxi(0, int(out.get("total_kills", 0)))
+	if ver < 3 and not out.has("max_ascension_unlocked"):
+		out["max_ascension_unlocked"] = 0
+	out["max_ascension_unlocked"] = clampi(int(out.get("max_ascension_unlocked", 0)), 0, 3)
+	out["ascension_level"] = clampi(int(out.get("ascension_level", 0)), 0, int(out["max_ascension_unlocked"]))
+	out["active_skin_id"] = String(out.get("active_skin_id", "moonlit_silver"))
+	out["discovered_relics"] = (out.get("discovered_relics", {}) as Dictionary).duplicate() if out.get("discovered_relics", {}) is Dictionary else {}
+	out["discovered_weapons"] = (out.get("discovered_weapons", { "luminous_nail": true }) as Dictionary).duplicate() if out.get("discovered_weapons", {}) is Dictionary else { "luminous_nail": true }
+	if not (out["discovered_weapons"] as Dictionary).has("luminous_nail"):
+		(out["discovered_weapons"] as Dictionary)["luminous_nail"] = true
+	out["discovered_enemies"] = (out.get("discovered_enemies", {}) as Dictionary).duplicate() if out.get("discovered_enemies", {}) is Dictionary else {}
+	out["discovered_lore"] = (out.get("discovered_lore", {}) as Dictionary).duplicate() if out.get("discovered_lore", {}) is Dictionary else {}
+	return out
+
+
 func deserialize_meta(data: Dictionary) -> void:
-	bank_motes = maxi(0, int(data.get("bank_motes", 0)))
-	var ur: Variant = data.get("upgrade_ranks", {})
-	upgrade_ranks = ur.duplicate() if ur is Dictionary else {}
-	best_depth = maxi(1, int(data.get("best_depth", 1)))
-	best_streak = maxi(0, int(data.get("best_streak", 0)))
-	total_runs = maxi(0, int(data.get("total_runs", 0)))
-	total_kills = maxi(0, int(data.get("total_kills", 0)))
-	max_ascension_unlocked = clampi(int(data.get("max_ascension_unlocked", 0)), 0, 3)
-	ascension_level = clampi(int(data.get("ascension_level", 0)), 0, max_ascension_unlocked)
-	active_skin_id = String(data.get("active_skin_id", "moonlit_silver"))
-	var dr: Variant = data.get("discovered_relics", {})
-	discovered_relics = dr.duplicate() if dr is Dictionary else {}
-	var dw: Variant = data.get("discovered_weapons", { "luminous_nail": true })
-	discovered_weapons = dw.duplicate() if dw is Dictionary else { "luminous_nail": true }
-	var de: Variant = data.get("discovered_enemies", {})
-	discovered_enemies = de.duplicate() if de is Dictionary else {}
-	var dl: Variant = data.get("discovered_lore", {})
-	discovered_lore = dl.duplicate() if dl is Dictionary else {}
+	var m := migrate_save_data(data)
+	bank_motes = int(m["bank_motes"])
+	upgrade_ranks = (m["upgrade_ranks"] as Dictionary).duplicate()
+	best_depth = int(m["best_depth"])
+	best_streak = int(m["best_streak"])
+	total_runs = int(m["total_runs"])
+	total_kills = int(m["total_kills"])
+	max_ascension_unlocked = int(m["max_ascension_unlocked"])
+	ascension_level = int(m["ascension_level"])
+	active_skin_id = String(m["active_skin_id"])
+	discovered_relics = (m["discovered_relics"] as Dictionary).duplicate()
+	discovered_weapons = (m["discovered_weapons"] as Dictionary).duplicate()
+	discovered_enemies = (m["discovered_enemies"] as Dictionary).duplicate()
+	discovered_lore = (m["discovered_lore"] as Dictionary).duplicate()
 
 
 func save_meta(path: String = SAVE_PATH) -> bool:
@@ -716,7 +772,15 @@ func load_meta(path: String = SAVE_PATH) -> bool:
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
 	if parsed is Dictionary:
-		deserialize_meta(parsed)
+		var raw := parsed as Dictionary
+		var prev_ver := int(raw.get("version", 1))
+		deserialize_meta(raw)
+		if prev_ver < SAVE_VERSION and path == SAVE_PATH:
+			var bak := FileAccess.open(path + ".bak", FileAccess.WRITE)
+			if bak != null:
+				bak.store_string(JSON.stringify(raw, "  "))
+				bak.close()
+			save_meta(path)
 		return true
 	return false
 

@@ -86,6 +86,12 @@ func _parse_cli_locale() -> String:
 	return ""
 
 
+func _exit_tree() -> void:
+	_sans_font = null
+	_serif_font = null
+	_tables.clear()
+
+
 func get_ui_font(serif: bool = false) -> Font:
 	if _sans_font == null or _serif_font == null:
 		_init_fonts()

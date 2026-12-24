@@ -23,6 +23,9 @@ var _boss_panel: VBoxContainer
 var _boss_name_label: Label
 var _boss_fill_panel: Panel
 var _relics_box: HBoxContainer
+var _relic_tooltip_panel: PanelContainer
+var _relic_tooltip_title: Label
+var _relic_tooltip_desc: Label
 var _prompt_pill: PanelContainer
 var _prompt_label: Label
 var _prompt_suppressed: bool = false
@@ -376,6 +379,34 @@ func _build_ui() -> void:
 	_relics_box.add_theme_constant_override("separation", 10)
 	root.add_child(_relics_box)
 
+	_relic_tooltip_panel = PanelContainer.new()
+	_relic_tooltip_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_relic_tooltip_panel.offset_left = 34
+	_relic_tooltip_panel.offset_bottom = -84
+	_relic_tooltip_panel.offset_top = -170
+	_relic_tooltip_panel.visible = false
+	_relic_tooltip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rt_st := _make_glass_style(Color(0.025, 0.065, 0.125, 0.94), Color(0.84, 0.74, 0.46, 0.85), 8, 2)
+	rt_st.content_margin_left = 14
+	rt_st.content_margin_right = 14
+	rt_st.content_margin_top = 8
+	rt_st.content_margin_bottom = 8
+	_relic_tooltip_panel.add_theme_stylebox_override("panel", rt_st)
+	var rt_vb := VBoxContainer.new()
+	rt_vb.add_theme_constant_override("separation", 3)
+	_relic_tooltip_panel.add_child(rt_vb)
+	_relic_tooltip_title = Label.new()
+	_relic_tooltip_title.add_theme_font_override("font", LocaleManager.get_ui_font(true))
+	_relic_tooltip_title.add_theme_font_size_override("font_size", 15)
+	rt_vb.add_child(_relic_tooltip_title)
+	_relic_tooltip_desc = Label.new()
+	_relic_tooltip_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_relic_tooltip_desc.custom_minimum_size = Vector2(300, 0)
+	_relic_tooltip_desc.add_theme_font_size_override("font_size", 13)
+	_relic_tooltip_desc.add_theme_color_override("font_color", Color(0.88, 0.94, 0.96))
+	rt_vb.add_child(_relic_tooltip_desc)
+	root.add_child(_relic_tooltip_panel)
+
 	# Bottom-right dynamic controls hint
 	_controls_label = Label.new()
 	_controls_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -502,8 +533,13 @@ func _on_curse_changed(rem: int) -> void:
 func _on_relics_changed(relic_list: Array) -> void:
 	for c in _relics_box.get_children():
 		c.queue_free()
+	if _relic_tooltip_panel != null:
+		_relic_tooltip_panel.visible = false
 	for r in relic_list:
 		var badge := PanelContainer.new()
+		var rid := String(r.get("id", ""))
+		var rname := LocaleManager.entity_field("relics", rid, "name", String(r.get("name", "Relic")))
+		var rdesc := LocaleManager.entity_field("relics", rid, "desc", String(r.get("description", "")))
 		var col := Color(String(r.get("color", "#5ef2ff")))
 		var st := _make_glass_style(Color(0.03, 0.09, 0.15, 0.88), col, 10, 2)
 		st.content_margin_left = 12
@@ -511,8 +547,21 @@ func _on_relics_changed(relic_list: Array) -> void:
 		st.content_margin_top = 5
 		st.content_margin_bottom = 5
 		badge.add_theme_stylebox_override("panel", st)
+		badge.mouse_filter = Control.MOUSE_FILTER_STOP
+		badge.tooltip_text = "%s\n%s" % [rname, rdesc]
+		badge.mouse_entered.connect(func():
+			if _relic_tooltip_panel != null:
+				_relic_tooltip_title.text = rname
+				_relic_tooltip_title.add_theme_color_override("font_color", col.lightened(0.25))
+				_relic_tooltip_desc.text = rdesc
+				_relic_tooltip_panel.visible = true
+		)
+		badge.mouse_exited.connect(func():
+			if _relic_tooltip_panel != null:
+				_relic_tooltip_panel.visible = false
+		)
 		var lbl := Label.new()
-		lbl.text = LocaleManager.entity_field("relics", String(r.get("id", "")), "name", String(r.get("name", "Relic")))
+		lbl.text = rname
 		lbl.add_theme_font_size_override("font_size", 13)
 		lbl.add_theme_color_override("font_color", col.lightened(0.28))
 		badge.add_child(lbl)

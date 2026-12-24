@@ -129,6 +129,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _camera != null:
+		_camera.clear_hitstop()
 	GlowTextureFactory.clear_cache()
 
 

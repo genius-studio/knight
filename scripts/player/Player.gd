@@ -83,6 +83,7 @@ var _was_grounded: bool = true
 var _dead: bool = false
 var _interactables: Array[Node] = []
 var _footstep_timer: float = 0.0
+var _wall_slide_sfx_timer: float = 0.0
 var _focus_hum_played: bool = false
 
 
@@ -393,6 +394,12 @@ func _physics_process(delta: float) -> void:
 			_wall_slide_dir = -signf(wall_normal.x)
 			_air_dash_available = true
 			_jumps_left = 1 + int(mods["extra_jumps"])
+			_wall_slide_sfx_timer -= delta
+			if _wall_slide_sfx_timer <= 0.0:
+				_wall_slide_sfx_timer = 0.20
+				AudioManager.play_sfx("wall_slide", -11.5, 0.10)
+	else:
+		_wall_slide_sfx_timer = 0.0
 
 	if _is_diving:
 		_invuln_timer = maxf(_invuln_timer, 0.2)

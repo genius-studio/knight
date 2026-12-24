@@ -357,14 +357,17 @@ static func _build_one_way_platform(
 	body.add_child(col)
 	parent.add_child(body)
 
-	# Sculpted organic mossy stone slab with painterly texture & normal map
+	# Sculpted organic mossy stone slab with deterministic per-platform silhouette variety
+	var arch_depth := rng.randf_range(28.0, 46.0)
+	var wave_freq := rng.randf_range(0.045, 0.075)
+	var wave_phase := rng.randf_range(0.0, TAU)
 	var slab_pts := PackedVector2Array([Vector2(x + 4, y), Vector2(x + w - 4, y)])
 	var under_steps := 12
 	for i in range(under_steps + 1):
 		var t := float(i) / float(under_steps)
 		var ux := lerpf(x + w, x, t)
 		var arch := sin(t * PI)
-		var uy := y + 22.0 + arch * 38.0 + sin(ux * 0.06) * 7.0
+		var uy := y + 22.0 + arch * arch_depth + sin(ux * wave_freq + wave_phase) * 7.5
 		slab_pts.append(Vector2(ux, uy))
 	var slab := Polygon2D.new()
 	slab.polygon = slab_pts
@@ -375,19 +378,21 @@ static func _build_one_way_platform(
 		mat.shader = terrain_shader
 		mat.set_shader_parameter("top_y", y)
 		mat.set_shader_parameter("platform_height", 68.0)
-		mat.set_shader_parameter("crevice_darken", 0.45)
+		mat.set_shader_parameter("crevice_darken", rng.randf_range(0.40, 0.52))
 		slab.material = mat
 	else:
 		slab.color = Color(0.045, 0.125, 0.165, 1.0)
 	parent.add_child(slab)
 
-	# Drape lush moss trim along platform lip
+	# Drape lush moss trim along platform lip with randomized flip parity & subtle tint
+	var trim_flip_base := rng.randi() % 2
+	var trim_tint := Color(rng.randf_range(0.90, 1.04), 1.0, rng.randf_range(0.92, 1.04), 1.0)
 	if moss_trim != null:
 		var ts := moss_trim.get_size()
-		var strip_h := 46.0
+		var strip_h := rng.randf_range(42.0, 50.0)
 		var strip_w := strip_h * (ts.x / maxf(ts.y, 1.0))
 		var cur_x := x - 8.0
-		var idx := 0
+		var idx := trim_flip_base
 		while cur_x < x + w - 12.0:
 			var draw_w := minf(strip_w, (x + w + 8.0) - cur_x)
 			var seg := Sprite2D.new()
@@ -398,6 +403,7 @@ static func _build_one_way_platform(
 			seg.scale = Vector2(strip_w / maxf(ts.x, 1.0), strip_h / maxf(ts.y, 1.0))
 			seg.position = Vector2(cur_x, y - 14.0)
 			seg.flip_h = (idx % 2 == 1)
+			seg.modulate = trim_tint
 			seg.z_index = 1
 			parent.add_child(seg)
 			cur_x += strip_w - 22.0
@@ -410,26 +416,26 @@ static func _build_one_way_platform(
 	rim.z_index = 2
 	parent.add_child(rim)
 
-	# Hanging painterly ferns & glowing lantern blossom underneath
+	# Hanging painterly ferns & glowing lantern blossom underneath with varied density
 	var grass_shader := load("res://shaders/foliage_sway.gdshader")
 	if fern_tex != null:
-		var f_count := maxi(1, int(w / 145.0))
+		var f_count := maxi(1, int(w / rng.randf_range(120.0, 175.0)))
 		for i in range(f_count):
-			var fx := x + 48.0 + float(i) * ((w - 96.0) / maxf(1.0, float(f_count - 1)))
+			var fx := x + 44.0 + float(i) * ((w - 88.0) / maxf(1.0, float(f_count - 1))) + rng.randf_range(-14.0, 14.0)
 			var fern := Sprite2D.new()
 			fern.texture = fern_tex
 			var fs := fern_tex.get_size()
-			var fsc := rng.randf_range(0.24, 0.34)
+			var fsc := rng.randf_range(0.20, 0.36)
 			fern.scale = Vector2(fsc, -fsc)
 			fern.offset = Vector2(0, -fs.y * 0.42)
-			fern.position = Vector2(fx, y + 36.0)
-			fern.flip_h = (i % 2 == 1)
-			fern.modulate = Color(0.80, 0.96, 0.90, 0.92)
+			fern.position = Vector2(clampf(fx, x + 28.0, x + w - 28.0), y + rng.randf_range(30.0, 42.0))
+			fern.flip_h = (rng.randf() > 0.5)
+			fern.modulate = Color(rng.randf_range(0.74, 0.88), rng.randf_range(0.92, 1.0), rng.randf_range(0.84, 0.96), 0.92)
 			var fmat := ShaderMaterial.new()
 			fmat.shader = grass_shader
 			fmat.set_shader_parameter("hang_down", 1.0)
-			fmat.set_shader_parameter("sway_amount", 5.0)
-			fmat.set_shader_parameter("sway_speed", rng.randf_range(1.3, 2.0))
+			fmat.set_shader_parameter("sway_amount", rng.randf_range(3.5, 6.2))
+			fmat.set_shader_parameter("sway_speed", rng.randf_range(1.2, 2.2))
 			fern.material = fmat
 			parent.add_child(fern)
 
@@ -437,10 +443,10 @@ static func _build_one_way_platform(
 		var lantern := Sprite2D.new()
 		lantern.texture = lantern_tex
 		var ls := lantern_tex.get_size()
-		var lsc := 0.34
+		var lsc := rng.randf_range(0.28, 0.38)
 		lantern.scale = Vector2(lsc, lsc)
 		lantern.offset = Vector2(0, ls.y * 0.45)
-		lantern.position = Vector2(x + w * rng.randf_range(0.28, 0.72), y + 34.0)
+		lantern.position = Vector2(x + w * rng.randf_range(0.22, 0.78), y + 34.0)
 		lantern.modulate = Color(0.84, 0.86, 0.78, 0.94)
 		parent.add_child(lantern)
 

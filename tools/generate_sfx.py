@@ -540,6 +540,21 @@ def gen_chime_seq(filename: str, freqs: list[float], step: float, decay: float) 
     write_wav_mono(filename, out, 0.80)
 
 
+def gen_wall_slide() -> None:
+    """Soft dry stone-and-cloak friction scrape for Mantis Claw wall sliding."""
+    rng = random.Random(det_seed("wall_slide"))
+    dur = 0.16
+    n = int(SR * dur)
+    grain = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.44), 0.88)
+    out = []
+    for i in range(n):
+        t = i / SR
+        p = t / dur
+        env = math.sin(math.pi * min(1.0, p ** 0.7)) * (0.72 + 0.28 * math.sin(2.0 * math.pi * 24.0 * t))
+        out.append(grain[i] * env)
+    write_wav_mono("wall_slide.wav", out, 0.56)
+
+
 def gen_foley_tap(filename: str, f0: float, dur: float, noise_mix: float = 0.62) -> None:
     rng = random.Random(det_seed(filename))
     n = int(SR * dur)
@@ -683,6 +698,7 @@ def main() -> None:
     gen_jump("pogo_bounce.wav", 0.135, pogo=True)
     gen_foley_tap("footstep.wav", 150.0, 0.045, 0.68)
     gen_foley_tap("land_thud.wav", 118.0, 0.10, 0.56)
+    gen_wall_slide()
     gen_mothwing_dash()
     gen_shade_cloak()
 

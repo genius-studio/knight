@@ -68,7 +68,7 @@ func _rebuild_cards() -> void:
 		var sid := String(d["id"])
 		var col: Color = d["col"]
 		var outer := PanelContainer.new()
-		outer.custom_minimum_size = Vector2(276, 300)
+		outer.custom_minimum_size = Vector2(276, 344)
 		var ost := StyleBoxFlat.new()
 		ost.bg_color = Color(0.035, 0.075, 0.125, 0.95)
 		ost.border_color = col.lerp(Color(0.86, 0.76, 0.50), 0.35)
@@ -96,8 +96,15 @@ func _rebuild_cards() -> void:
 		outer.add_child(inner)
 
 		var cvb := VBoxContainer.new()
-		cvb.add_theme_constant_override("separation", 14)
+		cvb.add_theme_constant_override("separation", 12)
 		inner.add_child(cvb)
+
+		var crest_wrap := CenterContainer.new()
+		cvb.add_child(crest_wrap)
+		var crest := ScrollCrestWidget.new()
+		crest.setup(sid, col)
+		crest.custom_minimum_size = Vector2(46, 46)
+		crest_wrap.add_child(crest)
 
 		var nl := Label.new()
 		nl.text = LocaleManager.t("ui.scroll." + sid, sid.to_upper())
@@ -161,3 +168,58 @@ func open_scroll() -> void:
 	visible = true
 	if _first_btn != null:
 		_first_btn.grab_focus()
+
+
+class ScrollCrestWidget extends Control:
+	var _stat_id: String = "brutality"
+	var _accent: Color = Color.WHITE
+
+	func setup(stat_id: String, accent: Color) -> void:
+		_stat_id = stat_id
+		_accent = accent
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var gold := Color(0.94, 0.84, 0.56, 0.92)
+		draw_circle(c, 21.0, Color(_accent.r, _accent.g, _accent.b, 0.14))
+		draw_arc(c, 20.0, 0.0, TAU, 28, Color(_accent.r, _accent.g, _accent.b, 0.55), 1.6, true)
+		if _stat_id == "brutality":
+			# Crossed crimson-gold blade emblem
+			draw_line(c + Vector2(-11, 11), c + Vector2(11, -11), _accent.lightened(0.25), 3.4, true)
+			draw_line(c + Vector2(-4, 1), c + Vector2(3, 8), gold, 2.6, true)
+			draw_line(c + Vector2(11, 11), c + Vector2(-11, -11), gold, 2.4, true)
+			draw_line(c + Vector2(4, 1), c + Vector2(-3, 8), _accent.lightened(0.15), 2.4, true)
+		elif _stat_id == "tactics":
+			# Violet arcane lightning / star-bolt emblem
+			var bolt := PackedVector2Array([
+				c + Vector2(3, -14),
+				c + Vector2(-8, 1),
+				c + Vector2(-1, 1),
+				c + Vector2(-4, 14),
+				c + Vector2(8, -2),
+				c + Vector2(1, -2),
+			])
+			draw_colored_polygon(bolt, _accent.lightened(0.24))
+			draw_polyline(PackedVector2Array([
+				c + Vector2(3, -14), c + Vector2(-8, 1), c + Vector2(-1, 1),
+				c + Vector2(-4, 14), c + Vector2(8, -2), c + Vector2(1, -2), c + Vector2(3, -14)
+			]), gold, 1.4, true)
+		else:
+			# Emerald-gold kite shield with bright diamond core
+			var shield := PackedVector2Array([
+				c + Vector2(0, -13),
+				c + Vector2(11, -8),
+				c + Vector2(9, 4),
+				c + Vector2(0, 14),
+				c + Vector2(-9, 4),
+				c + Vector2(-11, -8),
+			])
+			draw_colored_polygon(shield, Color(_accent.r, _accent.g, _accent.b, 0.36))
+			draw_polyline(PackedVector2Array([
+				c + Vector2(0, -13), c + Vector2(11, -8), c + Vector2(9, 4),
+				c + Vector2(0, 14), c + Vector2(-9, 4), c + Vector2(-11, -8), c + Vector2(0, -13)
+			]), gold, 2.0, true)
+			draw_colored_polygon(PackedVector2Array([
+				c + Vector2(0, -5), c + Vector2(5, 0), c + Vector2(0, 6), c + Vector2(-5, 0)
+			]), _accent.lightened(0.35))

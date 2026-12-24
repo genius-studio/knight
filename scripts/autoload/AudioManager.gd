@@ -27,7 +27,7 @@ const SFX_NAMES := [
 	"slash_1", "slash_2", "slash_3",
 	"nail_swing_up", "nail_swing_down", "great_slash", "cyclone_slash",
 	"hit_impact", "hit_crit", "nail_hit_armor", "parry_clang",
-	"pogo_bounce", "jump", "double_jump", "footstep", "land_thud",
+	"pogo_bounce", "jump", "double_jump", "footstep", "land_thud", "wall_slide",
 	"dash", "shade_cloak", "slam_impact",
 	"spirit_lance", "spell_howling_wraiths", "spell_desolate_dive", "dive_windup",
 	"focus_channel", "focus_complete",
@@ -175,11 +175,18 @@ func play_bgm(track_key: String, fade_sec: float = 1.2) -> void:
 
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
-	_fade_tween = create_tween().set_parallel(true)
-	_fade_tween.tween_property(incoming, "volume_db", _bgm_target_db + _duck_db, fade_sec).set_ease(Tween.EASE_OUT)
-	if outgoing.playing:
-		_fade_tween.tween_property(outgoing, "volume_db", -52.0, fade_sec)
-		_fade_tween.chain().tween_callback(outgoing.stop)
+	# Equal-power amplitude crossfade so biome transitions never dip in perceived loudness
+	var out_playing := outgoing.playing
+	_fade_tween = create_tween()
+	_fade_tween.tween_method(func(t: float):
+		var in_gain := sin(t * PI * 0.5)
+		incoming.volume_db = _bgm_target_db + _duck_db + linear_to_db(maxf(in_gain, 0.0001))
+		if out_playing and outgoing != null:
+			var out_gain := cos(t * PI * 0.5)
+			outgoing.volume_db = _bgm_target_db + _duck_db + linear_to_db(maxf(out_gain, 0.0001))
+	, 0.0, 1.0, fade_sec)
+	if out_playing:
+		_fade_tween.tween_callback(outgoing.stop)
 
 
 func set_combat_intensity(active: bool, fade_sec: float = 0.85) -> void:
@@ -230,6 +237,26 @@ func duck_bgm(duck_db: float = -7.5, hold_and_release: float = 0.50) -> void:
 		if _combat_active and _combat_layer != null and _combat_layer.playing and (_combat_tween == null or not _combat_tween.is_valid()):
 			_combat_layer.volume_db = _combat_target_db + _duck_db
 	, duck_db, 0.0, hold_and_release).set_ease(Tween.EASE_OUT)
+
+
+func _exit_tree() -> void:
+	for tw in [_fade_tween, _combat_tween, _duck_tween]:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	if _bgm_a != null:
+		_bgm_a.stop()
+		_bgm_a.stream = null
+	if _bgm_b != null:
+		_bgm_b.stop()
+		_bgm_b.stream = null
+	if _combat_layer != null:
+		_combat_layer.stop()
+		_combat_layer.stream = null
+	for p in _sfx_players:
+		if p != null:
+			p.stop()
+			p.stream = null
+	_streams.clear()
 
 
 func play_sfx(sfx_name: String, volume_db: float = -4.0, pitch_variance: float = 0.06) -> void:

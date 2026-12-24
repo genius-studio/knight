@@ -11,6 +11,7 @@ var _core_color: Color = Color(0.96, 0.99, 1.0, 1.0)
 var _edge_color: Color = Color(0.76, 0.94, 0.98, 0.92)
 var _thickness: float = 24.0
 var _is_shockwave: bool = false
+var _arc_mat: ShaderMaterial = null
 
 
 func setup(
@@ -66,9 +67,16 @@ func setup(
 					_start_angle = PI + 1.25
 					_end_angle = PI - 1.2
 
-	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	material = mat
+	if is_shockwave:
+		var mat := CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = mat
+	else:
+		_arc_mat = ShaderMaterial.new()
+		_arc_mat.shader = load("res://shaders/slash_arc.gdshader")
+		_arc_mat.set_shader_parameter("progress", 0.0)
+		_arc_mat.set_shader_parameter("mist_strength", 0.28)
+		material = _arc_mat
 
 
 func _ready() -> void:
@@ -94,6 +102,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
+	if _arc_mat != null:
+		_arc_mat.set_shader_parameter("progress", clampf(_elapsed / _duration, 0.0, 1.0))
 	if _elapsed >= _duration:
 		queue_free()
 		return

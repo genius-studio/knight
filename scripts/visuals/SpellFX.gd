@@ -400,9 +400,9 @@ class MonarchWingsFX extends Node2D:
 		draw_texture_rect(GlowTextureFactory.get_soft_dot(48), Rect2(-26, -24 + beat_y * 0.25, 52, 48), false, Color(vein_col.r, vein_col.g, vein_col.b, 0.32 * alpha))
 
 		for s in [-1.0, 1.0]:
-			# Upper sweeping moth forewing
+			# Scale every X coordinate proportionally to `span` so polygons never self-intersect during unfurl
 			var fore := PackedVector2Array([
-				Vector2(s * 6.0, -4.0 + beat_y * 0.15),
+				Vector2(s * span * 0.06, -4.0 * unfurl + beat_y * 0.15),
 				Vector2(s * span * 0.42, -34.0 * unfurl + beat_y * 0.55),
 				Vector2(s * span * 0.86, -42.0 * unfurl + beat_y * 0.88),
 				Vector2(s * span, -16.0 * unfurl + beat_y),
@@ -410,31 +410,31 @@ class MonarchWingsFX extends Node2D:
 				Vector2(s * span * 0.40, 16.0 * unfurl + beat_y * 0.45),
 			])
 			draw_colored_polygon(fore, fill_col)
-			# Scalloped delicate lower hindwing
+			# Scalloped delicate lower hindwing (strictly convex-friendly CCW/CW ordering)
 			var hind := PackedVector2Array([
-				Vector2(s * 6.0, 4.0 + beat_y * 0.15),
+				Vector2(s * span * 0.06, 4.0 * unfurl + beat_y * 0.15),
 				Vector2(s * span * 0.46, 12.0 * unfurl + beat_y * 0.50),
 				Vector2(s * span * 0.68, 36.0 * unfurl + beat_y * 0.90),
 				Vector2(s * span * 0.44, 52.0 * unfurl + beat_y * 0.96),
 				Vector2(s * span * 0.22, 44.0 * unfurl + beat_y * 0.70),
-				Vector2(s * 10.0, 24.0 + beat_y * 0.30),
+				Vector2(s * span * 0.09, 24.0 * unfurl + beat_y * 0.30),
 			])
 			draw_colored_polygon(hind, inner_col)
 			# Crisp leading-edge vein & inner delicate gossamer filaments
 			draw_polyline(PackedVector2Array([
-				Vector2(s * 6.0, -4.0 + beat_y * 0.15),
+				Vector2(s * span * 0.06, -4.0 * unfurl + beat_y * 0.15),
 				Vector2(s * span * 0.42, -34.0 * unfurl + beat_y * 0.55),
 				Vector2(s * span * 0.86, -42.0 * unfurl + beat_y * 0.88),
 				Vector2(s * span, -16.0 * unfurl + beat_y),
 			]), vein_col, 2.6, true)
 			draw_line(
-				Vector2(s * 10.0, -2.0 + beat_y * 0.2),
+				Vector2(s * span * 0.09, -2.0 * unfurl + beat_y * 0.2),
 				Vector2(s * span * 0.74, -8.0 * unfurl + beat_y * 0.80),
 				Color(vein_col.r, vein_col.g, vein_col.b, 0.58 * alpha),
 				1.6, true
 			)
 			draw_line(
-				Vector2(s * 10.0, 4.0 + beat_y * 0.2),
+				Vector2(s * span * 0.09, 4.0 * unfurl + beat_y * 0.2),
 				Vector2(s * span * 0.42, 42.0 * unfurl + beat_y * 0.88),
 				Color(vein_col.r, vein_col.g, vein_col.b, 0.48 * alpha),
 				1.4, true
