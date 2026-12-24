@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 signal player_died
 signal player_hurt(intensity: float)
+signal impact_flash_requested(intensity: float, col: Color)
 signal interact_prompt_changed(text: String)
 signal shockwave_requested(world_pos: Vector2, strength: float)
 
@@ -326,7 +327,18 @@ func _physics_process(delta: float) -> void:
 		# Dedicated Down-Pogo Attack (N) + Standard Attack & Nail Arts (J, buffered across hitstop)
 		if (_pogo_buffer > 0.0 or Input.is_action_just_pressed("pogo_attack")) and _attack_cooldown <= 0.0 and not _is_diving:
 			_pogo_buffer = 0.0
-			_perform_attack(1.0, mods, false, false, true)
+			if not is_on_floor():
+				_drop_through_timer = maxf(_drop_through_timer, 0.20)
+				collision_mask = 1
+				_perform_attack(1.0, mods, false, false, true)
+			elif _is_standing_on_one_way_only():
+				_drop_through_timer = 0.22
+				collision_mask = 1
+				position.y += 4.0
+				velocity.y = maxf(velocity.y, 85.0)
+				_perform_attack(1.0, mods, false, false, true)
+			else:
+				_perform_attack(0.0, mods, false, false, false)
 			_attack_hold_time = 0.0
 			_nail_art_charged = false
 		elif (_attack_buffer > 0.0 or Input.is_action_just_pressed("attack")) and _attack_cooldown <= 0.0 and not _is_diving:
@@ -616,11 +628,14 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 	elif is_dash_slash:
 		dmg = float(combo_dmgs[2]) * 1.9
 		velocity.x = facing * 520.0
-	elif not is_on_floor() and (force_down_pogo or aim_y > 0.55):
+	elif (not is_on_floor() or force_down_pogo) and (force_down_pogo or aim_y > 0.55):
 		slash_type = "down"
 		offset = Vector2(0.0, 22.0)
 		hit_radius = 78.0 * range_mult
 		dmg = float(combo_dmgs[1]) * 0.95
+		# Ensure floating one-way platforms never interrupt airborne down-pogo slashes
+		_drop_through_timer = maxf(_drop_through_timer, 0.20)
+		collision_mask = 1
 	elif not force_down_pogo and aim_y < -0.55:
 		slash_type = "up"
 		offset = Vector2(0.0, -104.0)
@@ -832,6 +847,16 @@ func _evaluate_active_slash() -> void:
 			camera_rig.hitstop(stop_dur, 0.02)
 			camera_rig.add_shake(shake_amt, punch_vec.normalized())
 			camera_rig.add_punch(punch_vec)
+			if hp_grade == "heavy":
+				camera_rig.add_zoom_kick(0.060)
+				impact_flash_requested.emit(0.22, Color(1.0, 0.95, 0.78))
+				_rumble(0.65, 0.85, 0.14)
+			elif hp_grade == "finisher":
+				camera_rig.add_zoom_kick(0.042)
+				impact_flash_requested.emit(0.15, Color(1.0, 0.97, 0.88))
+				_rumble(0.45, 0.60, 0.11)
+			else:
+				_rumble(0.24, 0.14, 0.065)
 
 
 func _trigger_parry(enemy: Node2D) -> void:
@@ -849,6 +874,9 @@ func _trigger_parry(enemy: Node2D) -> void:
 		camera_rig.hitstop(0.125, 0.02)
 		camera_rig.add_shake(0.72, Vector2(-facing, 0.0))
 		camera_rig.add_punch(Vector2(-facing * 16.0, 0.0))
+		camera_rig.add_zoom_kick(0.072)
+	impact_flash_requested.emit(0.28, Color(1.0, 0.94, 0.68))
+	_rumble(0.75, 0.95, 0.18)
 	if enemy != null and enemy.has_method("apply_stagger"):
 		enemy.apply_stagger(float(mods["parry_stagger_dur"]))
 	var nova_dmg := float(mods["parry_nova_damage"])
@@ -964,8 +992,12 @@ func _finish_desolate_dive(mods: Dictionary) -> void:
 	_add_fx(sw)
 	shockwave_requested.emit(global_position + Vector2(0, -24), 1.0)
 	if camera_rig != null:
-		camera_rig.hitstop(0.075, 0.06)
-		camera_rig.add_shake(0.75, Vector2.DOWN)
+		camera_rig.hitstop(0.095, 0.02)
+		camera_rig.add_shake(0.78, Vector2.DOWN)
+		camera_rig.add_punch(Vector2(0.0, 16.0))
+		camera_rig.add_zoom_kick(0.082)
+	impact_flash_requested.emit(0.24, Color(0.72, 0.96, 1.0))
+	_rumble(0.70, 0.95, 0.20)
 
 	var dmg := float(mods["spell_damage"]) * 1.65
 	var hit_info := _make_spell_hit_info(mods)
@@ -1005,6 +1037,9 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 		camera_rig.hitstop(0.095 if is_heavy else 0.052, 0.02)
 		camera_rig.add_shake(0.74 if is_heavy else 0.42, kb.normalized())
 		camera_rig.add_punch(kb.normalized() * (13.0 if is_heavy else 6.0))
+		if is_heavy:
+			camera_rig.add_zoom_kick(0.045)
+	_rumble(0.70 if is_heavy else 0.35, 0.92 if is_heavy else 0.45, 0.18 if is_heavy else 0.10)
 	player_hurt.emit(0.72 if is_heavy else 0.38)
 	_spawn_ring_burst(global_position + Vector2(0, -36), Color(1.0, 0.28, 0.40, 0.95), 78.0 if is_heavy else 54.0)
 	# Directional crimson impact sparks flying away from attacker
@@ -1103,6 +1138,24 @@ func _spawn_ring_burst(pos: Vector2, col: Color, target_size: float) -> void:
 	tw.tween_property(sp, "scale", Vector2(end_scale, end_scale), 0.26).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(sp, "modulate:a", 0.0, 0.26)
 	tw.chain().tween_callback(sp.queue_free)
+
+
+func _is_standing_on_one_way_only() -> bool:
+	if not is_on_floor():
+		return false
+	var saved_mask := collision_mask
+	collision_mask = 1
+	var on_solid := test_move(global_transform, Vector2(0.0, 4.0))
+	collision_mask = saved_mask
+	return not on_solid
+
+
+func _rumble(weak: float, strong: float, duration: float) -> void:
+	var scale_f := SettingsManager.shake_scale
+	if scale_f <= 0.05:
+		return
+	for dev in Input.get_connected_joypads():
+		Input.start_joy_vibration(dev, clampf(weak * scale_f, 0.0, 1.0), clampf(strong * scale_f, 0.0, 1.0), duration)
 
 
 func _spawn_heal_burst() -> void:

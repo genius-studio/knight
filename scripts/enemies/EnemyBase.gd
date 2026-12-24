@@ -29,8 +29,10 @@ var _hit_scale: Vector2 = Vector2.ONE
 var _hit_scale_vel: Vector2 = Vector2.ZERO
 var _hit_tilt: float = 0.0
 var _hit_jiggle_end_ms: int = 0
+var _hit_jiggle_frames: int = 0
 var _hit_jiggle_amp: float = 0.0
 var _hit_jiggle_dir: Vector2 = Vector2.RIGHT
+var _last_hit_heavy: bool = false
 var _telegraph_alpha: float = 0.0
 var _telegraph_color: Color = Color(1.0, 0.56, 0.22, 1.0)
 var _dead: bool = false
@@ -39,8 +41,10 @@ var _damage_cooldown: float = 0.0
 
 
 func _process(_delta: float) -> void:
-	# Keep animating hit-jiggle in real time even during Engine.time_scale hitstop freeze
-	if not _dead and Time.get_ticks_msec() < _hit_jiggle_end_ms:
+	# Keep animating hit-jiggle in real time even during Engine.time_scale hitstop freeze (and in Movie Maker)
+	if not _dead and (_hit_jiggle_frames > 0 or Time.get_ticks_msec() < _hit_jiggle_end_ms):
+		if _hit_jiggle_frames > 0:
+			_hit_jiggle_frames -= 1
 		queue_redraw()
 
 
@@ -119,8 +123,8 @@ func apply_hit_visuals(sprite: Sprite2D, base_scale: Vector2, base_pos: Vector2 
 		return
 	var jiggle := Vector2.ZERO
 	var now_ms := Time.get_ticks_msec()
-	if now_ms < _hit_jiggle_end_ms:
-		var ph := float(now_ms) * 0.16
+	if _hit_jiggle_frames > 0 or now_ms < _hit_jiggle_end_ms:
+		var ph := float(_hit_jiggle_frames) * 1.85 if _hit_jiggle_frames > 0 else float(now_ms) * 0.16
 		var perp := Vector2(-_hit_jiggle_dir.y, _hit_jiggle_dir.x)
 		jiggle = _hit_jiggle_dir * (sin(ph) * _hit_jiggle_amp) + perp * (cos(ph * 1.9) * _hit_jiggle_amp * 0.40)
 	sprite.scale = Vector2(base_scale.x * _hit_scale.x, base_scale.y * _hit_scale.y)
@@ -225,6 +229,8 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 	_hit_jiggle_dir = hit_dir
 	_hit_jiggle_amp = 8.0 if is_heavy_hit else 4.5
 	_hit_jiggle_end_ms = Time.get_ticks_msec() + (95 if is_heavy_hit else 55)
+	_hit_jiggle_frames = 6 if is_heavy_hit else 4
+	_last_hit_heavy = is_heavy_hit
 
 	_spawn_damage_number(final_dmg, is_crit or shatter_bonus > 0.0)
 	_spawn_directional_hit_fx(global_position + Vector2(0, -36), hit_dir, hit_power, is_crit or shatter_bonus > 0.0)
@@ -277,7 +283,15 @@ func _draw_telegraph_ring(center: Vector2, radius: float) -> void:
 
 func _die() -> void:
 	_dead = true
-	AudioManager.play_sfx("enemy_death", -2.5, 0.08)
+	AudioManager.play_sfx("enemy_death", -2.0, 0.08)
+	if player_ref != null and player_ref.camera_rig != null:
+		var is_boss_or_elite := _knockback_resistance() <= 0.18
+		if is_boss_or_elite:
+			player_ref.camera_rig.trigger_slowmo(0.24, 0.25)
+			player_ref.camera_rig.add_zoom_kick(0.075)
+		elif _last_hit_heavy:
+			player_ref.camera_rig.trigger_slowmo(0.13, 0.34)
+			player_ref.camera_rig.add_zoom_kick(0.038)
 	_spawn_death_burst()
 	_spawn_motes(mote_drop)
 	GameState.record_discovery("enemies", enemy_id)

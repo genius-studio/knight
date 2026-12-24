@@ -28,6 +28,8 @@ var _relic_tooltip_title: Label
 var _relic_tooltip_desc: Label
 var _hurt_vignette: TextureRect
 var _hurt_vig_tween: Tween = null
+var _impact_flash: ColorRect
+var _impact_flash_tween: Tween = null
 var _prompt_pill: PanelContainer
 var _prompt_label: Label
 var _prompt_suppressed: bool = false
@@ -98,6 +100,16 @@ func trigger_hurt_vignette(intensity: float) -> void:
 	_hurt_vig_tween.tween_property(_hurt_vignette, "modulate:a", 0.0, 0.34).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 
+func trigger_impact_flash(intensity: float = 0.22, col: Color = Color(1.0, 0.98, 0.90)) -> void:
+	if _impact_flash == null:
+		return
+	if _impact_flash_tween != null and _impact_flash_tween.is_valid():
+		_impact_flash_tween.kill()
+	_impact_flash.color = Color(col.r, col.g, col.b, clampf(intensity, 0.06, 0.42))
+	_impact_flash_tween = _impact_flash.create_tween()
+	_impact_flash_tween.tween_property(_impact_flash, "color:a", 0.0, 0.075).set_ease(Tween.EASE_OUT)
+
+
 func _make_glass_style(bg: Color, border: Color, radius: int = 10, border_w: int = 2) -> StyleBoxFlat:
 	var st := StyleBoxFlat.new()
 	st.bg_color = bg
@@ -136,6 +148,13 @@ func _build_ui() -> void:
 	_hurt_vignette.texture = vtex
 	_hurt_vignette.modulate = Color(1.0, 0.16, 0.24, 0.0)
 	root.add_child(_hurt_vignette)
+
+	# Ultra-crisp 2-frame Impact Flash for Parry Clang, Great Slash & Desolate Dive
+	_impact_flash = ColorRect.new()
+	_impact_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_impact_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_impact_flash.color = Color(1.0, 0.98, 0.90, 0.0)
+	root.add_child(_impact_flash)
 
 	# Top-left: Hollow Knight Circular SOUL Vessel + Dead Cells HP/Rally + Scrolls
 	var top_left := HBoxContainer.new()

@@ -33,6 +33,7 @@ var _scale_vel: Vector2 = Vector2.ZERO
 var _punch_offset: Vector2 = Vector2.ZERO
 var _prev_facing: float = 1.0
 var _jiggle_ms_end: int = 0
+var _jiggle_frames: int = 0
 var _jiggle_amp: float = 0.0
 var _jiggle_dir: Vector2 = Vector2.RIGHT
 var lean_angle: float = 0.0
@@ -236,6 +237,7 @@ func trigger_swing(dir_idx: int, is_heavy: bool = false) -> void:
 func trigger_hurt(kb: Vector2, is_heavy: bool) -> void:
 	hurt_flash = 1.0
 	_jiggle_ms_end = Time.get_ticks_msec() + (115 if is_heavy else 65)
+	_jiggle_frames = 7 if is_heavy else 4
 	_jiggle_amp = 7.0 if is_heavy else 3.8
 	_jiggle_dir = kb.normalized() if kb.length_squared() > 0.01 else Vector2(-facing, 0.0)
 	_punch_offset = _jiggle_dir * (12.0 if is_heavy else 6.0)
@@ -326,8 +328,10 @@ func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: 
 	var wing_lift := (-sin((_wing_lift_timer / 0.16) * PI) * 5.5) if _wing_lift_timer > 0.0 else 0.0
 	var jiggle := Vector2.ZERO
 	var now_ms := Time.get_ticks_msec()
-	if now_ms < _jiggle_ms_end:
-		var phase := float(now_ms) * 0.14
+	if _jiggle_frames > 0 or now_ms < _jiggle_ms_end:
+		var phase := float(_jiggle_frames) * 1.85 if _jiggle_frames > 0 else float(now_ms) * 0.14
+		if _jiggle_frames > 0:
+			_jiggle_frames -= 1
 		var perp := Vector2(-_jiggle_dir.y, _jiggle_dir.x)
 		jiggle = _jiggle_dir * (sin(phase) * _jiggle_amp) + perp * (cos(phase * 1.7) * _jiggle_amp * 0.35)
 	_pivot.position = Vector2(0, -bob + wing_lift) + _punch_offset + jiggle

@@ -63,6 +63,7 @@ func _ready() -> void:
 	_player.interact_prompt_changed.connect(_hud.set_interact_prompt)
 	_player.player_died.connect(_on_player_died)
 	_player.player_hurt.connect(_hud.trigger_hurt_vignette)
+	_player.impact_flash_requested.connect(_hud.trigger_impact_flash)
 	_player.shockwave_requested.connect(_on_shockwave_requested)
 
 	_relic_ui = RelicChoiceUI.new()

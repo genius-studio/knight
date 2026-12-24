@@ -529,3 +529,10 @@ func _test_phase4_packaging() -> void:
 	dummy_foe.take_damage(20.0, Vector2(360.0, -140.0), false, { "hit_power": "heavy" })
 	_assert(dummy_foe._hitstun_timer > 0.15 and dummy_foe.velocity.x > 300.0, "EnemyBase preserves knockback & hitstun on hit")
 	dummy_foe.queue_free()
+
+	var cam_test := CameraRig.new()
+	cam_test.movie_hitstop_mode = true
+	cam_test.add_zoom_kick(0.06)
+	_assert(cam_test.movie_hitstop_mode and cam_test._zoom_kick > 0.04, "CameraRig supports movie hitstop mode & zoom kick")
+	cam_test.clear_hitstop()
+	cam_test.free()

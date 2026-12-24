@@ -333,35 +333,40 @@ def gen_hit(filename: str, crit: bool = False, armor: bool = False) -> None:
             out.append(ring + click)
         write_wav_mono(filename, out, 0.86)
         return
-    # Organic carapace-crunch + crisp wet mid-snap + tight punch
-    dur = 0.16 if crit else 0.115
+    # Organic carapace-crunch + crisp wet mid-snap + tight Sub-bass chest punch (60-115Hz)
+    dur = 0.18 if crit else 0.13
     n = int(SR * dur)
     snap = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.72), 0.84)
     crunch = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.42), 0.92)
     out = []
     phase = 0.0
+    sub_phase = 0.0
     for i in range(n):
         t = i / SR
         f = (210.0 if crit else 145.0) * math.exp(-t * 30.0) + 48.0
         phase += 2.0 * math.pi * f / SR
         punch = math.sin(phase) * env_ad(t, 0.001, 0.036)
-        wet = (snap[i] * env_ad(t, 0.0008, 0.018) * 0.92) + (crunch[i] * env_ad(t, 0.004, 0.042) * 0.65)
+        f_sub = (118.0 if crit else 102.0) * math.exp(-t * 22.0) + 44.0
+        sub_phase += 2.0 * math.pi * f_sub / SR
+        sub = math.sin(sub_phase) * env_ad(t, 0.002, 0.095 if crit else 0.062) * (0.68 if crit else 0.42)
+        wet = (snap[i] * env_ad(t, 0.0008, 0.018) * 0.90) + (crunch[i] * env_ad(t, 0.004, 0.042) * 0.65)
         chime = 0.0
         if crit:
             chime = (math.sin(2.0 * math.pi * 1568.0 * t) * 0.24 + math.sin(2.0 * math.pi * 2349.0 * t) * 0.14) * env_ad(t, 0.002, 0.068)
-        out.append(punch * 0.82 + wet + chime)
-    write_wav_mono(filename, out, 0.86)
+        out.append(punch * 0.76 + sub + wet + chime)
+    write_wav_mono(filename, out, 0.90 if crit else 0.88)
 
 
 def gen_parry_clang() -> None:
-    """Resonant dual-blade Hollow Knight steel SHING-CLANG."""
+    """Resonant dual-blade Hollow Knight steel SHING-CLANG + chesty Sub-bass impact."""
     rng = random.Random(det_seed("parry_clang"))
-    dur = 0.46
+    dur = 0.48
     n = int(SR * dur)
     spark = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.88), 0.75)
     out = []
     freqs = [1180.0, 1770.0, 2640.0, 3820.0]
     crack_phase = 0.0
+    sub_phase = 0.0
     for i in range(n):
         t = i / SR
         ring = sum(
@@ -372,8 +377,11 @@ def gen_parry_clang() -> None:
         f_crack = 520.0 * math.exp(-t * 42.0) + 140.0
         crack_phase += 2.0 * math.pi * f_crack / SR
         crack = math.sin(crack_phase) * env_ad(t, 0.0008, 0.022) * 0.78 + spark[i] * env_ad(t, 0.0005, 0.016) * 0.72
-        out.append(ring + crack)
-    write_wav_mono("parry_clang.wav", out, 0.88)
+        f_sub = 122.0 * math.exp(-t * 18.0) + 46.0
+        sub_phase += 2.0 * math.pi * f_sub / SR
+        sub = math.sin(sub_phase) * env_ad(t, 0.002, 0.12) * 0.56
+        out.append(ring + crack + sub)
+    write_wav_mono("parry_clang.wav", out, 0.90)
 
 
 def gen_mothwing_dash() -> None:

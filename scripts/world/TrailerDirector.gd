@@ -23,9 +23,10 @@ func run(main: Node2D) -> void:
 	_camera = main.get("_camera") as CameraRig
 	_saved_hitstop = SettingsManager.hitstop_scale
 	_saved_shake = SettingsManager.shake_scale
-	# Disable wall-clock hitstop inside Movie Maker so fixed-60-FPS frames never stall
-	SettingsManager.hitstop_scale = 0.0
-	SettingsManager.shake_scale = 0.90
+	# Enable frame-accurate Movie Maker hitstop so crisp freeze-frames, jiggle & zoom kicks record faithfully!
+	SettingsManager.hitstop_scale = 1.0
+	SettingsManager.shake_scale = 0.95
+	_camera.movie_hitstop_mode = true
 
 	_build_caption_overlay()
 	_release_all_inputs()
@@ -154,19 +155,25 @@ func run(main: Node2D) -> void:
 		_player.global_position = Vector2(960.0, 860.0)
 		_player.facing = 1.0
 	_camera.snap_to_target()
-	_camera.zoom = Vector2(1.10, 1.10)
+	_camera.zoom = Vector2(1.26, 1.26) # Tighter combat framing so hitstop, jiggle & sparks pop!
+	AudioManager.duck_bgm(-4.5, 13.0) # Put crisp hit SFX & Sub-bass forward in trailer mix
 	await _wait_frames(32)
 
-	# 3-hit silver-white Hollow Knight nail combo + Rally HP refill
-	for _hit in range(3):
+	# Live knockback 3-hit nail combo -> dash chase -> finisher launch!
+	for hit_i in range(3):
 		_player._attack_cooldown = 0.0
 		_player._perform_attack(0.0, mods, false, false, false)
-		await _wait_frames(22)
-	await _wait_frames(34)
+		await _wait_frames(20 if hit_i < 2 else 28)
+		if hit_i == 1:
+			# Chase knocked-back foe with quick snap forward
+			_press("move_right")
+			await _wait_frames(10)
+			_release("move_right")
+	await _wait_frames(24)
 
-	# Dramatic mid-air Down-Pogo bounce
-	_player.velocity.y = -520.0
-	await _wait_frames(20)
+	# Dramatic mid-air Down-Pogo bounce (now passes right through one-way platforms!)
+	_player.velocity.y = -760.0
+	await _wait_frames(18)
 	_player._attack_cooldown = 0.0
 	_player._perform_attack(1.0, mods, false, false, true)
 	await _wait_frames(46)
@@ -184,28 +191,28 @@ func run(main: Node2D) -> void:
 	GameState.soul_changed.emit(GameState.soul, GameState.MAX_SOUL)
 	_player._attack_cooldown = 0.0
 	_player._cast_vengeful_spirit(mods)
-	await _wait_frames(76)
+	await _wait_frames(74)
 
 	# Spell 2: Howling Wraiths
 	GameState.soul = GameState.MAX_SOUL
 	GameState.soul_changed.emit(GameState.soul, GameState.MAX_SOUL)
 	_player._attack_cooldown = 0.0
 	_player._cast_howling_wraiths(mods)
-	await _wait_frames(88)
+	await _wait_frames(86)
 
 	# Spell 3: Desolate Dive slam (rise then crash!)
 	GameState.soul = GameState.MAX_SOUL
 	GameState.soul_changed.emit(GameState.soul, GameState.MAX_SOUL)
-	_player.velocity = Vector2(0.0, -560.0)
-	await _wait_frames(24)
+	_player.velocity = Vector2(0.0, -760.0)
+	await _wait_frames(22)
 	_player._attack_cooldown = 0.0
 	_player._cast_desolate_dive(mods)
-	await _wait_frames(72)
+	await _wait_frames(74)
 
 	# Follow-through hold + Great Slash flourish + fade out
 	_player._attack_cooldown = 0.0
 	_player._perform_attack(0.0, mods, true, false, false)
-	await _wait_frames(282)
+	await _wait_frames(272)
 	_clear_caption()
 	_camera.zoom = Vector2.ONE
 	await _fade_frames(36, 0.0, 1.0) # End Beat 3: 840f (30.0s)
@@ -272,8 +279,9 @@ func run(main: Node2D) -> void:
 	GameState.hp_changed.emit(GameState.hp, GameState.max_hp)
 	GameState.soul = GameState.MAX_SOUL
 	GameState.soul_changed.emit(GameState.soul, GameState.MAX_SOUL)
-	_camera.zoom = Vector2(0.96, 0.96)
+	_camera.zoom = Vector2(1.08, 1.08)
 	_camera.snap_to_target()
+	AudioManager.duck_bgm(-3.0, 12.5)
 	await _fade_frames(28, 1.0, 0.0)
 	_set_caption("Sunken Glass Conservatory", "Boss  ·  Warden of Mirrors")
 
@@ -362,6 +370,8 @@ func run(main: Node2D) -> void:
 	await _fade_frames(48, 0.0, 1.0) # End Beat 6: 450f (60.0s)
 
 	_release_all_inputs()
+	_camera.movie_hitstop_mode = false
+	_camera.clear_hitstop()
 	SettingsManager.hitstop_scale = _saved_hitstop
 	SettingsManager.shake_scale = _saved_shake
 	print("TRAILER_RECORD_COMPLETE: frames=%d duration=%.2fs" % [_total_frames, float(_total_frames) / float(TOTAL_FPS)])
