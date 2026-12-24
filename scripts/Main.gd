@@ -17,7 +17,7 @@ var _pause_ui: PauseUI
 var _codex_ui: CodexUI
 var _run_end_ui: RunEndUI
 
-var _current_portal: ExitPortal = null
+var _exit_portals: Array[ExitPortal] = []
 var _current_pedestal: RelicPedestal = null
 var _current_scroll_ped: ScrollPedestal = null
 var _enemies_remaining: int = 0
@@ -428,9 +428,25 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 	)
 
 	GameState.boss_updated.emit(false, "", 0.0, 1.0)
+	var branch_options: Array[String] = []
+	if idx + 1 < GameState.run_rooms.size():
+		var next_id := String(GameState.run_rooms[idx + 1])
+		var next_data := DataLoader.get_room(next_id)
+		if String(next_data.get("type", "")) == "combat":
+			branch_options.append(next_id)
+			var exclude: Array = GameState.run_rooms.duplicate()
+			var alt_id := RunGenerator.pick_alternate_combat_room(
+				GameState.run_seed + GameState.depth * 53 + idx * 17,
+				String(next_data.get("biome", room_biome)),
+				exclude
+			)
+			if alt_id != "":
+				branch_options.append(alt_id)
+
 	var built := RoomBuilder.build_room(room_data, GameState.depth, _world_root, _fx_container, _player, {
 		"on_enemy_defeated": _on_enemy_defeated,
 		"on_portal_entered": _on_portal_entered,
+		"branch_options": branch_options,
 		"on_pedestal_opened": _on_pedestal_opened,
 		"on_scroll_opened": _on_scroll_opened,
 		"on_curse_accepted": _on_curse_accepted,
@@ -453,7 +469,10 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 			_:
 				AudioManager.play_bgm("explore", 1.1)
 
-	_current_portal = built["portal"] as ExitPortal
+	_exit_portals.clear()
+	for p in built.get("portals", []):
+		if p is ExitPortal:
+			_exit_portals.append(p as ExitPortal)
 	_enemies_remaining = int(built["enemies_remaining"])
 	_room_cleared = (_enemies_remaining == 0)
 	GameState.set_room_combat_state(_enemies_remaining > 0 and room_type != "sanctuary" and room_type != "relic")
@@ -485,8 +504,12 @@ func _on_enemy_defeated(_enemy: EnemyBase) -> void:
 		GameState.set_room_combat_state(false)
 		AudioManager.set_combat_intensity(false, 1.1)
 		GameState.rooms_cleared += 1
-		if _current_portal != null and is_instance_valid(_current_portal):
-			_current_portal.set_unlocked(true)
+		var unlocked_any := false
+		for ep in _exit_portals:
+			if ep != null and is_instance_valid(ep):
+				ep.set_unlocked(true)
+				unlocked_any = true
+		if unlocked_any:
 			AudioManager.play_sfx("relic_select", -3.5, 0.05)
 		# Spawning a bonus Relic Pedestal & unlocking next Ascension after clearing a Boss!
 		if String(DataLoader.get_room(GameState.current_room_id).get("type", "")) == "boss":
@@ -497,8 +520,10 @@ func _on_enemy_defeated(_enemy: EnemyBase) -> void:
 			_world_root.add_child(ped)
 
 
-func _on_portal_entered() -> void:
+func _on_portal_entered(target_room_id: String = "") -> void:
 	var next_idx := GameState.room_index + 1
+	if next_idx < GameState.run_rooms.size() and target_room_id != "":
+		GameState.run_rooms[next_idx] = target_room_id
 	if next_idx >= GameState.run_rooms.size():
 		GameState.depth += 1
 		if GameState.depth > GameState.best_depth:

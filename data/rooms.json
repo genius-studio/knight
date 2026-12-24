@@ -66,6 +66,9 @@
         { "x": 1700, "y": 525, "w": 260 }
       ],
       "scroll_pedestal": [1015, 510],
+      "secret_walls": [
+        { "x": 110, "y": 860 }
+      ],
       "crystals": [
         [560, 650],
         [1830, 525],
@@ -110,6 +113,9 @@
       ],
       "cursed_chest": [1220, 410],
       "scroll_pedestal": [1590, 530],
+      "secret_walls": [
+        { "x": 110, "y": 860 }
+      ],
       "water_pools": [
         { "x": 620, "w": 420 }
       ],
@@ -284,6 +290,9 @@
       ],
       "scroll_pedestal": [900, 525],
       "lore_tablet": [480, 860, "lore_conservatory"],
+      "secret_walls": [
+        { "x": 110, "y": 860 }
+      ],
       "water_pools": [
         { "x": 580, "w": 320 }
       ],
@@ -457,6 +466,9 @@
         { "x": 1130, "y": 665, "w": 220 }
       ],
       "challenge_chest": [1240, 495],
+      "secret_walls": [
+        { "x": 2360, "y": 860 }
+      ],
       "water_pools": [
         { "x": 680, "w": 360 }
       ],
@@ -505,6 +517,9 @@
       ],
       "scroll_pedestal": [1220, 515],
       "cursed_chest": [1890, 520],
+      "secret_walls": [
+        { "x": 110, "y": 860 }
+      ],
       "water_pools": [
         { "x": 1340, "w": 420 }
       ],
@@ -557,6 +572,9 @@
         { "x": 1160, "y": 860, "w": 130 }
       ],
       "challenge_chest": [1240, 515],
+      "secret_walls": [
+        { "x": 2360, "y": 860 }
+      ],
       "water_pools": [
         { "x": 540, "w": 360 }
       ],

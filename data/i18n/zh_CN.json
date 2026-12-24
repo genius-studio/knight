@@ -135,6 +135,11 @@
       "try_weapon_fmt": "试用武器 → %s（%s）",
       "portal_locked": "击败剩余敌人以解除封印",
       "portal_next": "前往下一片林间",
+      "portal_route_fmt": "前往 %s（%s）",
+      "route_tag_trial": "试炼宝箱",
+      "route_tag_cursed": "诅咒宝箱",
+      "route_tag_scroll": "力量卷轴",
+      "route_tag_combat": "战斗",
       "portal_descend_fmt": "深入第 %d 层"
     },
     "signposts": {

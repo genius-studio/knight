@@ -47,3 +47,15 @@ static func generate_run(seed_value: int, combat_room_ids: Array = [], depth: in
 		"warden_glade",
 	]
 	return sequence
+
+
+static func pick_alternate_combat_room(seed_value: int, biome: String, exclude_ids: Array) -> String:
+	var candidates: Array[String] = []
+	for r in DataLoader.get_rooms_by_biome_and_type(biome, "combat"):
+		if r is Dictionary and r.has("id"):
+			var rid := String(r["id"])
+			if not exclude_ids.has(rid):
+				candidates.append(rid)
+	if candidates.is_empty():
+		return ""
+	return candidates[absi(seed_value) % candidates.size()]

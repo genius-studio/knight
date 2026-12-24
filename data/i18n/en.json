@@ -135,6 +135,11 @@
       "try_weapon_fmt": "Try Weapon → %s (%s)",
       "portal_locked": "Defeat remaining foes to unseal",
       "portal_next": "Enter Next Glade",
+      "portal_route_fmt": "Enter %s (%s)",
+      "route_tag_trial": "Trial Chest",
+      "route_tag_cursed": "Cursed Chest",
+      "route_tag_scroll": "Power Scroll",
+      "route_tag_combat": "Combat",
       "portal_descend_fmt": "Descend to Depth %d"
     },
     "signposts": {

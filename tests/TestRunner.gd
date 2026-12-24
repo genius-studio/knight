@@ -423,6 +423,30 @@ func _test_phase2_and_3() -> void:
 	flawless_door.free()
 	dummy_player.free()
 
+	# Branching dual exit portal route picker & prompt formatting
+	var alt_gw := RunGenerator.pick_alternate_combat_room(42, "glimmerwood", ["mossy_canopy", "sunken_ruins"])
+	_assert(alt_gw != "" and alt_gw != "mossy_canopy" and alt_gw != "sunken_ruins", "pick_alternate_combat_room picks distinct Glimmerwood room")
+	var alt_cs := RunGenerator.pick_alternate_combat_room(42, "conservatory", ["conservatory_gallery", "prism_vault"])
+	_assert(alt_cs != "" and alt_cs != "conservatory_gallery" and alt_cs != "prism_vault", "pick_alternate_combat_room picks distinct Conservatory room")
+	var ep := ExitPortal.new()
+	ep.unlocked = true
+	ep.target_room_id = "briar_gauntlet"
+	ep.route_tag = "trial"
+	_assert(ep.get_prompt_text().contains(LocaleManager.room_name("briar_gauntlet")), "ExitPortal prompt displays destination room name")
+	ep.free()
+
+	# Destructible SecretWall
+	GameState.hp = 50.0
+	GameState.soul = 20.0
+	var sw := SecretWall.new()
+	sw._ready()
+	_assert(sw.is_in_group("crystals"), "SecretWall joins crystals group for melee hits")
+	sw.take_hit(20.0)
+	_assert(not sw.broken and is_equal_approx(sw.hp, 22.0), "SecretWall survives partial hit")
+	sw.take_hit(30.0)
+	_assert(sw.broken and GameState.hp >= 67.5 and GameState.soul >= 44.5, "SecretWall shatters and restores HP & Energy")
+	sw.free()
+
 	# Synergies & weapon affixes math
 	var saved_meta := GameState.serialize_meta()
 	GameState.start_new_run(777)

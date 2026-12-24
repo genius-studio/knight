@@ -74,6 +74,14 @@ static func build_room(
 		crystal.fx_container = fx_container
 		world_root.add_child(crystal)
 
+	# Destructible Secret Walls (hidden motes, HP & Energy alcoves)
+	for sw_def in room_data.get("secret_walls", []):
+		var wall := SecretWall.new()
+		wall.position = Vector2(float(sw_def["x"]), float(sw_def["y"]))
+		wall.player_ref = player
+		wall.fx_container = fx_container
+		world_root.add_child(wall)
+
 	# Shimmering bioluminescent Ori water pools
 	var water_shader := load("res://shaders/water_shimmer.gdshader")
 	for wp in room_data.get("water_pools", []):
@@ -239,17 +247,37 @@ static func build_room(
 		world_root.add_child(enemy)
 		enemy_nodes.append(enemy)
 
-	# Exit Portal
-	var portal := ExitPortal.new()
+	# Exit Portal(s) — supports optional branching route choice
+	var portals_arr: Array[ExitPortal] = []
+	var branch_options: Array = callbacks.get("branch_options", [])
 	var p_pos: Array = room_data.get("portal", [room_w - 220.0, 860.0])
+	var is_boss_room := String(room_data.get("type", "")) == "boss"
+
+	var portal := ExitPortal.new()
 	portal.position = Vector2(float(p_pos[0]), float(p_pos[1]))
-	if String(room_data.get("type", "")) == "boss":
+	if is_boss_room:
 		portal.portal_is_boss_descend = true
 		portal.next_depth = depth + 1
+	elif branch_options.size() >= 1:
+		portal.target_room_id = String(branch_options[0])
+		portal.route_tag = _detect_route_tag(portal.target_room_id)
 	portal.set_unlocked(enemy_nodes.is_empty())
 	if callbacks.has("on_portal_entered"):
 		portal.portal_entered.connect(callbacks["on_portal_entered"])
 	world_root.add_child(portal)
+	portals_arr.append(portal)
+
+	if not is_boss_room and branch_options.size() >= 2:
+		var alt_portal := ExitPortal.new()
+		alt_portal.position = Vector2(float(p_pos[0]) - 195.0, float(p_pos[1]))
+		alt_portal.target_room_id = String(branch_options[1])
+		alt_portal.route_tag = _detect_route_tag(alt_portal.target_room_id)
+		alt_portal.is_alt_branch = true
+		alt_portal.set_unlocked(enemy_nodes.is_empty())
+		if callbacks.has("on_portal_entered"):
+			alt_portal.portal_entered.connect(callbacks["on_portal_entered"])
+		world_root.add_child(alt_portal)
+		portals_arr.append(alt_portal)
 
 	var spawn_arr: Array = room_data.get("spawn", [240.0, 810.0])
 	return {
@@ -257,8 +285,20 @@ static func build_room(
 		"height": room_h,
 		"spawn": Vector2(float(spawn_arr[0]), float(spawn_arr[1])),
 		"portal": portal,
+		"portals": portals_arr,
 		"enemies_remaining": enemy_nodes.size(),
 	}
+
+
+static func _detect_route_tag(room_id: String) -> String:
+	var r := DataLoader.get_room(room_id)
+	if r.has("challenge_chest"):
+		return "trial"
+	if r.has("cursed_chest"):
+		return "cursed"
+	if r.has("scroll_pedestal"):
+		return "scroll"
+	return "combat"
 
 
 static func _build_solid_block(
