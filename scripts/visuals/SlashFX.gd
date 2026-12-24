@@ -12,15 +12,26 @@ var _edge_color: Color = Color(0.76, 0.94, 0.98, 0.92)
 var _thickness: float = 24.0
 var _is_shockwave: bool = false
 var _arc_mat: ShaderMaterial = null
+var _weapon_id: String = "luminous_nail"
+var _accent_color: Color = Color(0.76, 0.94, 0.98, 0.92)
+var _synergy_tint: Color = Color(0.0, 0.0, 0.0, 0.0)
+var _is_finisher: bool = false
 
 
 func setup(
 	facing_dir: float,
 	slash_type: String = "side",
 	combo_idx: int = 0,
-	is_shockwave: bool = false
+	is_shockwave: bool = false,
+	weapon_id: String = "luminous_nail",
+	accent_color: Color = Color(0.76, 0.94, 0.98, 0.92),
+	synergy_tint: Color = Color(0.0, 0.0, 0.0, 0.0)
 ) -> void:
 	_is_shockwave = is_shockwave
+	_weapon_id = weapon_id
+	_accent_color = accent_color
+	_synergy_tint = synergy_tint
+	_is_finisher = (combo_idx == 2)
 	if is_shockwave:
 		_duration = 0.36
 		_radius_x = 148.0
@@ -48,14 +59,10 @@ func setup(
 					_radius_y = 78.0
 					_thickness = 32.0
 					_duration = 0.17
-					_core_color = Color(1.0, 0.99, 0.90, 1.0)
-					_edge_color = Color(0.72, 0.96, 1.0, 0.94)
 				elif combo_idx == 1:
 					_radius_x = 118.0
 					_radius_y = 62.0
 					_thickness = 25.0
-					_core_color = Color(0.96, 0.99, 1.0, 1.0)
-					_edge_color = Color(0.74, 0.93, 0.98, 0.92)
 				else:
 					_radius_x = 114.0
 					_radius_y = 60.0
@@ -66,6 +73,39 @@ func setup(
 				else:
 					_start_angle = PI + 1.25
 					_end_angle = PI - 1.2
+
+		# Distinct weapon palette + active elemental synergy blend
+		_edge_color = _accent_color
+		if _synergy_tint.a > 0.05:
+			_edge_color = _edge_color.lerp(Color(_synergy_tint.r, _synergy_tint.g, _synergy_tint.b, _edge_color.a), 0.35)
+		_core_color = Color.WHITE.lerp(_accent_color, 0.18)
+		if _is_finisher:
+			_core_color = _core_color.lerp(Color(1.0, 0.96, 0.80, 1.0), 0.35)
+
+		# Distinct per-weapon silhouette geometry
+		match _weapon_id:
+			"crescent_twins":
+				_duration *= 0.78
+				_thickness *= 0.72
+			"moonlight_blade":
+				_duration *= 1.22
+				_thickness *= 1.24
+				if slash_type == "side":
+					if facing_dir >= 0.0:
+						_start_angle -= 0.22
+						_end_angle += 0.22
+					else:
+						_start_angle += 0.22
+						_end_angle -= 0.22
+			"thorn_halberd":
+				if slash_type == "side":
+					_radius_x *= 1.18
+					_radius_y *= 0.74
+				else:
+					_radius_y *= 1.15
+			"sylph_whip":
+				_radius_x *= 1.12
+				_thickness *= 0.78
 
 	if is_shockwave:
 		var mat := CanvasItemMaterial.new()
@@ -85,7 +125,7 @@ func _ready() -> void:
 		var p := CPUParticles2D.new()
 		p.one_shot = true
 		p.explosiveness = 0.9
-		p.amount = 10
+		p.amount = 14 if _synergy_tint.a > 0.05 else 10
 		p.lifetime = 0.28
 		p.spread = 65.0
 		p.direction = Vector2(cos((_start_angle + _end_angle) * 0.5), sin((_start_angle + _end_angle) * 0.5))
@@ -95,7 +135,7 @@ func _ready() -> void:
 		p.scale_amount_min = 0.14
 		p.scale_amount_max = 0.34
 		p.texture = GlowTextureFactory.get_soft_dot(32)
-		p.color = _edge_color
+		p.color = _edge_color.lerp(_synergy_tint, 0.55) if _synergy_tint.a > 0.05 else _edge_color
 		p.emitting = true
 		add_child(p)
 
@@ -132,7 +172,8 @@ func _draw() -> void:
 		var ang := lerpf(_start_angle, cur_end, t)
 		var w := sin(t * PI) * _thickness * (1.0 - p * 0.42)
 		var dir := Vector2(cos(ang), sin(ang))
-		var base := Vector2(dir.x * _radius_x * scale_pop, dir.y * _radius_y * scale_pop)
+		var wave := sin(t * PI * 3.0 + p * 6.0) * 9.0 if _weapon_id == "sylph_whip" else 0.0
+		var base := Vector2(dir.x * _radius_x * scale_pop, dir.y * _radius_y * scale_pop) + dir * wave
 		outer.append(base + dir * (w * 0.65))
 		inner.append(base - dir * (w * 0.92))
 
@@ -149,6 +190,31 @@ func _draw() -> void:
 	for i in range(segs + 1):
 		var t := float(i) / float(segs)
 		var ang := lerpf(_start_angle, cur_end, t)
-		core_line.append(Vector2(cos(ang) * _radius_x * scale_pop, sin(ang) * _radius_y * scale_pop))
+		var dir := Vector2(cos(ang), sin(ang))
+		var wave := sin(t * PI * 3.0 + p * 6.0) * 9.0 if _weapon_id == "sylph_whip" else 0.0
+		core_line.append(Vector2(dir.x * _radius_x * scale_pop, dir.y * _radius_y * scale_pop) + dir * wave)
 	var core_col := Color(_core_color.r * 1.45, _core_color.g * 1.45, _core_color.b * 1.45, fade)
 	draw_polyline(core_line, core_col, maxf(2.5, 8.5 * (1.0 - p * 0.62)), true)
+
+	# Crescent Twins: secondary inner twin blade arc
+	if _weapon_id == "crescent_twins":
+		var twin_line := PackedVector2Array()
+		for i in range(segs + 1):
+			var t := float(i) / float(segs)
+			var ang := lerpf(_start_angle, cur_end, t)
+			twin_line.append(Vector2(cos(ang) * _radius_x * scale_pop * 0.74, sin(ang) * _radius_y * scale_pop * 0.74))
+		draw_polyline(twin_line, Color(_core_color.r * 1.25, _core_color.g * 1.25, _core_color.b * 1.35, fade * 0.82), maxf(2.0, 5.2 * (1.0 - p * 0.6)), true)
+
+	# Starfall Lantern: 4 crisp astral diamond glints along the swept crescent
+	if _weapon_id == "starfall_lantern":
+		var glint_col := Color(0.92, 0.96, 1.0, fade)
+		for gt in [0.25, 0.50, 0.75, 0.95]:
+			var gang := lerpf(_start_angle, cur_end, float(gt))
+			var gpos := Vector2(cos(gang) * _radius_x * scale_pop, sin(gang) * _radius_y * scale_pop)
+			var gr := lerpf(7.5, 3.2, p)
+			draw_colored_polygon(PackedVector2Array([
+				gpos + Vector2(0, -gr),
+				gpos + Vector2(gr * 0.7, 0),
+				gpos + Vector2(0, gr),
+				gpos + Vector2(-gr * 0.7, 0),
+			]), glint_col)

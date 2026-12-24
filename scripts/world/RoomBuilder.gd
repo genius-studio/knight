@@ -128,6 +128,20 @@ static func build_room(
 			chest.curse_accepted.connect(callbacks["on_curse_accepted"])
 		world_root.add_child(chest)
 
+	# Timed Trial Chest (optional 15s ambush challenge)
+	if room_data.has("challenge_chest"):
+		var ch_pos: Array = room_data["challenge_chest"]
+		var t_chest := ChallengeChest.new()
+		t_chest.position = Vector2(float(ch_pos[0]), float(ch_pos[1]))
+		t_chest.world_root = world_root
+		t_chest.fx_container = fx_container
+		t_chest.player_ref = player
+		t_chest.depth = depth
+		t_chest.biome = String(room_data.get("biome", "glimmerwood"))
+		if callbacks.has("on_challenge_won"):
+			t_chest.challenge_won.connect(callbacks["on_challenge_won"])
+		world_root.add_child(t_chest)
+
 	# Lore Tablet (environmental story discovery)
 	if room_data.has("lore_tablet"):
 		var lt: Array = room_data["lore_tablet"]

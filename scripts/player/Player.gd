@@ -675,8 +675,26 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 	else:
 		AudioManager.play_sfx("slash_%d" % (_combo_index + 1), -4.0, 0.08)
 
+	var w_cfg := DataLoader.get_weapon(GameState.equipped_weapon)
+	var weapon_col := Color(String(w_cfg.get("color", "#64f8ff")))
+	var synergy_tint := Color(0.0, 0.0, 0.0, 0.0)
+	if float(mods["chill_duration"]) > 0.0:
+		synergy_tint = Color(0.55, 0.92, 1.0, 0.9)
+	elif float(mods["poison_dps"]) > 0.0:
+		synergy_tint = Color(0.45, 1.0, 0.52, 0.9)
+	elif float(mods["bleed_dps"]) > 0.0:
+		synergy_tint = Color(1.0, 0.36, 0.52, 0.9)
+
 	var fx := SlashFX.new()
-	fx.setup(facing, slash_type, 2 if is_great or is_dash_slash else _combo_index, false)
+	fx.setup(
+		facing,
+		slash_type,
+		2 if is_great or is_dash_slash else _combo_index,
+		false,
+		GameState.equipped_weapon,
+		Color(weapon_col.r, weapon_col.g, weapon_col.b, 0.92),
+		synergy_tint
+	)
 	fx.scale = Vector2.ONE * clampf(range_mult, 0.85, 1.55)
 	fx.global_position = global_position + Vector2(0, -40.0)
 	_add_fx(fx)

@@ -31,9 +31,12 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
   - Mini-boss: *Hollowed Stag* (`scripts/enemies/HollowedStag.gd` — high-speed parryable antler charge + crystal stomp).
   - Biome 2 Boss: *Warden of Mirrors* (`scripts/enemies/MirrorWarden.gd` — multi-phase prism volley + parryable cleave + mirage dash).
 - [x] **Build & Synergy Expansion**:
-  - Weapons expanded `3 → 6` (`thorn_halberd`, `sylph_whip`, `starfall_lantern`).
+  - Weapons expanded `3 → 6` (`thorn_halberd`, `sylph_whip`, `starfall_lantern`) with distinct `SlashFX` silhouettes & elemental synergy spark/rim feedback (Frost / Poison / Bleed).
   - Relics expanded `8 → 16` (poison, bleed, parry nova, cursed frenzy, frost shatter, soul mirror, triple-jump aerial ballet, executioner's vow).
   - Dead Cells-style **Weapon Affix System** (`data/affixes.json` — 6 affixes rolled on Merchant weapons & active on HUD).
+- [x] **Room Pool & Optional Trial Expansion**:
+  - Rooms expanded `10 → 14` (`briar_gauntlet`, `whispering_hollow` in Glimmerwood; `shattered_atrium`, `astral_spire` in Conservatory — 5 Biome 1 & 4 Biome 2 combat rooms).
+  - Timed **Trial Chest** (`scripts/world/ChallengeChest.gd`): optional 15s ambush challenge awarding `+45` Run Motes, `+40` Energy, and a bonus Power Scroll without blocking exit portals.
 - [x] **Meta-Progression Depth**:
   - 4 Unlockable **Heroine Palette Skins** (`moonlit_silver`, `amethyst_veil`, `gilded_dawn`, `crimson_eclipse`).
   - **Sanctuary Archive / Codex** (`scripts/ui/CodexUI.gd`, fully localized `en` / `zh_CN`).

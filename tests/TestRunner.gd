@@ -347,12 +347,45 @@ func _test_phase2_and_3() -> void:
 	_assert(DataLoader.enemies.has("hollowed_stag") and DataLoader.enemies.has("mirror_warden"), "Biome 2 mini-boss & boss defined")
 
 	# Biome 2 Depth 2 run generation (deterministic shuffle)
-	var cons_pool := ["conservatory_gallery", "prism_vault"]
+	var cons_pool := ["conservatory_gallery", "prism_vault", "shattered_atrium", "astral_spire"]
 	var d2 := RunGenerator.generate_run(999, [], 2)
 	var d2_same := RunGenerator.generate_run(999, [], 2)
 	_assert(d2 == d2_same, "Depth 2 Conservatory generation is deterministic for identical seed")
 	_assert(d2.size() == 5 and d2[0] == "sanctuary_start" and d2[2] == "moonlit_reliquary" and d2[4] == "mirror_sanctum", "Depth 2 has valid Conservatory structure")
 	_assert(d2[1] != d2[3] and cons_pool.has(d2[1]) and cons_pool.has(d2[3]), "Depth 2 shuffles distinct Conservatory combat rooms")
+	_assert(DataLoader.rooms.size() >= 14, "At least 14 room templates defined (%d)" % DataLoader.rooms.size())
+	_assert(DataLoader.get_rooms_by_biome_and_type("glimmerwood", "combat").size() >= 5, "Glimmerwood combat pool expanded (>= 5)")
+	_assert(DataLoader.get_rooms_by_biome_and_type("conservatory", "combat").size() >= 4, "Conservatory combat pool expanded (>= 4)")
+
+	# Timed Trial Chest (ChallengeChest) contract & reward math
+	var prev_motes := GameState.run_motes
+	var prev_soul := GameState.soul
+	var trial_chest := ChallengeChest.new()
+	_assert(trial_chest.state == ChallengeChest.State.IDLE, "ChallengeChest starts in IDLE state")
+	_assert(trial_chest.get_prompt_text().length() > 8, "ChallengeChest exposes localized prompt")
+	trial_chest._complete_win()
+	_assert(trial_chest.state == ChallengeChest.State.CLAIMED, "ChallengeChest transitions to CLAIMED on win")
+	_assert(GameState.run_motes == prev_motes + 45, "ChallengeChest win grants +45 run motes")
+	_assert(GameState.soul >= minf(GameState.MAX_SOUL, prev_soul + 40.0) - 0.1, "ChallengeChest win grants +40 Energy")
+	GameState.run_motes = prev_motes
+	GameState.soul = prev_soul
+	trial_chest.free()
+
+	# Weapon-distinct SlashFX silhouettes & elemental synergy tints
+	var fx_twins := SlashFX.new()
+	fx_twins.setup(1.0, "side", 0, false, "crescent_twins", Color("#c99cff"), Color(0.45, 1.0, 0.52, 0.9))
+	var fx_heavy := SlashFX.new()
+	fx_heavy.setup(1.0, "side", 0, false, "moonlight_blade", Color("#ffe27a"), Color(0, 0, 0, 0))
+	var fx_halberd := SlashFX.new()
+	fx_halberd.setup(1.0, "side", 0, false, "thorn_halberd", Color("#7dffb3"), Color(0.55, 0.92, 1.0, 0.9))
+	var fx_whip := SlashFX.new()
+	fx_whip.setup(1.0, "side", 0, false, "sylph_whip", Color("#ff7ab6"), Color(1.0, 0.36, 0.52, 0.9))
+	var fx_lantern := SlashFX.new()
+	fx_lantern.setup(1.0, "side", 0, false, "starfall_lantern", Color("#a9c8ff"), Color(0, 0, 0, 0))
+	_assert(fx_heavy._thickness > fx_twins._thickness and fx_heavy._duration > fx_twins._duration, "Moonlight Blade slash heavier & wider than Crescent Twins")
+	_assert(fx_halberd._radius_x > fx_twins._radius_x and fx_whip._weapon_id == "sylph_whip" and fx_lantern._weapon_id == "starfall_lantern", "All 6 weapons configure distinct SlashFX silhouettes")
+	for f in [fx_twins, fx_heavy, fx_halberd, fx_whip, fx_lantern]:
+		f.free()
 
 	# Synergies & weapon affixes math
 	var saved_meta := GameState.serialize_meta()

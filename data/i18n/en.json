@@ -125,6 +125,7 @@
       "sanctuary_upgrades": "Sanctuary Upgrades",
       "spirit_merchant": "Wandering Merchant",
       "cursed_chest": "Cursed Chest (+Epic Relic, +Scroll, 2-Kill Curse)",
+      "challenge_chest": "Trial Chest (15s Ambush → +Scroll & +45 Motes)",
       "read_lore": "Read Lore Tablet",
       "try_weapon_fmt": "Try Weapon → %s (%s)",
       "portal_locked": "Defeat remaining foes to unseal",
@@ -286,7 +287,11 @@
     "conservatory_gallery": "Glass Conservatory",
     "prism_vault": "Prism Vault",
     "moonlit_reliquary": "Moonlit Reliquary",
-    "mirror_sanctum": "Mirror Sanctum"
+    "mirror_sanctum": "Mirror Sanctum",
+    "briar_gauntlet": "Briar Gauntlet",
+    "whispering_hollow": "Whispering Hollow",
+    "shattered_atrium": "Shattered Atrium",
+    "astral_spire": "Astral Spire"
   },
   "enemies": {
     "root_warden": {

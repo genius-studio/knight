@@ -125,6 +125,7 @@
       "sanctuary_upgrades": "圣所永久强化",
       "spirit_merchant": "神秘商人",
       "cursed_chest": "诅咒宝箱（史诗遗物+卷轴，2次击杀解咒）",
+      "challenge_chest": "试炼宝箱（15秒伏击 → 卷轴 + 45微光）",
       "read_lore": "阅读石碑铭文",
       "try_weapon_fmt": "试用武器 → %s（%s）",
       "portal_locked": "击败剩余敌人以解除封印",
@@ -286,7 +287,11 @@
     "conservatory_gallery": "沉没琉璃温室",
     "prism_vault": "棱镜秘库",
     "moonlit_reliquary": "月光圣物匣",
-    "mirror_sanctum": "镜面圣殿"
+    "mirror_sanctum": "镜面圣殿",
+    "briar_gauntlet": "荆棘试炼廊",
+    "whispering_hollow": "低语树洞",
+    "shattered_atrium": "碎镜中庭",
+    "astral_spire": "星穹尖塔"
   },
   "enemies": {
     "root_warden": {

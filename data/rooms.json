@@ -421,6 +421,200 @@
         { "x": 1660, "y": 590, "color": "#64b8ff", "energy": 1.35, "scale": 3.8 },
         { "x": 1990, "y": 700, "color": "#9be7ff", "energy": 1.4, "scale": 3.6 }
       ]
+    },
+    {
+      "id": "briar_gauntlet",
+      "name": "Briar Gauntlet",
+      "biome": "glimmerwood",
+      "type": "combat",
+      "width": 2480,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [190, 860],
+      "portal": [2280, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2720, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2480, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2720, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 380, "y": 655, "w": 260 },
+        { "x": 740, "y": 520, "w": 250 },
+        { "x": 1100, "y": 495, "w": 280 },
+        { "x": 1490, "y": 520, "w": 250 },
+        { "x": 1840, "y": 655, "w": 260 }
+      ],
+      "crumbling_platforms": [
+        { "x": 1130, "y": 665, "w": 220 }
+      ],
+      "challenge_chest": [1240, 495],
+      "water_pools": [
+        { "x": 680, "w": 360 }
+      ],
+      "crystals": [
+        [510, 655],
+        [1970, 655]
+      ],
+      "enemies": [
+        { "type": "bramble_stalker", "x": 740, "y": 860 },
+        { "type": "vine_hopper", "x": 1180, "y": 860 },
+        { "type": "spore_wisp", "x": 1240, "y": 380 },
+        { "type": "thorn_sentinel", "x": 1720, "y": 860 }
+      ],
+      "lights": [
+        { "x": 510, "y": 610, "color": "#5ef2ff", "energy": 1.3, "scale": 3.5 },
+        { "x": 1240, "y": 440, "color": "#ffe699", "energy": 1.5, "scale": 4.2 },
+        { "x": 1920, "y": 610, "color": "#7dffb3", "energy": 1.25, "scale": 3.4 },
+        { "x": 2280, "y": 700, "color": "#5ef2ff", "energy": 1.35, "scale": 3.5 }
+      ]
+    },
+    {
+      "id": "whispering_hollow",
+      "name": "Whispering Hollow",
+      "biome": "glimmerwood",
+      "type": "combat",
+      "width": 2400,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [190, 860],
+      "portal": [2200, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2640, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2400, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2640, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 350, "y": 655, "w": 270 },
+        { "x": 760, "y": 655, "w": 260 },
+        { "x": 1080, "y": 515, "w": 280 },
+        { "x": 1420, "y": 655, "w": 260 },
+        { "x": 1760, "y": 520, "w": 260 }
+      ],
+      "crystal_hazards": [
+        { "x": 1060, "y": 860, "w": 110 }
+      ],
+      "scroll_pedestal": [1220, 515],
+      "cursed_chest": [1890, 520],
+      "water_pools": [
+        { "x": 1340, "w": 420 }
+      ],
+      "crystals": [
+        [480, 655],
+        [890, 655],
+        [1550, 860]
+      ],
+      "enemies": [
+        { "type": "bramble_stalker", "x": 680, "y": 860 },
+        { "type": "spore_wisp", "x": 940, "y": 420 },
+        { "type": "vine_hopper", "x": 1520, "y": 860 },
+        { "type": "thorn_sentinel", "x": 1880, "y": 860 }
+      ],
+      "lights": [
+        { "x": 485, "y": 610, "color": "#7dffb3", "energy": 1.3, "scale": 3.5 },
+        { "x": 1220, "y": 460, "color": "#ffe699", "energy": 1.45, "scale": 4.0 },
+        { "x": 1880, "y": 470, "color": "#c99cff", "energy": 1.35, "scale": 3.6 },
+        { "x": 2200, "y": 700, "color": "#5ef2ff", "energy": 1.35, "scale": 3.5 }
+      ]
+    },
+    {
+      "id": "shattered_atrium",
+      "name": "Shattered Atrium",
+      "biome": "conservatory",
+      "type": "combat",
+      "width": 2480,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [190, 860],
+      "portal": [2280, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2720, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2480, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2720, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 340, "y": 655, "w": 270 },
+        { "x": 720, "y": 520, "w": 260 },
+        { "x": 1100, "y": 515, "w": 280 },
+        { "x": 1490, "y": 520, "w": 260 },
+        { "x": 1860, "y": 655, "w": 270 }
+      ],
+      "crumbling_platforms": [
+        { "x": 760, "y": 665, "w": 210 },
+        { "x": 1500, "y": 665, "w": 210 }
+      ],
+      "crystal_hazards": [
+        { "x": 1160, "y": 860, "w": 130 }
+      ],
+      "challenge_chest": [1240, 515],
+      "water_pools": [
+        { "x": 540, "w": 360 }
+      ],
+      "crystals": [
+        [475, 655],
+        [1995, 655]
+      ],
+      "enemies": [
+        { "type": "vine_hopper", "x": 760, "y": 860 },
+        { "type": "spore_wisp", "x": 1040, "y": 390 },
+        { "type": "spore_wisp", "x": 1440, "y": 390 },
+        { "type": "thorn_sentinel", "x": 1760, "y": 860 }
+      ],
+      "lights": [
+        { "x": 490, "y": 610, "color": "#7ce8ff", "energy": 1.35, "scale": 3.8 },
+        { "x": 1240, "y": 450, "color": "#d88aff", "energy": 1.55, "scale": 4.4 },
+        { "x": 1960, "y": 610, "color": "#64b8ff", "energy": 1.35, "scale": 3.6 },
+        { "x": 2280, "y": 700, "color": "#9be7ff", "energy": 1.4, "scale": 3.5 }
+      ]
+    },
+    {
+      "id": "astral_spire",
+      "name": "Astral Spire",
+      "biome": "conservatory",
+      "type": "combat",
+      "width": 2320,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [190, 860],
+      "portal": [2120, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2560, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2320, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2560, "h": 200 }
+      ],
+      "one_way": [
+        { "x": 350, "y": 655, "w": 270 },
+        { "x": 720, "y": 525, "w": 270 },
+        { "x": 1030, "y": 390, "w": 280 },
+        { "x": 1360, "y": 525, "w": 270 },
+        { "x": 1710, "y": 655, "w": 270 }
+      ],
+      "crumbling_platforms": [
+        { "x": 1060, "y": 655, "w": 220 }
+      ],
+      "crystal_hazards": [
+        { "x": 880, "y": 860, "w": 110 },
+        { "x": 1350, "y": 860, "w": 110 }
+      ],
+      "scroll_pedestal": [1170, 390],
+      "crystals": [
+        [480, 655],
+        [1845, 655]
+      ],
+      "enemies": [
+        { "type": "hollowed_stag", "x": 1280, "y": 860 },
+        { "type": "vine_hopper", "x": 740, "y": 860 },
+        { "type": "spore_wisp", "x": 1520, "y": 410 }
+      ],
+      "lights": [
+        { "x": 520, "y": 610, "color": "#88d8ff", "energy": 1.35, "scale": 3.8 },
+        { "x": 1170, "y": 350, "color": "#d098ff", "energy": 1.6, "scale": 4.4 },
+        { "x": 1820, "y": 610, "color": "#64b8ff", "energy": 1.35, "scale": 3.6 },
+        { "x": 2120, "y": 700, "color": "#9be7ff", "energy": 1.4, "scale": 3.5 }
+      ]
     }
   ]
 }
