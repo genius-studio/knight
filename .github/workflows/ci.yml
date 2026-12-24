@@ -10,6 +10,12 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional GitHub Release tag to attach exported ZIPs (e.g. v0.1.0)"
+        required: false
+        default: ""
+        type: string
 
 jobs:
   godot-tests:
@@ -42,17 +48,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - platform: macos
             preset: "macOS Universal"
             artifact: "ProjectKnight-macOS-Universal"
             out_dir: "build/macos"
             out_file: "build/macos/ProjectKnight.zip"
-          - os: windows-latest
+          - platform: windows
             preset: "Windows Desktop"
             artifact: "ProjectKnight-Windows-x64"
             out_dir: "build/windows"
             out_file: "build/windows/ProjectKnight-Windows-x64.zip"
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -71,12 +77,13 @@ jobs:
         shell: bash
         run: |
           mkdir -p "${{ matrix.out_dir }}"
-          if [ "${{ matrix.os }}" = "macos-latest" ]; then
+          if [ "${{ matrix.platform }}" = "macos" ]; then
             godot --headless --path . --export-release "${{ matrix.preset }}" "${{ matrix.out_file }}"
           else
             godot --headless --path . --export-release "${{ matrix.preset }}" "build/windows/ProjectKnight.exe"
-            7z a -tzip "${{ matrix.out_file }}" "./build/windows/ProjectKnight.exe"
+            zip -j "${{ matrix.out_file }}" "build/windows/ProjectKnight.exe"
           fi
+          ls -lh "${{ matrix.out_file }}"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -87,7 +94,7 @@ jobs:
 
   publish-release:
     needs: export-builds
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -100,7 +107,7 @@ jobs:
       - name: Publish assets to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
         run: |
           mkdir -p dist
           cp release-artifacts/ProjectKnight-macOS-Universal/ProjectKnight.zip "dist/ProjectKnight-${TAG}-macOS-Universal.zip"
