@@ -1,0 +1,21 @@
+name: Feature Request
+description: Propose a gameplay mechanic, relic/weapon idea, accessibility improvement, or translation.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Idea Summary
+      description: Describe the feature or improvement concisely.
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Why This Improves the Game
+      description: How does it strengthen game feel, visual clarity, roguelite replayability, or accessibility?
+  - type: textarea
+    id: details
+    attributes:
+      label: Proposed Design / Edge Cases (Optional)

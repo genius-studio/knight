@@ -12,9 +12,9 @@ Hand-off & engineering guide for AI agents starting a **new conversation** or cl
 - **Languages**: **English (`en`)** + **Simplified Chinese (`zh_CN`)** via `LocaleManager` (`data/i18n/en.json`, `data/i18n/zh_CN.json`).
 - **Three Reference Pillars**:
   1. **Visuals, Atmosphere & Adaptive Music**: *Ori and the Will of the Wisps* × *Ender Lilies* (8-pose hand-painted silver-haired heroine, parallax painted vistas, Sobel normal maps, shader spectral spells, 3 seamless 16s stereo orchestral BGM loops).
-  2. **Combat, Movement & SFX**: *Hollow Knight* (coyote time, jump buffer, Monarch Wings, Mantis Claw, Mothwing Dash vs Shade Cloak `1.6s` CD, 4-way Nail + recoil + down-pogo, Parry Clang + stagger, Nail Arts, SOUL vessel + Vengeful Spirit / Howling Wraiths / Desolate Dive, Focus heal vs Dew Flask).
+  2. **Combat, Movement & SFX**: *Hollow Knight* (coyote time, jump buffer, Monarch Wings, Mantis Claw, Mothwing Dash vs Shade Cloak `1.5s` CD, 4-way Nail + recoil + down-pogo, Parry Clang + stagger, Nail Arts, SOUL vessel + Vengeful Spirit / Howling Wraiths / Desolate Dive, Focus heal vs Dew Flask).
   3. **Roguelite Structure**: *Dead Cells* (seeded 5-room runs, 3 weapons, orange Rally HP, compounding Brutality/Tactics/Survival Power Scrolls, Flawless Kill Streak milestones, Cursed Chests, Spirit Merchant, permanent Sanctuary Altar upgrades).
-- **Repository**: Private GitHub repository (`main` branch; see your local `.git/config` for remote URL).
+- **Repository**: Open-source GitHub repository (`main` branch; code: `MIT`, assets: `CC BY-NC-SA 4.0`; see your local `.git/config` for remote URL).
 
 ---
 
@@ -48,7 +48,7 @@ godot --path . -- --capture-preview --locale=zh_CN
 # Launch playable window
 godot --path .
 
-# Regenerate procedural orchestral BGM + HK SFX (43 WAVs)
+# Regenerate procedural orchestral BGM + HK SFX (46 WAVs)
 python3 tools/generate_sfx.py
 
 # Process raw #FF00FF chroma-key art & heroine poses -> PNG + Sobel _n.png normals
@@ -72,7 +72,7 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 ### Key Directories
 - `assets/art/` — painted vistas, tiles, props, enemies, and Sobel normal maps (`_n.png`).
 - `assets/art/heroine/` — 8 hand-painted silver-haired heroine poses (`heroine_{idle,run_1,run_2,jump,fall,slash,dash,focus}.png` + `_n.png`) and 3 weapon icons (`weapon_{nail,daggers,greatsword}.png`).
-- `assets/audio/` — 43 procedural stereo WAVs (3 orchestral BGM loops + HK SFX/foley).
+- `assets/audio/` — 46 procedural stereo WAVs (orchestral BGM loops + HK SFX/foley).
 - `data/` — JSON definitions + `data/i18n/{en,zh_CN}.json`.
 - `shaders/` — `ori_terrain`, `sprite_living`, `ground_mist`, `vignette_grade`, `shockwave`, `water_shimmer`, `spell_wisp`, `god_rays`, `slash_arc`, etc.
 - `scripts/visuals/` — `HeroineRig.gd`, `OriAtmosphere.gd`, `SpellFX.gd`, `SlashFX.gd`, `GlowTextureFactory.gd`.

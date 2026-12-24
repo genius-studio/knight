@@ -1,0 +1,45 @@
+Asset License — Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+
+Copyright (c) 2026 Project Knight Contributors
+
+Scope
+-----
+This license applies to the original artistic, audio, visual, and creative
+documentation assets in this repository, including:
+- assets/art/          (sprites, painted vistas, tiles, props, normal maps)
+- assets/audio/        (procedural orchestral BGM loops and SFX WAV files)
+- docs/screenshots/    (preview and README screenshots)
+- docs/                (game design and narrative documentation)
+
+Source code, GDScript files, shaders, Godot scene/config files, tools, tests,
+CI workflows, and JSON gameplay definitions are licensed separately under the
+MIT License (see ./LICENSE).
+
+License Terms
+-------------
+These assets are licensed under the Creative Commons Attribution-NonCommercial-
+ShareAlike 4.0 International License (CC BY-NC-SA 4.0).
+
+You are free to:
+- Share  — copy and redistribute the material in any medium or format
+- Adapt  — remix, transform, and build upon the material
+
+Under the following terms:
+- Attribution   — You must give appropriate credit, provide a link to the
+                  license, and indicate if changes were made.
+- NonCommercial — You may not use the material for commercial purposes without
+                  separate written permission from the copyright holders.
+- ShareAlike    — If you remix, transform, or build upon the material, you must
+                  distribute your contributions under the same license as the
+                  original.
+
+Full legal code:
+https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+Summary (human-readable deed):
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Note on AI-Generated & Procedural Content
+-----------------------------------------
+See ./CREDITS.md for transparent disclosure of AI-generated artwork and
+procedurally synthesized audio used in this project.
