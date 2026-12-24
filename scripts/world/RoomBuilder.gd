@@ -441,7 +441,7 @@ static func _build_one_way_platform(
 		lantern.scale = Vector2(lsc, lsc)
 		lantern.offset = Vector2(0, ls.y * 0.45)
 		lantern.position = Vector2(x + w * rng.randf_range(0.28, 0.72), y + 34.0)
-		lantern.modulate = Color(1.05, 1.0, 0.90, 0.96)
+		lantern.modulate = Color(0.84, 0.86, 0.78, 0.94)
 		parent.add_child(lantern)
 
 

@@ -8,10 +8,12 @@ var _hp_fill_style: StyleBoxFlat
 var _rally_fill_panel: Panel
 var _hp_label: Label
 var _flasks_box: HBoxContainer
+var _flask_hint_lbl: Label
 var _motes_label: Label
 var _weapon_label: Label
 var _scrolls_label: Label
 var _shade_gem: Panel
+var _shade_hint_lbl: Label
 var _streak_pill: PanelContainer
 var _streak_label: Label
 var _curse_banner: PanelContainer
@@ -155,10 +157,24 @@ func _build_ui() -> void:
 	_flasks_box.add_theme_constant_override("separation", 6)
 	row1.add_child(_flasks_box)
 
+	_flask_hint_lbl = Label.new()
+	_flask_hint_lbl.add_theme_font_size_override("font_size", 11)
+	_flask_hint_lbl.add_theme_color_override("font_color", Color(0.72, 0.96, 0.84, 0.78))
+	_flask_hint_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.10, 0.88))
+	_flask_hint_lbl.add_theme_constant_override("outline_size", 2)
+	row1.add_child(_flask_hint_lbl)
+
 	_shade_gem = Panel.new()
 	_shade_gem.custom_minimum_size = Vector2(16, 16)
 	_shade_gem.add_theme_stylebox_override("panel", _make_glass_style(Color(0.62, 0.45, 1.0, 0.96), Color(0.88, 0.92, 1.0, 0.9), 8, 2))
 	row1.add_child(_shade_gem)
+
+	_shade_hint_lbl = Label.new()
+	_shade_hint_lbl.add_theme_font_size_override("font_size", 11)
+	_shade_hint_lbl.add_theme_color_override("font_color", Color(0.82, 0.76, 1.0, 0.78))
+	_shade_hint_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.10, 0.88))
+	_shade_hint_lbl.add_theme_constant_override("outline_size", 2)
+	row1.add_child(_shade_hint_lbl)
 
 	_motes_label = Label.new()
 	_motes_label.add_theme_font_size_override("font_size", 16)
@@ -524,6 +540,10 @@ func _on_boss_updated(active: bool, boss_name: String, cur: float, maximum: floa
 
 func _update_controls_hint() -> void:
 	var t := InputDeviceTracker
+	if _flask_hint_lbl != null:
+		_flask_hint_lbl.text = t.get_prompt("heal")
+	if _shade_hint_lbl != null:
+		_shade_hint_lbl.text = t.get_prompt("dash")
 	_controls_label.text = LocaleManager.tf("ui.hud.controls_bar", [
 		t.get_device_label(),
 		t.get_prompt("move"),

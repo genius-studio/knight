@@ -343,9 +343,13 @@ func _test_phase2_and_3() -> void:
 	_assert(DataLoader.relics.size() >= 16, "At least 16 relics defined (%d)" % DataLoader.relics.size())
 	_assert(DataLoader.enemies.has("hollowed_stag") and DataLoader.enemies.has("mirror_warden"), "Biome 2 mini-boss & boss defined")
 
-	# Biome 2 Depth 2 run generation
+	# Biome 2 Depth 2 run generation (deterministic shuffle)
+	var cons_pool := ["conservatory_gallery", "prism_vault"]
 	var d2 := RunGenerator.generate_run(999, [], 2)
-	_assert(d2.size() == 5 and d2[1] == "conservatory_gallery" and d2[3] == "prism_vault" and d2[4] == "mirror_sanctum", "Depth 2 generates Conservatory biome sequence")
+	var d2_same := RunGenerator.generate_run(999, [], 2)
+	_assert(d2 == d2_same, "Depth 2 Conservatory generation is deterministic for identical seed")
+	_assert(d2.size() == 5 and d2[0] == "sanctuary_start" and d2[2] == "moonlit_reliquary" and d2[4] == "mirror_sanctum", "Depth 2 has valid Conservatory structure")
+	_assert(d2[1] != d2[3] and cons_pool.has(d2[1]) and cons_pool.has(d2[3]), "Depth 2 shuffles distinct Conservatory combat rooms")
 
 	# Synergies & weapon affixes math
 	var saved_meta := GameState.serialize_meta()
@@ -375,11 +379,13 @@ func _test_phase2_and_3() -> void:
 	GameState.unlock_next_ascension(false)
 	_assert(GameState.max_ascension_unlocked == 1, "unlock_next_ascension increments unlocked tier")
 
-	# Ascension scaling
+	# Ascension scaling & flask heal penalty
 	GameState.max_ascension_unlocked = 3
 	GameState.set_ascension(2, false)
 	var asc := GameState.get_ascension_modifiers()
-	_assert(float(asc["hp_mult"]) > 1.4 and float(asc["mote_mult"]) >= 1.49, "Ascension II scales foe HP & motes")
+	_assert(float(asc["hp_mult"]) > 1.4 and float(asc["mote_mult"]) >= 1.49 and is_equal_approx(float(asc["flask_heal_mult"]), 0.85), "Ascension II scales foe HP, motes & flask penalty (0.85)")
+	GameState.set_ascension(3, false)
+	_assert(is_equal_approx(float(GameState.get_ascension_modifiers()["flask_heal_mult"]), 0.72), "Ascension III sets flask heal mult to 0.72")
 
 	# Codex discovery & skin unlock persistence
 	GameState.total_kills = 20
@@ -406,6 +412,14 @@ func _test_phase2_and_3() -> void:
 	var prev_attack := SettingsManager._get_effective_key("attack")
 	SettingsManager.rebind_key("jump", prev_attack, false)
 	_assert(SettingsManager._get_effective_key("jump") == prev_attack and SettingsManager._get_effective_key("attack") == prev_jump, "rebind_key swaps duplicate key collision")
+	SettingsManager.reset_key_bindings()
+	# Verify secondary default key collision cleanup (KEY_X is secondary on attack)
+	SettingsManager.rebind_key("jump", KEY_X, false)
+	var atk_has_x := false
+	for ev in InputMap.action_get_events("attack"):
+		if ev is InputEventKey and int((ev as InputEventKey).physical_keycode) == KEY_X:
+			atk_has_x = true
+	_assert(not atk_has_x, "rebind_key clears colliding secondary default key")
 	SettingsManager.reset_key_bindings()
 	SettingsManager.deserialize(saved_cfg)
 	SettingsManager._apply_key_bindings()

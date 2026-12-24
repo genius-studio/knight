@@ -4,6 +4,7 @@
       "main": "K N I G H T",
       "subtitle": "Glimmerwood Depths  ✦  Exhibition Slice",
       "begin": "Begin Journey",
+      "codex_btn": "Archive & Codex",
       "language_btn": "Language: English",
       "quit": "Quit",
       "controller_hint": "Keyboard + Xbox / PlayStation / Switch Controllers Supported"
@@ -66,8 +67,8 @@
       "skin_locked_streak": "Unlock: Streak ×%d",
       "asc_desc_0": "Ascension 0 — Standard balance.",
       "asc_desc_1": "Ascension I — Foes +22% HP, +16% DMG, +6% Speed, +25% Motes.",
-      "asc_desc_2": "Ascension II — Foes +44% HP, +32% DMG, +12% Speed, +50% Motes.",
-      "asc_desc_3": "Ascension III — Foes +66% HP, +48% DMG, +18% Speed, +75% Motes.",
+      "asc_desc_2": "Ascension II — Foes +44% HP, +32% DMG, +12% Speed, +50% Motes, Flask -15%.",
+      "asc_desc_3": "Ascension III — Foes +66% HP, +48% DMG, +18% Speed, +75% Motes, Flask -28%.",
       "asc_select": "Select",
       "asc_active": "Active",
       "asc_locked": "Locked",

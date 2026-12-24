@@ -55,6 +55,10 @@ var _nail_art_charged: bool = false
 
 var _is_diving: bool = false
 var _dive_timer: float = 0.0
+var _dive_windup_timer: float = 0.0
+var _attack_buffer: float = 0.0
+var _dash_buffer: float = 0.0
+var _last_buf_ms: int = 0
 var _heal_hold_time: float = 0.0
 var _is_focusing: bool = false
 
@@ -102,6 +106,15 @@ func _ready() -> void:
 	)
 
 
+func _input(event: InputEvent) -> void:
+	if _dead or not controls_enabled or get_tree().paused:
+		return
+	if event.is_action_pressed("attack"):
+		_attack_buffer = 0.14
+	if event.is_action_pressed("dash"):
+		_dash_buffer = 0.14
+
+
 func reset_for_room(spawn_pos: Vector2) -> void:
 	global_position = spawn_pos
 	velocity = Vector2.ZERO
@@ -109,6 +122,10 @@ func reset_for_room(spawn_pos: Vector2) -> void:
 	_is_dashing = false
 	_is_shade_dashing = false
 	_is_diving = false
+	_dive_windup_timer = 0.0
+	_attack_buffer = 0.0
+	_dash_buffer = 0.0
+	_last_buf_ms = Time.get_ticks_msec()
 	_is_focusing = false
 	_nail_art_charged = false
 	_attack_hold_time = 0.0
@@ -168,6 +185,14 @@ func _physics_process(delta: float) -> void:
 
 	var mods := GameState.get_stat_modifiers()
 	var move_speed := float(mods["move_speed"])
+
+	var now_ms := Time.get_ticks_msec()
+	var real_dt := 0.0 if _last_buf_ms == 0 else clampf(float(now_ms - _last_buf_ms) / 1000.0, 0.0, 0.1)
+	_last_buf_ms = now_ms
+	if _attack_buffer > 0.0:
+		_attack_buffer = maxf(0.0, _attack_buffer - real_dt)
+	if _dash_buffer > 0.0:
+		_dash_buffer = maxf(0.0, _dash_buffer - real_dt)
 
 	if _dash_cooldown > 0.0:
 		_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
@@ -244,12 +269,14 @@ func _physics_process(delta: float) -> void:
 			_is_focusing = false
 			_focus_hum_played = false
 
-		# Dash / Shade Cloak
-		if Input.is_action_just_pressed("dash") and _dash_cooldown <= 0.0 and (_air_dash_available or is_on_floor()) and not _is_diving:
+		# Dash / Shade Cloak (buffered across hitstop)
+		if (_dash_buffer > 0.0 or Input.is_action_just_pressed("dash")) and _dash_cooldown <= 0.0 and (_air_dash_available or is_on_floor()) and not _is_diving:
+			_dash_buffer = 0.0
 			_start_dash(move_x, mods)
 
-		# Attack & Nail Arts charging
-		if Input.is_action_just_pressed("attack") and _attack_cooldown <= 0.0 and not _is_diving:
+		# Attack & Nail Arts charging (buffered across hitstop)
+		if (_attack_buffer > 0.0 or Input.is_action_just_pressed("attack")) and _attack_cooldown <= 0.0 and not _is_diving:
+			_attack_buffer = 0.0
 			_perform_attack(aim_y, mods)
 			_attack_hold_time = 0.0
 			_nail_art_charged = false
@@ -264,12 +291,12 @@ func _physics_process(delta: float) -> void:
 			_attack_hold_time = 0.0
 			_nail_art_charged = false
 
-		# Hollow Knight SOUL Spells (Cost 33 SOUL)
+		# Hollow Knight SOUL Spells (Cost 33 SOUL; Desolate Dive works both grounded & airborne!)
 		if Input.is_action_just_pressed("skill") and _attack_cooldown <= 0.0 and not _is_diving:
 			if aim_y < -0.55:
 				if GameState.spend_soul(GameState.SPELL_SOUL_COST):
 					_cast_howling_wraiths(mods)
-			elif aim_y > 0.55 and not is_on_floor():
+			elif aim_y > 0.55:
 				if GameState.spend_soul(GameState.SPELL_SOUL_COST):
 					_cast_desolate_dive(mods)
 			else:
@@ -295,9 +322,9 @@ func _physics_process(delta: float) -> void:
 
 	var grounded := is_on_floor()
 	if grounded:
-		if _is_diving:
+		if _is_diving and _dive_windup_timer <= 0.0:
 			_finish_desolate_dive(mods)
-		elif not _was_grounded:
+		elif not _was_grounded and not _is_diving:
 			_rig.trigger_land_squash()
 			AudioManager.play_sfx("land_thud", -7.5, 0.10)
 			_spawn_dust_burst(global_position, 6)
@@ -323,11 +350,18 @@ func _physics_process(delta: float) -> void:
 			_wall_slide_dir = -signf(wall_normal.x)
 
 	if _is_diving:
-		_dive_timer -= delta
-		velocity = Vector2(0.0, 1280.0)
 		_invuln_timer = maxf(_invuln_timer, 0.2)
-		if _dive_timer <= 0.0:
-			_finish_desolate_dive(mods)
+		if _dive_windup_timer > 0.0:
+			_dive_windup_timer -= delta
+			velocity.x = 0.0
+			velocity.y = move_toward(velocity.y, 120.0, 1200.0 * delta)
+			if _dive_windup_timer <= 0.0:
+				velocity = Vector2(0.0, 1280.0)
+		else:
+			_dive_timer -= delta
+			velocity = Vector2(0.0, 1280.0)
+			if _dive_timer <= 0.0:
+				_finish_desolate_dive(mods)
 	elif _is_dashing:
 		_dash_timer -= delta
 		velocity = Vector2(_dash_dir * DASH_SPEED, 0.0)
@@ -424,16 +458,34 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 
 	var burst_dmg := float(mods["dash_burst_damage"])
 	if burst_dmg > 0.0:
-		_trigger_dash_detonation(global_position + Vector2(0, -36), float(mods["dash_burst_radius"]), burst_dmg)
+		_trigger_dash_detonation(global_position + Vector2(0, -36), float(mods["dash_burst_radius"]), burst_dmg, _make_aoe_hit_info(mods))
 
 
-func _trigger_dash_detonation(center: Vector2, radius: float, dmg: float) -> void:
+func _make_aoe_hit_info(mods: Dictionary) -> Dictionary:
+	return {
+		"breaks_shields": true,
+		"can_shatter": true,
+		"frost_shatter_damage": float(mods["frost_shatter_damage"]),
+		"chilled_bonus_mult": float(mods["chilled_bonus_mult"]),
+		"poisoned_bonus_mult": float(mods["poisoned_bonus_mult"]),
+		"execute_bonus_mult": float(mods["execute_bonus_mult"]),
+		"chill_duration": float(mods["chill_duration"]),
+		"chill_slow": float(mods["chill_slow"]),
+		"poison_dps": float(mods["poison_dps"]),
+		"poison_duration": float(mods["poison_duration"]),
+		"bleed_dps": float(mods["bleed_dps"]),
+		"bleed_duration": float(mods["bleed_duration"]),
+	}
+
+
+func _trigger_dash_detonation(center: Vector2, radius: float, dmg: float, hit_info: Dictionary = {}) -> void:
 	_spawn_ring_burst(center, Color(0.38, 0.96, 1.0, 0.95), radius * 1.15)
+	var hi := hit_info if not hit_info.is_empty() else { "breaks_shields": true }
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(e) and e is Node2D:
 			var e_center := (e as Node2D).global_position + Vector2(0, -36)
 			if center.distance_to(e_center) <= radius and e.has_method("take_damage"):
-				e.take_damage(dmg, (e_center - center).normalized() * 240.0, false, { "breaks_shields": true })
+				e.take_damage(dmg, (e_center - center).normalized() * 240.0, false, hi)
 
 
 func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_dash_slash: bool = false) -> void:
@@ -613,30 +665,27 @@ func _trigger_parry(enemy: Node2D) -> void:
 		enemy.apply_stagger(float(mods["parry_stagger_dur"]))
 	var nova_dmg := float(mods["parry_nova_damage"])
 	if nova_dmg > 0.0:
+		var aoe_info := _make_aoe_hit_info(mods)
 		_spawn_ring_burst(pf.global_position, Color(1.0, 0.88, 0.42, 0.95), 180.0)
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if is_instance_valid(e) and e is Node2D:
 				var e_center := (e as Node2D).global_position + Vector2(0, -36)
 				if pf.global_position.distance_to(e_center) <= 190.0 and e.has_method("take_damage"):
-					e.take_damage(nova_dmg, Vector2(signf(e_center.x - global_position.x) * 280.0, -140.0), true, { "breaks_shields": true })
+					e.take_damage(nova_dmg, Vector2(signf(e_center.x - global_position.x) * 280.0, -140.0), true, aoe_info)
 
 
 func _execute_nail_art(aim_y: float, mods: Dictionary) -> void:
 	if _last_dash_end_age <= 0.28:
 		_perform_attack(0.0, mods, false, true) # Dash Slash
 	elif absf(aim_y) > 0.45:
-		# Cyclone Slash (rapid 360 spinning vortex)
+		# Cyclone Slash (3-tick spinning vortex following player)
+		_attack_cooldown = 0.34
+		_rig.trigger_swing(2)
 		AudioManager.play_sfx("cyclone_slash", -1.5, 0.05)
 		var cyc := SpellFX.CycloneSlashFX.new()
 		cyc.global_position = global_position + Vector2(0, -40)
+		cyc.setup(self, float(mods["combo_damages"][1]) * 0.62, _make_aoe_hit_info(mods), float(mods["rally_recovery_mult"]))
 		_add_fx(cyc)
-		var dmg := float(mods["combo_damages"][1]) * 1.4
-		for e in get_tree().get_nodes_in_group("enemies"):
-			if is_instance_valid(e) and e is Node2D and global_position.distance_to((e as Node2D).global_position) <= 135.0:
-				if e.has_method("take_damage"):
-					e.take_damage(dmg, Vector2(signf((e as Node2D).global_position.x - global_position.x) * 240.0, -110.0), true, { "breaks_shields": true })
-					GameState.add_soul(8.0)
-					GameState.recover_rally(16.0 * float(mods["rally_recovery_mult"]))
 		shockwave_requested.emit(global_position + Vector2(0, -40), 0.55)
 	else:
 		_perform_attack(0.0, mods, true, false) # Great Slash
@@ -704,7 +753,12 @@ func _cast_desolate_dive(mods: Dictionary = {}) -> void:
 	_invuln_timer = 0.85
 	if not mods.is_empty():
 		_apply_spell_ward(mods)
-	velocity = Vector2(0.0, 1280.0)
+	if is_on_floor():
+		_dive_windup_timer = 0.11
+		velocity = Vector2(0.0, -260.0)
+	else:
+		_dive_windup_timer = 0.0
+		velocity = Vector2(0.0, 1280.0)
 	AudioManager.play_sfx("dive_windup", -2.0, 0.04)
 
 

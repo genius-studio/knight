@@ -70,32 +70,61 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var h := 20.0
 	if _state == 2:
-		var ghost_a := clampf(1.0 - _timer / 2.6, 0.06, 0.24)
-		draw_line(Vector2(10.0, 6.0), Vector2(plat_width - 10.0, 6.0), Color(0.55, 0.80, 1.0, ghost_a), 2.0)
+		var ghost_a := clampf(1.0 - _timer / 2.6, 0.06, 0.22)
+		for seg in [0.08, 0.38, 0.68]:
+			draw_line(Vector2(plat_width * seg, 6.0), Vector2(plat_width * (seg + 0.18), 6.0), Color(0.55, 0.78, 0.94, ghost_a), 2.0)
 		return
 	var ox := _shake_x
-	var deck := Rect2(ox, 0, plat_width, h)
-	# Painterly frosted stone deck with tapered underside
+	# Organic carved stone slab with chamfered corners and faceted underside
+	var slab_pts := PackedVector2Array([
+		Vector2(ox + 8.0, 0.0),
+		Vector2(ox + plat_width * 0.34, 1.5),
+		Vector2(ox + plat_width * 0.68, 0.5),
+		Vector2(ox + plat_width - 8.0, 0.0),
+		Vector2(ox + plat_width - 2.0, 9.0),
+		Vector2(ox + plat_width - 14.0, h + 6.0),
+		Vector2(ox + plat_width * 0.74, h + 13.0),
+		Vector2(ox + plat_width * 0.54, h + 9.0),
+		Vector2(ox + plat_width * 0.32, h + 15.0),
+		Vector2(ox + 16.0, h + 7.0),
+		Vector2(ox + 2.0, 9.0),
+	])
 	if _stone_tex != null:
-		draw_texture_rect_region(_stone_tex, deck, Rect2(0, 0, minf(plat_width * 2.0, _stone_tex.get_width()), minf(84.0, _stone_tex.get_height())), Color(0.42, 0.56, 0.82, 0.94))
+		var tw := maxf(float(_stone_tex.get_width()), 1.0)
+		var th := maxf(float(_stone_tex.get_height()), 1.0)
+		var uvs := PackedVector2Array()
+		for pt in slab_pts:
+			var u := clampf(((pt.x - ox) / maxf(plat_width, 1.0)) * minf(1.0, plat_width * 1.4 / tw), 0.0, 1.0)
+			var v := clampf((pt.y / (h + 16.0)) * minf(0.45, (h + 24.0) / th), 0.0, 1.0)
+			uvs.append(Vector2(u, v))
+		draw_polygon(slab_pts, PackedColorArray([Color(0.46, 0.58, 0.76, 0.96)]), uvs, _stone_tex)
 	else:
-		draw_rect(deck, Color(0.14, 0.22, 0.36, 0.94))
-	# Underside bevel & shadow
+		draw_colored_polygon(slab_pts, Color(0.14, 0.22, 0.34, 0.95))
+
+	# Subtle underside rock shading facet
 	draw_colored_polygon(PackedVector2Array([
-		Vector2(ox + 6.0, h),
-		Vector2(ox + plat_width - 6.0, h),
-		Vector2(ox + plat_width - 20.0, h + 12.0),
-		Vector2(ox + 20.0, h + 12.0),
-	]), Color(0.06, 0.11, 0.22, 0.88))
-	# Frosty carved stone top sheen (soft, non-UI-bar silhouette)
-	draw_rect(Rect2(ox, 0, plat_width, h), Color(0.32, 0.52, 0.78, 0.45), false, 1.5)
-	draw_line(Vector2(ox + 8.0, 2.0), Vector2(ox + plat_width - 8.0, 2.0), Color(0.76, 0.88, 1.0, 0.55), 2.0)
+		Vector2(ox + 14.0, h + 2.0),
+		Vector2(ox + plat_width - 14.0, h + 2.0),
+		Vector2(ox + plat_width - 14.0, h + 6.0),
+		Vector2(ox + plat_width * 0.74, h + 13.0),
+		Vector2(ox + plat_width * 0.54, h + 9.0),
+		Vector2(ox + plat_width * 0.32, h + 15.0),
+		Vector2(ox + 16.0, h + 7.0),
+	]), Color(0.05, 0.09, 0.16, 0.58))
+
+	# Soft broken frost-highlight segments along top lip (organic, non-UI-bar)
+	var lip_segs := [[12.0, 0.28], [plat_width * 0.35, 0.24], [plat_width * 0.68, 0.22]]
+	for ls in lip_segs:
+		var sx := ox + float(ls[0])
+		var sw := plat_width * float(ls[1])
+		draw_line(Vector2(sx, 2.0), Vector2(sx + sw, 2.2), Color(0.76, 0.88, 0.98, 0.42), 2.0, true)
+
 	if _state == 1:
 		var pulse := 0.55 + 0.4 * sin(_timer * 42.0)
-		var crack_col := Color(0.86, 0.62, 1.0, pulse)
+		var crack_col := Color(0.84, 0.66, 1.0, pulse)
 		for cx in [plat_width * 0.28, plat_width * 0.54, plat_width * 0.76]:
 			draw_polyline(PackedVector2Array([
-				Vector2(ox + cx - 6.0, 1.0),
-				Vector2(ox + cx + 3.0, 10.0),
-				Vector2(ox + cx - 3.0, h - 1.0),
+				Vector2(ox + cx - 6.0, 1.5),
+				Vector2(ox + cx + 3.0, 10.5),
+				Vector2(ox + cx - 3.0, h + 6.0),
 			]), crack_col, 2.0, true)

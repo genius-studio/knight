@@ -30,7 +30,7 @@ func _ready() -> void:
 	var light := PointLight2D.new()
 	light.texture = GlowTextureFactory.get_radial_glow(128, 2.2)
 	light.color = Color(0.76, 0.62, 1.0, 1.0)
-	light.energy = 0.50
+	light.energy = 0.26
 	light.texture_scale = 2.0
 	light.position = Vector2(0, -82)
 	add_child(light)
@@ -38,7 +38,7 @@ func _ready() -> void:
 	# Soft dark contrast halo so blade reads sharply over sunlit waterfall vistas
 	var halo := Sprite2D.new()
 	halo.texture = GlowTextureFactory.get_radial_glow(128, 2.0)
-	halo.modulate = Color(0.02, 0.06, 0.14, 0.52)
+	halo.modulate = Color(0.02, 0.05, 0.12, 0.65)
 	halo.scale = Vector2(1.45, 1.05)
 	halo.position = Vector2(0, -88)
 	add_child(halo)
@@ -46,7 +46,7 @@ func _ready() -> void:
 	_sprite = Sprite2D.new()
 	_sprite.position = Vector2(0, -88)
 	_sprite.rotation = -0.35
-	_sprite.modulate = Color(0.66, 0.88, 1.0, 1.0)
+	_sprite.modulate = Color(0.58, 0.78, 0.92, 1.0)
 	_refresh_weapon_preview()
 	add_child(_sprite)
 
@@ -89,7 +89,7 @@ func interact(player: Player) -> void:
 		return
 	_weapon_idx = (_weapon_idx + 1) % DataLoader.weapons.size()
 	var w: Dictionary = DataLoader.weapons[_weapon_idx]
-	GameState.equip_weapon(String(w["id"]))
+	GameState.equip_weapon(String(w["id"]), GameState.current_weapon_affix)
 	AudioManager.play_sfx("weapon_equip", -2.5, 0.05)
 	_refresh_weapon_preview()
 	player.register_interactable(self)

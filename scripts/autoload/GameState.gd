@@ -212,11 +212,13 @@ func unlock_next_ascension(persist: bool = true) -> void:
 
 func get_ascension_modifiers() -> Dictionary:
 	var lvl := float(ascension_level)
+	var flask_mult := 1.0 if ascension_level <= 1 else (0.85 if ascension_level == 2 else 0.72)
 	return {
 		"hp_mult": 1.0 + lvl * 0.22,
 		"dmg_mult": 1.0 + lvl * 0.16,
 		"speed_mult": 1.0 + lvl * 0.06,
 		"mote_mult": 1.0 + lvl * 0.25,
+		"flask_heal_mult": flask_mult,
 	}
 
 
@@ -360,7 +362,7 @@ func use_flask() -> bool:
 	if flasks <= 0 or hp >= max_hp:
 		return false
 	flasks -= 1
-	heal(max_hp * 0.45)
+	heal(max_hp * 0.45 * float(get_ascension_modifiers()["flask_heal_mult"]))
 	flasks_changed.emit(flasks, max_flasks)
 	return true
 

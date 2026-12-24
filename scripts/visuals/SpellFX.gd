@@ -31,7 +31,7 @@ class VengefulSpiritWave extends Node2D:
 		var l := PointLight2D.new()
 		l.texture = GlowTextureFactory.get_radial_glow(128, 2.2)
 		l.color = Color(0.42, 0.92, 1.0, 1.0)
-		l.energy = 0.95
+		l.energy = 0.72
 		l.texture_scale = 2.0
 		add_child(l)
 
@@ -42,9 +42,9 @@ class VengefulSpiritWave extends Node2D:
 		_mat.shader = load("res://shaders/spell_wisp.gdshader")
 		_mat.set_shader_parameter("vertical_mode", 0.0)
 		_mat.set_shader_parameter("scroll_speed", 3.6)
-		_mat.set_shader_parameter("intensity", 1.15)
+		_mat.set_shader_parameter("intensity", 0.88)
 		_mat.set_shader_parameter("color_edge", Color(0.20, 0.58, 0.98, 1.0))
-		_mat.set_shader_parameter("color_core", Color(0.84, 1.0, 1.0, 1.0))
+		_mat.set_shader_parameter("color_core", Color(0.74, 0.94, 0.98, 1.0))
 		sp.material = _mat
 		sp.scale = Vector2(2.35 * _dir, 1.05)
 		sp.position = Vector2(-46.0 * _dir, 0.0)
@@ -148,8 +148,8 @@ class VengefulSpiritWave extends Node2D:
 		var pulse := 1.0 + sin(_age * 24.0) * 0.07
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(_dir, 1.0))
 		# Soft inner crescent spirit highlight (no jagged geometric polygon)
-		draw_texture_rect(GlowTextureFactory.get_soft_dot(48), Rect2(-22.0 * pulse, -26.0 * pulse, 56.0 * pulse, 52.0 * pulse), false, Color(0.68, 0.98, 1.0, 0.36))
-		draw_arc(Vector2(2, 0), 20.0 * pulse, -1.0, 1.0, 18, Color(0.92, 1.0, 1.0, 0.68), 3.0, true)
+		draw_texture_rect(GlowTextureFactory.get_soft_dot(48), Rect2(-22.0 * pulse, -26.0 * pulse, 56.0 * pulse, 52.0 * pulse), false, Color(0.68, 0.96, 1.0, 0.20))
+		draw_arc(Vector2(2, 0), 20.0 * pulse, -1.0, 1.0, 18, Color(0.88, 0.98, 1.0, 0.48), 2.8, true)
 
 
 class HowlingWraithsPillar extends Node2D:
@@ -359,6 +359,19 @@ class MonarchWingsFX extends Node2D:
 class CycloneSlashFX extends Node2D:
 	var _age: float = 0.0
 	var _duration: float = 0.46
+	var _owner_player: Player = null
+	var _tick_damage: float = 0.0
+	var _hit_info: Dictionary = { "breaks_shields": true }
+	var _rally_mult: float = 1.0
+	var _next_tick_idx: int = 0
+	var _tick_times: Array[float] = [0.0, 0.11, 0.22]
+
+	func setup(owner_player: Player, tick_damage: float, hit_info: Dictionary, rally_mult: float = 1.0) -> void:
+		_owner_player = owner_player
+		_tick_damage = tick_damage
+		_hit_info = hit_info.duplicate() if not hit_info.is_empty() else {}
+		_hit_info["breaks_shields"] = true
+		_rally_mult = rally_mult
 
 	func _ready() -> void:
 		var add_mat := CanvasItemMaterial.new()
@@ -367,10 +380,36 @@ class CycloneSlashFX extends Node2D:
 
 	func _process(delta: float) -> void:
 		_age += delta
+		if _owner_player != null and is_instance_valid(_owner_player):
+			global_position = _owner_player.global_position + Vector2(0, -40)
+		while _next_tick_idx < _tick_times.size() and _age >= _tick_times[_next_tick_idx]:
+			_deal_tick_damage(_next_tick_idx == _tick_times.size() - 1)
+			_next_tick_idx += 1
 		if _age >= _duration:
 			queue_free()
 			return
 		queue_redraw()
+
+	func _deal_tick_damage(is_final_tick: bool) -> void:
+		if _tick_damage <= 0.0:
+			return
+		var hit_any := false
+		var origin_x := global_position.x
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if not is_instance_valid(e) or not (e is Node2D):
+				continue
+			var e_center := (e as Node2D).global_position + Vector2(0, -36)
+			if global_position.distance_to(e_center) <= 138.0 and e.has_method("take_damage"):
+				var push_dir := 1.0 if e_center.x >= origin_x else -1.0
+				e.take_damage(_tick_damage, Vector2(push_dir * 220.0, -90.0), is_final_tick, _hit_info)
+				GameState.add_soul(5.0)
+				GameState.recover_rally(8.0 * _rally_mult)
+				hit_any = true
+		if hit_any:
+			AudioManager.play_sfx("hit_crit" if is_final_tick else "hit_impact", -3.0, 0.07)
+			if _owner_player != null and is_instance_valid(_owner_player) and _owner_player.camera_rig != null:
+				_owner_player.camera_rig.hitstop(0.032)
+				_owner_player.camera_rig.add_shake(0.26)
 
 	func _draw() -> void:
 		var p := clampf(_age / _duration, 0.0, 1.0)

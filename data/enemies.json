@@ -12,9 +12,7 @@
       "detect_range": 440,
       "attack_range": 300,
       "attack_cooldown": 1.4,
-      "mote_drop": 14,
-      "depth_hp_scale": 0.35,
-      "depth_dmg_scale": 0.18
+      "mote_drop": 14
     },
     "spore_wisp": {
       "id": "spore_wisp",
@@ -27,9 +25,7 @@
       "telegraph_time": 0.60,
       "preferred_dist": 310,
       "attack_cooldown": 2.0,
-      "mote_drop": 16,
-      "depth_hp_scale": 0.35,
-      "depth_dmg_scale": 0.18
+      "mote_drop": 16
     },
     "thorn_sentinel": {
       "id": "thorn_sentinel",
@@ -44,9 +40,7 @@
       "attack_range": 250,
       "attack_cooldown": 1.65,
       "blocks_front": true,
-      "mote_drop": 22,
-      "depth_hp_scale": 0.38,
-      "depth_dmg_scale": 0.2
+      "mote_drop": 22
     },
     "vine_hopper": {
       "id": "vine_hopper",
@@ -60,9 +54,7 @@
       "telegraph_time": 0.44,
       "detect_range": 480,
       "attack_cooldown": 1.45,
-      "mote_drop": 18,
-      "depth_hp_scale": 0.35,
-      "depth_dmg_scale": 0.18
+      "mote_drop": 18
     },
     "root_warden": {
       "id": "root_warden",
@@ -78,9 +70,7 @@
       "telegraph_time": 0.54,
       "attack_cooldown": 1.32,
       "stagger_duration": 1.8,
-      "mote_drop": 110,
-      "depth_hp_scale": 0.44,
-      "depth_dmg_scale": 0.22
+      "mote_drop": 110
     },
     "hollowed_stag": {
       "id": "hollowed_stag",
@@ -93,9 +83,7 @@
       "charge_speed": 640,
       "telegraph_time": 0.48,
       "attack_cooldown": 1.28,
-      "mote_drop": 48,
-      "depth_hp_scale": 0.40,
-      "depth_dmg_scale": 0.20
+      "mote_drop": 48
     },
     "mirror_warden": {
       "id": "mirror_warden",
@@ -109,9 +97,7 @@
       "dash_speed": 760,
       "telegraph_time": 0.52,
       "attack_cooldown": 1.25,
-      "mote_drop": 125,
-      "depth_hp_scale": 0.44,
-      "depth_dmg_scale": 0.22
+      "mote_drop": 125
     }
   }
 }

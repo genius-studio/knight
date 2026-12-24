@@ -96,7 +96,7 @@ uv run --with pillow --with numpy python3 tools/process_art.py
    - `MerchantUI` strictly spends **in-run `run_motes`**. Call `MerchantUI.reset_stock()` on fresh runs.
    - `run_bonus_flasks` must persist across relic pickups inside a run.
 7. **Combat Invariants**:
-   - `interact` is bound to `F` / `D-Pad ↑` (kept separate from `skill` `U`/`E`/`(Y)`).
+   - `interact` is bound to `F` / `LT` (`L2` / `ZL`, kept separate from `move_up` and `skill` `U`/`E`/`(Y)`).
    - Normal Mothwing Dash has NO attack i-frames; **Shade Cloak (`1.6s` CD)** owns phasing i-frames.
    - Down-pogo (`slash_type == "down"`) must never be hijacked by Parry.
    - Enemies (`BrambleStalker`, `RootWarden`, `ThornSentinel`, `VineHopper`) gate their FSM on `_stagger_timer > 0.0`.

@@ -43,15 +43,15 @@ func _ready() -> void:
 		_sprite.offset = Vector2(0, -ts.y * 0.48)
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/sprite_living.gdshader")
-	_mat.set_shader_parameter("rim_color", Color(0.62, 0.90, 1.0, 1.0))
-	_mat.set_shader_parameter("rim_strength", 0.85)
-	_mat.set_shader_parameter("rage_tint", 0.14)
-	_mat.set_shader_parameter("rage_color", Color(0.62, 0.44, 1.0, 1.0))
-	_mat.set_shader_parameter("emissive_boost", 1.12)
-	_mat.set_shader_parameter("recolor_amount", 0.94)
-	_mat.set_shader_parameter("recolor_dark", Color(0.06, 0.08, 0.18, 1.0))
-	_mat.set_shader_parameter("recolor_mid", Color(0.18, 0.42, 0.78, 1.0))
-	_mat.set_shader_parameter("recolor_bright", Color(0.84, 0.94, 1.0, 1.0))
+	_mat.set_shader_parameter("rim_color", Color(0.66, 0.84, 0.94, 1.0))
+	_mat.set_shader_parameter("rim_strength", 0.48)
+	_mat.set_shader_parameter("rage_tint", 0.12)
+	_mat.set_shader_parameter("rage_color", Color(0.56, 0.48, 0.86, 1.0))
+	_mat.set_shader_parameter("emissive_boost", 0.98)
+	_mat.set_shader_parameter("recolor_amount", 0.92)
+	_mat.set_shader_parameter("recolor_dark", Color(0.08, 0.11, 0.17, 1.0))
+	_mat.set_shader_parameter("recolor_mid", Color(0.28, 0.43, 0.56, 1.0))
+	_mat.set_shader_parameter("recolor_bright", Color(0.84, 0.91, 0.96, 1.0))
 	_mat.set_shader_parameter("breathe_amp", 0.032)
 	_mat.set_shader_parameter("breathe_speed", 2.3)
 	_sprite.material = _mat
@@ -62,17 +62,17 @@ func _ready() -> void:
 		var sh := Sprite2D.new()
 		if shard_tex != null:
 			sh.texture = shard_tex
-			var ss := 54.0 / maxf(shard_tex.get_size().y, 1.0)
+			var ss := 40.0 / maxf(shard_tex.get_size().y, 1.0)
 			sh.scale = Vector2(ss, ss)
-		sh.modulate = Color(0.76, 0.88, 1.0, 0.92)
+		sh.modulate = Color(0.76, 0.88, 0.96, 0.86)
 		sh.z_index = 2
 		add_child(sh)
 		_shard_sprites.append(sh)
 
 	_core_light = PointLight2D.new()
 	_core_light.texture = GlowTextureFactory.get_radial_glow(192, 1.9)
-	_core_light.color = Color(0.58, 0.82, 1.0, 1.0)
-	_core_light.energy = 1.8
+	_core_light.color = Color(0.62, 0.82, 0.96, 1.0)
+	_core_light.energy = 1.25
 	_core_light.texture_scale = 3.6
 	_core_light.position = Vector2(0, -118)
 	add_child(_core_light)
@@ -153,6 +153,7 @@ func _physics_process(delta: float) -> void:
 		BossState.TELEGRAPH_PRISM:
 			_telegraph_color = Color(0.68, 0.88, 1.0, 1.0)
 			velocity.x = move_toward(velocity.x, 0.0, 950.0 * delta)
+			_check_contact_damage(78.0)
 			_state_timer -= delta
 			_telegraph_alpha = clampf(1.0 - _state_timer / maxf(_telegraph_time, 0.05), 0.2, 1.0)
 			if _state_timer <= 0.0:
@@ -160,6 +161,7 @@ func _physics_process(delta: float) -> void:
 
 		BossState.PRISM:
 			_telegraph_alpha = 0.0
+			_check_contact_damage(78.0)
 			_state_timer -= delta
 			if _state_timer <= 0.0:
 				_enter_recover()
@@ -167,6 +169,7 @@ func _physics_process(delta: float) -> void:
 		BossState.TELEGRAPH_CLEAVE:
 			_telegraph_color = Color(1.0, 0.84, 0.42, 1.0)
 			velocity.x = move_toward(velocity.x, 0.0, 950.0 * delta)
+			_check_contact_damage(78.0)
 			_state_timer -= delta
 			_telegraph_alpha = clampf(1.0 - _state_timer / maxf(_telegraph_time, 0.05), 0.2, 1.0)
 			if _state_timer <= 0.0:
@@ -188,6 +191,7 @@ func _physics_process(delta: float) -> void:
 		BossState.TELEGRAPH_DASH:
 			_telegraph_color = Color(0.88, 0.46, 1.0, 1.0)
 			velocity.x = move_toward(velocity.x, 0.0, 950.0 * delta)
+			_check_contact_damage(78.0)
 			_state_timer -= delta
 			_telegraph_alpha = clampf(1.0 - _state_timer / maxf(_telegraph_time, 0.05), 0.2, 1.0)
 			if _state_timer <= 0.0:
@@ -262,7 +266,7 @@ func _draw() -> void:
 	if _mat != null:
 		_mat.set_shader_parameter("flash_amount", _flash_timer)
 		_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)
-		_mat.set_shader_parameter("rage_tint", 0.34 if _phase == 2 else 0.14)
+		_mat.set_shader_parameter("rage_tint", 0.28 if _phase == 2 else 0.12)
 
 	# Orbiting painterly crystalline prism shards
 	var shard_count := 4 if _phase == 2 else 3

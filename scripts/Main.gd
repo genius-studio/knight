@@ -25,6 +25,7 @@ var _in_title: bool = true
 var _fade_rect: ColorRect
 var _transitioning: bool = false
 var _start_btn: Button
+var _codex_title_btn: Button
 var _title_lbl: Label
 var _title_sub: Label
 var _lang_btn: Button
@@ -91,7 +92,12 @@ func _ready() -> void:
 
 	_codex_ui = CodexUI.new()
 	_codex_ui.closed.connect(func():
-		_pause_ui.open_pause()
+		if _in_title:
+			AudioManager.set_bgm_paused_filter(false)
+			if _codex_title_btn != null:
+				_codex_title_btn.grab_focus()
+		else:
+			_pause_ui.open_pause()
 	)
 	add_child(_codex_ui)
 
@@ -128,6 +134,11 @@ func _exit_tree() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _in_title:
+		if event.is_action_pressed("pause") and _codex_ui.visible:
+			_codex_ui.visible = false
+			AudioManager.set_bgm_paused_filter(false)
+			if _codex_title_btn != null:
+				_codex_title_btn.grab_focus()
 		return
 	if event.is_action_pressed("pause"):
 		if _codex_ui.visible:
@@ -140,6 +151,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_pause_resumed()
 		else:
 			get_tree().paused = true
+			AudioManager.set_bgm_paused_filter(true)
 			_hud.set_prompt_suppressed(true)
 			_pause_ui.open_pause()
 
@@ -156,13 +168,13 @@ func _build_title_overlay() -> void:
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	center.offset_top = 120
-	center.offset_bottom = 520
+	center.offset_top = 68
+	center.offset_bottom = 490
 	_title_layer.add_child(center)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 18)
+	vb.add_theme_constant_override("separation", 12)
 	center.add_child(vb)
 
 	var serif := LocaleManager.get_ui_font(true)
@@ -199,7 +211,7 @@ func _build_title_overlay() -> void:
 	vb.add_child(_title_sub)
 
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 22)
+	spacer.custom_minimum_size = Vector2(0, 10)
 	vb.add_child(spacer)
 
 	var btn_box := CenterContainer.new()
@@ -234,6 +246,7 @@ func _build_title_overlay() -> void:
 	_start_btn.add_theme_stylebox_override("focus", btn_focus)
 	_start_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_confirm", -2.0, 0.03)
+		AudioManager.set_bgm_paused_filter(false)
 		_in_title = false
 		_title_layer.visible = false
 		_hud.set_hud_visible(true)
@@ -241,6 +254,22 @@ func _build_title_overlay() -> void:
 		_player.controls_enabled = true
 	)
 	btns.add_child(_start_btn)
+
+	_codex_title_btn = Button.new()
+	_codex_title_btn.text = LocaleManager.t("ui.title.codex_btn", "Archive & Codex")
+	_codex_title_btn.custom_minimum_size = Vector2(284, 42)
+	_codex_title_btn.add_theme_font_override("font", LocaleManager.get_ui_font(false))
+	_codex_title_btn.add_theme_font_size_override("font_size", 16)
+	_codex_title_btn.add_theme_color_override("font_color", Color(0.94, 0.90, 0.72))
+	_codex_title_btn.add_theme_stylebox_override("normal", btn_normal)
+	_codex_title_btn.add_theme_stylebox_override("hover", btn_focus)
+	_codex_title_btn.add_theme_stylebox_override("focus", btn_focus)
+	_codex_title_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_confirm", -3.0, 0.04)
+		AudioManager.set_bgm_paused_filter(true)
+		_codex_ui.open_codex()
+	)
+	btns.add_child(_codex_title_btn)
 
 	_lang_btn = Button.new()
 	_lang_btn.text = LocaleManager.t("ui.title.language_btn", "Language: English")
@@ -284,6 +313,8 @@ func _refresh_title_locale() -> void:
 		_title_sub.text = LocaleManager.t("ui.title.subtitle", "Glimmerwood Depths  ✦  Exhibition Slice")
 	if _start_btn != null:
 		_start_btn.text = LocaleManager.t("ui.title.begin", "Begin Journey")
+	if _codex_title_btn != null:
+		_codex_title_btn.text = LocaleManager.t("ui.title.codex_btn", "Archive & Codex")
 	if _lang_btn != null:
 		_lang_btn.text = LocaleManager.t("ui.title.language_btn", "Language: English")
 	if _quit_btn != null:
@@ -308,6 +339,8 @@ func _start_fresh_run() -> void:
 	get_tree().paused = false
 	_camera.clear_hitstop()
 	_pause_ui.visible = false
+	_codex_ui.visible = false
+	AudioManager.set_bgm_paused_filter(false)
 	_run_end_ui.visible = false
 	_relic_ui.visible = false
 	_upgrade_ui.visible = false
@@ -512,6 +545,7 @@ func _on_overlay_closed() -> void:
 
 func _on_pause_resumed() -> void:
 	_pause_ui.visible = false
+	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
 

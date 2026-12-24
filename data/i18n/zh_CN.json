@@ -4,6 +4,7 @@
       "main": "K N I G H T",
       "subtitle": "微光之渊  ✦  展会体验版",
       "begin": "踏上旅途",
+      "codex_btn": "圣所档案与图鉴",
       "language_btn": "语言：简体中文",
       "quit": "退出游戏",
       "controller_hint": "支持键盘及 Xbox / PlayStation / Switch 手柄"
@@ -66,8 +67,8 @@
       "skin_locked_streak": "解锁条件：无伤连击 ×%d",
       "asc_desc_0": "飞升 0 — 标准难度。",
       "asc_desc_1": "飞升 I — 敌人生命 +22%、伤害 +16%、速度 +6%、微光 +25%。",
-      "asc_desc_2": "飞升 II — 敌人生命 +44%、伤害 +32%、速度 +12%、微光 +50%。",
-      "asc_desc_3": "飞升 III — 敌人生命 +66%、伤害 +48%、速度 +18%、微光 +75%。",
+      "asc_desc_2": "飞升 II — 敌人生命 +44%、伤害 +32%、速度 +12%、微光 +50%、灵露 -15%。",
+      "asc_desc_3": "飞升 III — 敌人生命 +66%、伤害 +48%、速度 +18%、微光 +75%、灵露 -28%。",
       "asc_select": "启用",
       "asc_active": "当前启用",
       "asc_locked": "未解锁",

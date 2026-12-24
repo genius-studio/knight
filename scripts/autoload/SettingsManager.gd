@@ -77,15 +77,28 @@ func rebind_key(action: String, physical_keycode: int, persist: bool = true) -> 
 	if not REBINDABLE_ACTIONS.has(action) or physical_keycode == 0:
 		return false
 	var prev_kc := _get_effective_key(action)
-	# Prevent duplicate keyboard bindings by swapping with the colliding action
+	# Prevent duplicate keyboard bindings across both primary and secondary default keys
 	for other in REBINDABLE_ACTIONS:
 		if other == action:
 			continue
-		if _get_effective_key(other) == physical_keycode:
+		var other_primary := _get_effective_key(other)
+		if other_primary == physical_keycode:
 			if prev_kc != 0:
 				key_bindings[other] = prev_kc
 			else:
 				key_bindings.erase(other)
+		elif InputMap.has_action(other):
+			var had_secondary_collision := false
+			var kept_ev: Array[InputEvent] = []
+			for ev in InputMap.action_get_events(other):
+				if ev is InputEventKey and int((ev as InputEventKey).physical_keycode) == physical_keycode:
+					had_secondary_collision = true
+				else:
+					kept_ev.append(ev)
+			if had_secondary_collision:
+				InputMap.action_erase_events(other)
+				for ev_out in kept_ev:
+					InputMap.action_add_event(other, ev_out)
 	key_bindings[action] = physical_keycode
 	_apply_key_bindings()
 	if persist:

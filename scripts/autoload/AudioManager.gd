@@ -15,6 +15,7 @@ var _duck_tween: Tween = null
 var _duck_db: float = 0.0
 var _bgm_target_db: float = -10.5
 var _combat_target_db: float = -14.5
+var _bgm_lpf_idx: int = -1
 var _last_play_ms: Dictionary = {}
 var master_volume: float = 1.0
 var bgm_volume: float = 0.85
@@ -79,6 +80,14 @@ func _setup_audio_buses() -> void:
 		AudioServer.add_bus(si)
 		AudioServer.set_bus_name(si, "SFX")
 		AudioServer.set_bus_send(si, "Master")
+	var bi := AudioServer.get_bus_index("BGM")
+	if bi >= 0 and AudioServer.get_bus_effect_count(bi) == 0:
+		var lpf := AudioEffectLowPassFilter.new()
+		lpf.cutoff_hz = 950.0
+		lpf.resonance = 0.7
+		AudioServer.add_bus_effect(bi, lpf)
+		_bgm_lpf_idx = 0
+		AudioServer.set_bus_effect_enabled(bi, _bgm_lpf_idx, false)
 	# Prevent clipping on layered parry + spell + impact peaks
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var lim := AudioEffectLimiter.new()
@@ -86,6 +95,12 @@ func _setup_audio_buses() -> void:
 		lim.threshold_db = -2.0
 		AudioServer.add_bus_effect(0, lim)
 	set_volumes(SettingsManager.master_volume, SettingsManager.bgm_volume, SettingsManager.sfx_volume, false)
+
+
+func set_bgm_paused_filter(active: bool) -> void:
+	var bi := AudioServer.get_bus_index("BGM")
+	if bi >= 0 and _bgm_lpf_idx >= 0 and _bgm_lpf_idx < AudioServer.get_bus_effect_count(bi):
+		AudioServer.set_bus_effect_enabled(bi, _bgm_lpf_idx, active)
 
 
 func set_volumes(master: float, bgm: float, sfx: float, persist: bool = true) -> void:
@@ -97,12 +112,15 @@ func set_volumes(master: float, bgm: float, sfx: float, persist: bool = true) ->
 	SettingsManager.sfx_volume = sfx_volume
 	if persist:
 		SettingsManager.save_settings()
+	AudioServer.set_bus_mute(0, master_volume <= 0.001)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.0001)))
 	var bi := AudioServer.get_bus_index("BGM")
 	if bi >= 0:
+		AudioServer.set_bus_mute(bi, bgm_volume <= 0.001)
 		AudioServer.set_bus_volume_db(bi, linear_to_db(maxf(bgm_volume, 0.0001)))
 	var si := AudioServer.get_bus_index("SFX")
 	if si >= 0:
+		AudioServer.set_bus_mute(si, sfx_volume <= 0.001)
 		AudioServer.set_bus_volume_db(si, linear_to_db(maxf(sfx_volume, 0.0001)))
 
 
