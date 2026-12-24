@@ -135,3 +135,48 @@ func _rebuild_rows() -> void:
 			)
 		row.add_child(btn)
 		_list_box.add_child(row)
+
+	# Discovered weapon blueprints waiting to be permanently unlocked
+	var pending_bps: Array[String] = []
+	for wid_v in GameState.BLUEPRINT_COSTS.keys():
+		var wid := String(wid_v)
+		if GameState.found_blueprints.has(wid) and not GameState.unlocked_blueprints.has(wid):
+			pending_bps.append(wid)
+	if not pending_bps.is_empty():
+		var header := Label.new()
+		header.text = LocaleManager.t("ui.upgrade.blueprints_header", "✦ DISCOVERED BLUEPRINTS")
+		header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		header.add_theme_font_override("font", LocaleManager.get_ui_font(true))
+		header.add_theme_font_size_override("font_size", 18)
+		header.add_theme_color_override("font_color", Color(1.0, 0.86, 0.44))
+		_list_box.add_child(header)
+		for wid in pending_bps:
+			var w := DataLoader.get_weapon(wid)
+			var bp_cost := GameState.get_blueprint_cost(wid)
+			var w_col := Color(String(w.get("color", "#ffe27a")))
+			var bp_row := HBoxContainer.new()
+			bp_row.add_theme_constant_override("separation", 18)
+			var bp_info := VBoxContainer.new()
+			bp_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var bp_name := Label.new()
+			bp_name.text = LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", wid)))
+			bp_name.add_theme_font_size_override("font_size", 19)
+			bp_name.add_theme_color_override("font_color", w_col.lightened(0.18))
+			bp_info.add_child(bp_name)
+			var bp_desc := Label.new()
+			bp_desc.text = LocaleManager.entity_field("weapons", wid, "desc", String(w.get("description", "")))
+			bp_desc.add_theme_font_size_override("font_size", 14)
+			bp_desc.add_theme_color_override("font_color", Color(0.80, 0.90, 0.92))
+			bp_info.add_child(bp_desc)
+			bp_row.add_child(bp_info)
+			var bp_btn := Button.new()
+			bp_btn.custom_minimum_size = Vector2(150, 44)
+			bp_btn.text = "%s ✦%d" % [LocaleManager.t("ui.upgrade.unlock_blueprint", "Unlock"), bp_cost]
+			bp_btn.disabled = total_avail < bp_cost
+			bp_btn.pressed.connect(func():
+				if GameState.unlock_blueprint(wid):
+					AudioManager.play_sfx("streak_bonus", -1.5, 0.04)
+					_rebuild_rows()
+			)
+			bp_row.add_child(bp_btn)
+			_list_box.add_child(bp_row)

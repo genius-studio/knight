@@ -37,6 +37,10 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
 - [x] **Room Pool & Optional Trial Expansion**:
   - Rooms expanded `10 → 14` (`briar_gauntlet`, `whispering_hollow` in Glimmerwood; `shattered_atrium`, `astral_spire` in Conservatory — 5 Biome 1 & 4 Biome 2 combat rooms).
   - Timed **Trial Chest** (`scripts/world/ChallengeChest.gd`): optional 15s ambush challenge awarding `+45` Run Motes, `+40` Energy, and a bonus Power Scroll without blocking exit portals.
+- [x] **Dead Cells Loop Depth Pass (M1–M3)**:
+  - **Dual-Weapon Switching** (`I` / `R3`) with secondary weapon & affix shown live on HUD, plus **Inter-Room Timed & Flawless Reward Doors** (`scripts/world/RewardDoor.gd`) in shrines.
+  - **Branching Dual Exit Portals** (`ExitPortal` route tags: `trial` / `cursed` / `scroll` / `combat`) & **Destructible Secret Walls** (`scripts/world/SecretWall.gd`) across 6 combat rooms.
+  - **Blueprint Unlock Loop** (`thorn_halberd`, `sylph_whip`, `starfall_lantern` dropped by bosses/elites/trials and unlocked permanently at `UpgradeUI`) & **Elite Random Affixes** (`hasted`, `shielded`, `voltaic`, `vampiric`) with aura rings, shield bars & floating affix labels.
 - [x] **Meta-Progression Depth**:
   - 4 Unlockable **Heroine Palette Skins** (`moonlit_silver`, `amethyst_veil`, `gilded_dawn`, `crimson_eclipse`).
   - **Sanctuary Archive / Codex** (`scripts/ui/CodexUI.gd`, fully localized `en` / `zh_CN`).

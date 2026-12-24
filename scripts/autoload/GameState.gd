@@ -14,6 +14,8 @@ signal curse_changed(remaining: int)
 signal shade_cloak_changed(ready: bool, progress: float)
 signal skin_changed(skin_id: String)
 signal ascension_changed(level: int)
+signal blueprint_found(weapon_id: String)
+signal blueprint_unlocked(weapon_id: String)
 signal codex_updated
 signal room_changed(depth: int, room_index: int, total_rooms: int, room_name: String, room_type: String)
 signal boss_updated(active: bool, boss_name: String, current: float, maximum: float)
@@ -36,6 +38,12 @@ const BASE_FLASKS := 2
 const BASE_MOVE_SPEED := 460.0
 const BASE_DASH_COOLDOWN := 0.58
 const RALLY_WINDOW_SEC := 3.5
+const STARTER_WEAPONS: Array[String] = ["luminous_nail", "crescent_twins", "moonlight_blade"]
+const BLUEPRINT_COSTS: Dictionary = {
+	"thorn_halberd": 55,
+	"sylph_whip": 65,
+	"starfall_lantern": 75,
+}
 
 # Persistent meta data
 var bank_motes: int = 0
@@ -49,6 +57,8 @@ var max_ascension_unlocked: int = 0
 var active_skin_id: String = "moonlit_silver"
 var discovered_relics: Dictionary = {}
 var discovered_weapons: Dictionary = { "luminous_nail": true }
+var found_blueprints: Dictionary = {}
+var unlocked_blueprints: Dictionary = {}
 var discovered_enemies: Dictionary = {}
 var discovered_lore: Dictionary = {}
 
@@ -291,6 +301,41 @@ func get_secondary_weapon() -> Dictionary:
 	if secondary_weapon_id == "":
 		return {}
 	return DataLoader.get_weapon(secondary_weapon_id)
+
+
+func is_weapon_unlocked(weapon_id: String) -> bool:
+	return STARTER_WEAPONS.has(weapon_id) or unlocked_blueprints.has(weapon_id)
+
+
+func get_blueprint_cost(weapon_id: String) -> int:
+	return int(BLUEPRINT_COSTS.get(weapon_id, 60))
+
+
+func grant_next_blueprint(persist: bool = true) -> String:
+	for wid_v in BLUEPRINT_COSTS.keys():
+		var wid := String(wid_v)
+		if not found_blueprints.has(wid) and not unlocked_blueprints.has(wid):
+			found_blueprints[wid] = true
+			blueprint_found.emit(wid)
+			if persist:
+				save_meta()
+			return wid
+	return ""
+
+
+func unlock_blueprint(weapon_id: String, persist: bool = true) -> bool:
+	if not found_blueprints.has(weapon_id) or unlocked_blueprints.has(weapon_id):
+		return false
+	var cost := get_blueprint_cost(weapon_id)
+	if bank_motes < cost:
+		return false
+	bank_motes -= cost
+	unlocked_blueprints[weapon_id] = true
+	motes_changed.emit(run_motes, bank_motes)
+	blueprint_unlocked.emit(weapon_id)
+	if persist:
+		save_meta()
+	return true
 
 
 func get_active_affix() -> Dictionary:
@@ -779,6 +824,8 @@ func serialize_meta() -> Dictionary:
 		"active_skin_id": active_skin_id,
 		"discovered_relics": discovered_relics.duplicate(),
 		"discovered_weapons": discovered_weapons.duplicate(),
+		"found_blueprints": found_blueprints.duplicate(),
+		"unlocked_blueprints": unlocked_blueprints.duplicate(),
 		"discovered_enemies": discovered_enemies.duplicate(),
 		"discovered_lore": discovered_lore.duplicate(),
 	}
@@ -800,6 +847,8 @@ func migrate_save_data(data: Dictionary) -> Dictionary:
 	out["discovered_weapons"] = (out.get("discovered_weapons", { "luminous_nail": true }) as Dictionary).duplicate() if out.get("discovered_weapons", {}) is Dictionary else { "luminous_nail": true }
 	if not (out["discovered_weapons"] as Dictionary).has("luminous_nail"):
 		(out["discovered_weapons"] as Dictionary)["luminous_nail"] = true
+	out["found_blueprints"] = (out.get("found_blueprints", {}) as Dictionary).duplicate() if out.get("found_blueprints", {}) is Dictionary else {}
+	out["unlocked_blueprints"] = (out.get("unlocked_blueprints", {}) as Dictionary).duplicate() if out.get("unlocked_blueprints", {}) is Dictionary else {}
 	out["discovered_enemies"] = (out.get("discovered_enemies", {}) as Dictionary).duplicate() if out.get("discovered_enemies", {}) is Dictionary else {}
 	out["discovered_lore"] = (out.get("discovered_lore", {}) as Dictionary).duplicate() if out.get("discovered_lore", {}) is Dictionary else {}
 	return out
@@ -818,6 +867,8 @@ func deserialize_meta(data: Dictionary) -> void:
 	active_skin_id = String(m["active_skin_id"])
 	discovered_relics = (m["discovered_relics"] as Dictionary).duplicate()
 	discovered_weapons = (m["discovered_weapons"] as Dictionary).duplicate()
+	found_blueprints = (m["found_blueprints"] as Dictionary).duplicate()
+	unlocked_blueprints = (m["unlocked_blueprints"] as Dictionary).duplicate()
 	discovered_enemies = (m["discovered_enemies"] as Dictionary).duplicate()
 	discovered_lore = (m["discovered_lore"] as Dictionary).duplicate()
 

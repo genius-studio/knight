@@ -1,6 +1,8 @@
 class_name RoomBuilder
 extends RefCounted
 
+const ELITE_AFFIXES: Array[String] = ["hasted", "shielded", "voltaic", "vampiric"]
+
 
 static func build_room(
 	room_data: Dictionary,
@@ -242,10 +244,32 @@ static func build_room(
 		enemy.player_ref = player
 		enemy.fx_container = fx_container
 		enemy.apply_config(cfg, depth)
+		if e_type == "hollowed_stag":
+			enemy.apply_elite_affix(ELITE_AFFIXES[absi(rng.randi()) % ELITE_AFFIXES.size()])
 		if callbacks.has("on_enemy_defeated"):
 			enemy.enemy_defeated.connect(callbacks["on_enemy_defeated"])
 		world_root.add_child(enemy)
 		enemy_nodes.append(enemy)
+
+	# Promote one combat room foe into an Elite with a random aura affix (Depth 2+ or trial rooms)
+	var rid_str := String(room_data.get("id", ""))
+	if String(room_data.get("type", "")) == "combat" and not enemy_nodes.is_empty():
+		var already_elite := false
+		for en in enemy_nodes:
+			if en.elite_affix != "":
+				already_elite = true
+				break
+		if not already_elite and (depth >= 2 or rid_str == "briar_gauntlet" or rid_str == "shattered_atrium"):
+			var target_en: EnemyBase = null
+			for i in range(enemy_nodes.size() - 1, -1, -1):
+				var cand := enemy_nodes[i]
+				if cand.enemy_id == "thorn_sentinel":
+					target_en = cand
+					break
+				if target_en == null and cand.enemy_id != "spore_wisp":
+					target_en = cand
+			if target_en != null:
+				target_en.apply_elite_affix(ELITE_AFFIXES[absi(rng.randi() + depth * 11) % ELITE_AFFIXES.size()])
 
 	# Exit Portal(s) — supports optional branching route choice
 	var portals_arr: Array[ExitPortal] = []

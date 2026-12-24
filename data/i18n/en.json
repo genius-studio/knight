@@ -112,6 +112,8 @@
       "motes_fmt": "Sanctuary Bank Motes: ✦ %d",
       "rank_fmt": "%s  (Rank %d/%d)",
       "maxed": "MAXED",
+      "blueprints_header": "✦ DISCOVERED BLUEPRINTS",
+      "unlock_blueprint": "Unlock",
       "close": "Close"
     },
     "run_end": {
@@ -313,5 +315,11 @@
     "mirror_warden": {
       "name": "WARDEN OF MIRRORS"
     }
+  },
+  "elite_affixes": {
+    "hasted": "ELITE · HASTED",
+    "shielded": "ELITE · SHIELDED",
+    "voltaic": "ELITE · VOLTAIC",
+    "vampiric": "ELITE · VAMPIRIC"
   }
 }

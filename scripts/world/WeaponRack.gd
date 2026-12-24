@@ -61,11 +61,20 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _get_unlocked_weapons() -> Array:
+	var pool: Array = []
+	for w in DataLoader.weapons:
+		if GameState.is_weapon_unlocked(String(w.get("id", ""))):
+			pool.append(w)
+	return pool if not pool.is_empty() else DataLoader.weapons
+
+
 func _refresh_weapon_preview() -> void:
-	if DataLoader.weapons.is_empty():
+	var pool := _get_unlocked_weapons()
+	if pool.is_empty():
 		return
-	var next_i := (_weapon_idx + 1) % DataLoader.weapons.size()
-	var w: Dictionary = DataLoader.weapons[next_i]
+	var next_i := (_weapon_idx + 1) % pool.size()
+	var w: Dictionary = pool[next_i]
 	var tex := GlowTextureFactory.load_tex(String(w.get("sprite", "")))
 	if tex != null:
 		_sprite.texture = tex
@@ -74,10 +83,11 @@ func _refresh_weapon_preview() -> void:
 
 
 func get_prompt_text() -> String:
-	if DataLoader.weapons.is_empty():
+	var pool := _get_unlocked_weapons()
+	if pool.is_empty():
 		return ""
-	var next_i := (_weapon_idx + 1) % DataLoader.weapons.size()
-	var w: Dictionary = DataLoader.weapons[next_i]
+	var next_i := (_weapon_idx + 1) % pool.size()
+	var w: Dictionary = pool[next_i]
 	var wid := String(w.get("id", ""))
 	var w_name := LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", "")))
 	var w_style := LocaleManager.entity_field("weapons", wid, "style", String(w.get("style", "")))
@@ -85,10 +95,11 @@ func get_prompt_text() -> String:
 
 
 func interact(player: Player) -> void:
-	if DataLoader.weapons.is_empty():
+	var pool := _get_unlocked_weapons()
+	if pool.is_empty():
 		return
-	_weapon_idx = (_weapon_idx + 1) % DataLoader.weapons.size()
-	var w: Dictionary = DataLoader.weapons[_weapon_idx]
+	_weapon_idx = (_weapon_idx + 1) % pool.size()
+	var w: Dictionary = pool[_weapon_idx]
 	GameState.equip_weapon(String(w["id"]), GameState.current_weapon_affix)
 	AudioManager.play_sfx("weapon_equip", -2.5, 0.05)
 	_refresh_weapon_preview()

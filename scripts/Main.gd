@@ -497,7 +497,9 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 		_transitioning = false
 
 
-func _on_enemy_defeated(_enemy: EnemyBase) -> void:
+func _on_enemy_defeated(enemy: EnemyBase) -> void:
+	if enemy != null and (enemy.elite_affix != "" or enemy.enemy_id == "root_warden" or enemy.enemy_id == "mirror_warden"):
+		GameState.grant_next_blueprint()
 	_enemies_remaining = maxi(0, _enemies_remaining - 1)
 	if _enemies_remaining == 0 and not _room_cleared:
 		_room_cleared = true
@@ -582,6 +584,7 @@ func _on_scroll_opened(ped: ScrollPedestal) -> void:
 
 
 func _on_challenge_won(_chest: ChallengeChest) -> void:
+	GameState.grant_next_blueprint()
 	_current_scroll_ped = null
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)

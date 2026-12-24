@@ -112,6 +112,8 @@
       "motes_fmt": "圣所存储微光：✦ %d",
       "rank_fmt": "%s  （等级 %d/%d）",
       "maxed": "已满级",
+      "blueprints_header": "✦ 已发现武器图纸",
+      "unlock_blueprint": "解锁",
       "close": "关闭"
     },
     "run_end": {
@@ -313,5 +315,11 @@
     "mirror_warden": {
       "name": "镜 之 守 卫"
     }
+  },
+  "elite_affixes": {
+    "hasted": "精英 · 迅捷",
+    "shielded": "精英 · 护盾",
+    "voltaic": "精英 · 雷电",
+    "vampiric": "精英 · 吸血"
   }
 }

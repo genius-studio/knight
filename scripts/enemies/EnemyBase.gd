@@ -11,6 +11,10 @@ var contact_damage: float = 12.0
 var mote_drop: int = 12
 var hit_radius: float = 36.0
 var blocks_front: bool = false
+var elite_affix: String = ""
+var _elite_shield: float = 0.0
+var _elite_shield_max: float = 0.0
+var _volt_timer: float = 2.6
 
 var player_ref: Player = null
 var fx_container: Node2D = null
@@ -68,6 +72,18 @@ func apply_config(config: Dictionary, depth: int) -> void:
 	blocks_front = bool(config.get("blocks_front", false))
 
 
+func apply_elite_affix(affix_id: String) -> void:
+	if affix_id == "":
+		return
+	elite_affix = affix_id
+	max_hp = roundf(max_hp * 1.35)
+	hp = max_hp
+	mote_drop = int(round(float(mote_drop) * 1.6))
+	if affix_id == "shielded":
+		_elite_shield_max = roundf(max_hp * 0.40)
+		_elite_shield = _elite_shield_max
+
+
 func is_parryable_attack() -> bool:
 	return false
 
@@ -107,6 +123,22 @@ func _process_base_timers(delta: float) -> void:
 		_hitstun_timer = maxf(0.0, _hitstun_timer - delta)
 	if _damage_cooldown > 0.0:
 		_damage_cooldown = maxf(0.0, _damage_cooldown - delta)
+	if elite_affix == "voltaic" and not _dead and player_ref != null and is_instance_valid(player_ref):
+		_volt_timer -= delta
+		if _volt_timer <= 0.0:
+			_volt_timer = 3.2
+			if global_position.distance_to(player_ref.global_position) <= 170.0:
+				var parent_fx: Node = fx_container if fx_container != null else get_parent()
+				if parent_fx != null:
+					var sw := SlashFX.new()
+					sw.setup(1.0, "side", 2, true, "luminous_nail", Color(0.55, 0.96, 1.0, 0.95))
+					sw.global_position = global_position + Vector2(0, -36)
+					parent_fx.add_child(sw)
+				if player_ref.has_method("take_damage"):
+					var push_dir := signf(player_ref.global_position.x - global_position.x)
+					if push_dir == 0.0:
+						push_dir = 1.0
+					player_ref.take_damage(10.0, Vector2(push_dir * 220.0, -140.0))
 	if hp < max_hp:
 		_hp_bar_alpha = minf(1.0, _hp_bar_alpha + delta * 4.0)
 	# Second-order damped spring squash & stretch recovery on hit
@@ -146,8 +178,10 @@ func get_speed_factor() -> float:
 		return 0.0
 	var asc := GameState.get_ascension_modifiers()
 	var base := float(asc["speed_mult"]) * SettingsManager.assist_enemy_speed
+	if elite_affix == "hasted":
+		base *= 1.28
 	if _chill_timer > 0.0:
-		return clampf(base * (1.0 - _chill_slow), 0.25, 1.35)
+		return clampf(base * (1.0 - _chill_slow), 0.25, 1.55)
 	return base
 
 
@@ -192,6 +226,15 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 		_bleed_dps = maxf(_bleed_dps, float(hit_info.get("bleed_dps", 0.0)))
 
 	final_dmg += shatter_bonus
+	if _elite_shield > 0.0:
+		var absorbed := minf(_elite_shield, final_dmg)
+		_elite_shield -= absorbed
+		final_dmg -= absorbed
+		_spawn_hit_sparks(global_position + Vector2(0, -40), Color(0.56, 0.94, 1.0))
+		if final_dmg <= 0.0:
+			_flash_timer = 0.65
+			_spawn_damage_number(absorbed, false, "", Color(0.56, 0.94, 1.0))
+			return
 	hp = maxf(0.0, hp - final_dmg)
 	_flash_timer = 1.0
 	var hit_power := String(hit_info.get("hit_power", "heavy" if is_crit else "light"))
@@ -261,14 +304,36 @@ func _check_contact_damage(range_px: float) -> void:
 		if dir.length_squared() < 0.01:
 			dir = Vector2.RIGHT
 		player_ref.take_damage(contact_damage, Vector2((1.0 if dir.x >= 0.0 else -1.0) * 280.0, -240.0))
+		if elite_affix == "vampiric":
+			hp = minf(max_hp, hp + max_hp * 0.12)
 
 
 func _draw_health_bar(y_offset: float, width: float = 56.0) -> void:
-	if _hp_bar_alpha <= 0.02:
+	if elite_affix != "":
+		var aura_col := Color(1.0, 0.84, 0.36, 0.38)
+		match elite_affix:
+			"hasted":
+				aura_col = Color(1.0, 0.62, 0.28, 0.42)
+			"shielded":
+				aura_col = Color(0.45, 0.92, 1.0, 0.44)
+			"voltaic":
+				aura_col = Color(0.75, 0.56, 1.0, 0.46)
+			"vampiric":
+				aura_col = Color(1.0, 0.32, 0.48, 0.44)
+		draw_arc(Vector2(0, -36), hit_radius + 10.0, 0.0, TAU, 28, aura_col, 2.2, true)
+	if _hp_bar_alpha <= 0.02 and elite_affix == "":
 		return
+	var alpha := maxf(_hp_bar_alpha, 0.92 if elite_affix != "" else 0.0)
 	var pct := clampf(hp / maxf(max_hp, 1.0), 0.0, 1.0)
-	draw_rect(Rect2(-width * 0.5, y_offset, width, 6.0), Color(0.04, 0.07, 0.12, 0.85 * _hp_bar_alpha))
-	draw_rect(Rect2(-width * 0.5 + 1.0, y_offset + 1.0, (width - 2.0) * pct, 4.0), Color(1.0, 0.42, 0.48, 0.95 * _hp_bar_alpha))
+	draw_rect(Rect2(-width * 0.5, y_offset, width, 6.0), Color(0.04, 0.07, 0.12, 0.85 * alpha))
+	draw_rect(Rect2(-width * 0.5 + 1.0, y_offset + 1.0, (width - 2.0) * pct, 4.0), Color(1.0, 0.42, 0.48, 0.95 * alpha))
+	if _elite_shield > 0.0 and _elite_shield_max > 0.0:
+		var spct := clampf(_elite_shield / _elite_shield_max, 0.0, 1.0)
+		draw_rect(Rect2(-width * 0.5 + 1.0, y_offset - 4.0, (width - 2.0) * spct, 3.0), Color(0.46, 0.94, 1.0, 0.96 * alpha))
+	if elite_affix != "":
+		var font := LocaleManager.get_ui_font(true)
+		var label := LocaleManager.t("elite_affixes." + elite_affix, elite_affix.to_upper())
+		draw_string(font, Vector2(-width * 1.4, y_offset - 10.0), label, HORIZONTAL_ALIGNMENT_CENTER, width * 2.8, 12, Color(1.0, 0.90, 0.52, 0.95))
 	if _stagger_timer > 0.0:
 		draw_circle(Vector2(0, y_offset - 12), 6.0, Color(1.0, 0.92, 0.42, 0.92))
 
@@ -317,6 +382,9 @@ func _spawn_motes(total_value: int) -> void:
 
 
 func _spawn_damage_number(amount: float, is_crit: bool, custom_text: String = "", tint: Color = Color(0, 0, 0, 0)) -> void:
+	var parent_fx: Node = fx_container if fx_container != null else get_parent()
+	if parent_fx == null:
+		return
 	var lbl := Label.new()
 	lbl.text = custom_text if custom_text != "" else str(int(round(amount)))
 	lbl.global_position = global_position + Vector2(randf_range(-18, 18), -86)
@@ -325,10 +393,7 @@ func _spawn_damage_number(amount: float, is_crit: bool, custom_text: String = ""
 	lbl.add_theme_color_override("font_color", col)
 	lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 0.92))
 	lbl.add_theme_constant_override("outline_size", 4)
-	if fx_container != null:
-		fx_container.add_child(lbl)
-	else:
-		get_parent().add_child(lbl)
+	parent_fx.add_child(lbl)
 	var tw := lbl.create_tween().set_parallel(true)
 	tw.tween_property(lbl, "position:y", lbl.position.y - 46.0, 0.55).set_ease(Tween.EASE_OUT)
 	tw.tween_property(lbl, "modulate:a", 0.0, 0.55).set_delay(0.14)
@@ -336,6 +401,9 @@ func _spawn_damage_number(amount: float, is_crit: bool, custom_text: String = ""
 
 
 func _spawn_directional_hit_fx(pos: Vector2, hit_dir: Vector2, hit_power: String, is_crit: bool) -> void:
+	var parent_fx: Node = fx_container if fx_container != null else get_parent()
+	if parent_fx == null:
+		return
 	var is_heavy := hit_power == "heavy" or hit_power == "finisher" or is_crit
 	var col := Color(1.0, 0.92, 0.50) if is_heavy else Color(0.68, 1.0, 0.98)
 	# Crisp directional spark spray along slash vector
@@ -355,7 +423,6 @@ func _spawn_directional_hit_fx(pos: Vector2, hit_dir: Vector2, hit_power: String
 	p.texture = GlowTextureFactory.get_soft_dot(32)
 	p.color = col
 	p.emitting = true
-	var parent_fx: Node = fx_container if fx_container != null else get_parent()
 	parent_fx.add_child(p)
 	var tw := p.create_tween()
 	tw.tween_interval(0.45)
@@ -389,6 +456,9 @@ func _spawn_directional_hit_fx(pos: Vector2, hit_dir: Vector2, hit_power: String
 
 
 func _spawn_hit_sparks(pos: Vector2, col: Color) -> void:
+	var parent_fx: Node = fx_container if fx_container != null else get_parent()
+	if parent_fx == null:
+		return
 	var p := CPUParticles2D.new()
 	p.global_position = pos
 	p.one_shot = true
@@ -404,10 +474,7 @@ func _spawn_hit_sparks(pos: Vector2, col: Color) -> void:
 	p.texture = GlowTextureFactory.get_soft_dot(32)
 	p.color = col
 	p.emitting = true
-	if fx_container != null:
-		fx_container.add_child(p)
-	else:
-		get_parent().add_child(p)
+	parent_fx.add_child(p)
 	var tw := p.create_tween()
 	tw.tween_interval(0.45)
 	tw.tween_callback(p.queue_free)
