@@ -18,6 +18,7 @@ var shake_scale: float = 1.0
 var hitstop_scale: float = 1.0
 var assist_damage_mult: float = 1.0
 var assist_enemy_speed: float = 1.0
+var graphics_quality: String = "medium" if (OS.get_name() == "Android" or OS.get_name() == "iOS") else "high"
 var key_bindings: Dictionary = {}
 var _default_keys: Dictionary = {}
 var _default_key_events: Dictionary = {}
@@ -157,6 +158,16 @@ func set_assist(dmg_mult: float, enemy_spd: float, shake: float, hitstop: float,
 	settings_changed.emit()
 
 
+func set_graphics_quality(tier: String, persist: bool = true) -> void:
+	var norm := tier.to_lower()
+	if not (norm in ["high", "medium", "low"]):
+		norm = "high"
+	graphics_quality = norm
+	if persist:
+		save_settings()
+	settings_changed.emit()
+
+
 func serialize() -> Dictionary:
 	return {
 		"key_layout_version": KEY_LAYOUT_VERSION,
@@ -168,6 +179,7 @@ func serialize() -> Dictionary:
 		"hitstop_scale": hitstop_scale,
 		"assist_damage_mult": assist_damage_mult,
 		"assist_enemy_speed": assist_enemy_speed,
+		"graphics_quality": graphics_quality,
 		"key_bindings": key_bindings.duplicate(),
 	}
 
@@ -181,6 +193,9 @@ func deserialize(data: Dictionary) -> void:
 	hitstop_scale = clampf(float(data.get("hitstop_scale", 1.0)), 0.0, 1.0)
 	assist_damage_mult = clampf(float(data.get("assist_damage_mult", 1.0)), 0.5, 1.0)
 	assist_enemy_speed = clampf(float(data.get("assist_enemy_speed", 1.0)), 0.7, 1.0)
+	var default_q := "medium" if (OS.get_name() == "Android" or OS.get_name() == "iOS") else "high"
+	var q := String(data.get("graphics_quality", default_q)).to_lower()
+	graphics_quality = q if (q in ["high", "medium", "low"]) else default_q
 	var kb: Variant = data.get("key_bindings", {})
 	if int(data.get("key_layout_version", 1)) < KEY_LAYOUT_VERSION:
 		key_bindings = {}

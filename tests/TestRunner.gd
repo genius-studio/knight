@@ -564,3 +564,25 @@ func _test_phase4_packaging() -> void:
 	GameState.in_run = prev_in_run
 	GameState.soul = prev_soul
 	GameState.in_combat = prev_in_combat
+
+	# Multi-platform foundations (safe area, quality tiers, touch overlay & InputDeviceTracker.TOUCH)
+	var safe_ctrl := Control.new()
+	add_child(safe_ctrl)
+	SafeAreaLayout.apply_safe_margins(safe_ctrl, get_viewport())
+	_assert(safe_ctrl.offset_left >= 0.0 and safe_ctrl.offset_top >= 0.0, "SafeAreaLayout applies safe margins cleanly")
+	safe_ctrl.queue_free()
+
+	var orig_q := SettingsManager.graphics_quality
+	SettingsManager.set_graphics_quality("low", false)
+	var q_ser := SettingsManager.serialize()
+	SettingsManager.set_graphics_quality("high", false)
+	SettingsManager.deserialize(q_ser)
+	_assert(SettingsManager.graphics_quality == "low", "SettingsManager graphics_quality round-trips cleanly")
+	SettingsManager.set_graphics_quality(orig_q, false)
+
+	var touch_ui := TouchControlsUI.new()
+	add_child(touch_ui)
+	touch_ui.set_gameplay_active(true)
+	_assert(not touch_ui.visible, "TouchControlsUI stays hidden on desktop")
+	touch_ui.queue_free()
+	_assert(InputDeviceTracker.DEVICE_TOUCH == "TOUCH" and InputDeviceTracker.get_prompt("attack") != "", "InputDeviceTracker reserves TOUCH device")

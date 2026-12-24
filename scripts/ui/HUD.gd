@@ -1,6 +1,7 @@
 class_name GameHUD
 extends CanvasLayer
 
+var _root_ctrl: Control
 var _soul_vessel: Control
 var _soul_pct: float = 0.66
 var _hp_fill_panel: Panel
@@ -74,6 +75,11 @@ func _ready() -> void:
 	GameState.ascension_changed.connect(func(_a): _refresh_all())
 	InputDeviceTracker.device_changed.connect(func(_d): _update_controls_hint())
 	LocaleManager.locale_changed.connect(func(_l): _refresh_all())
+	get_viewport().size_changed.connect(func():
+		if _root_ctrl != null:
+			SafeAreaLayout.apply_safe_margins(_root_ctrl, get_viewport())
+	)
+	SafeAreaLayout.apply_safe_margins(_root_ctrl, get_viewport())
 	_refresh_all()
 
 
@@ -126,12 +132,12 @@ func _make_glass_style(bg: Color, border: Color, radius: int = 10, border_w: int
 
 
 func _build_ui() -> void:
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
+	var fx_layer := Control.new()
+	fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fx_layer)
 
-	# Full-screen crimson edge vignette flash scaled by hit severity
+	# Full-screen crimson edge vignette flash scaled by hit severity (edge-to-edge even on notched displays)
 	_hurt_vignette = TextureRect.new()
 	_hurt_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hurt_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -151,14 +157,20 @@ func _build_ui() -> void:
 	vtex.height = 144
 	_hurt_vignette.texture = vtex
 	_hurt_vignette.modulate = Color(1.0, 0.16, 0.24, 0.0)
-	root.add_child(_hurt_vignette)
+	fx_layer.add_child(_hurt_vignette)
 
 	# Ultra-crisp 2-frame Impact Flash for Parry Clang, Great Slash & Desolate Dive
 	_impact_flash = ColorRect.new()
 	_impact_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_impact_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_impact_flash.color = Color(1.0, 0.98, 0.90, 0.0)
-	root.add_child(_impact_flash)
+	fx_layer.add_child(_impact_flash)
+
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	_root_ctrl = root
 
 	# Top-left: Hollow Knight Circular SOUL Vessel + Dead Cells HP/Rally + Scrolls
 	var top_left := HBoxContainer.new()
@@ -616,6 +628,16 @@ func _on_relics_changed(relic_list: Array) -> void:
 		badge.mouse_exited.connect(func():
 			if _relic_tooltip_panel != null:
 				_relic_tooltip_panel.visible = false
+		)
+		# Tap-friendly toggle for Android/iOS touchscreens
+		badge.gui_input.connect(func(ev: InputEvent):
+			var tapped := (ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed) or (ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT)
+			if tapped and _relic_tooltip_panel != null:
+				var same := _relic_tooltip_panel.visible and _relic_tooltip_title.text == rname
+				_relic_tooltip_title.text = rname
+				_relic_tooltip_title.add_theme_color_override("font_color", col.lightened(0.25))
+				_relic_tooltip_desc.text = rdesc
+				_relic_tooltip_panel.visible = not same
 		)
 		var lbl := Label.new()
 		lbl.text = rname

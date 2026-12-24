@@ -7,6 +7,7 @@ var _player: Player
 var _camera: CameraRig
 
 var _hud: GameHUD
+var _touch_ui: TouchControlsUI
 var _title_layer: CanvasLayer
 var _relic_ui: RelicChoiceUI
 var _scroll_ui: ScrollChoiceUI
@@ -60,6 +61,8 @@ func _ready() -> void:
 
 	_hud = GameHUD.new()
 	add_child(_hud)
+	_touch_ui = TouchControlsUI.new()
+	add_child(_touch_ui)
 	_player.interact_prompt_changed.connect(_hud.set_interact_prompt)
 	_player.player_died.connect(_on_player_died)
 	_player.player_hurt.connect(_hud.trigger_hurt_vignette)
@@ -256,6 +259,7 @@ func _build_title_overlay() -> void:
 		_in_title = false
 		_title_layer.visible = false
 		_hud.set_hud_visible(true)
+		_touch_ui.set_gameplay_active(true)
 		_set_signposts_title_hidden(false)
 		_player.controls_enabled = true
 	)
@@ -371,6 +375,7 @@ func _start_fresh_run() -> void:
 	_in_title = false
 	_title_layer.visible = false
 	_hud.set_hud_visible(true)
+	_touch_ui.set_gameplay_active(true)
 	GameState.start_new_run(0)
 	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
 	_load_room_index(0, false)

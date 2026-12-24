@@ -126,27 +126,31 @@ func set_volumes(master: float, bgm: float, sfx: float, persist: bool = true) ->
 
 func _preload_all() -> void:
 	for sfx_name in SFX_NAMES:
-		var stream := _load_wav(sfx_name)
+		var stream := _load_audio(sfx_name)
 		if stream != null:
 			_streams[sfx_name] = stream
 
 
-func _load_wav(sfx_name: String) -> AudioStream:
-	var res_path := "res://assets/audio/%s.wav" % sfx_name
-	if ResourceLoader.exists(res_path):
-		var loaded := load(res_path)
-		if loaded is AudioStream:
-			return loaded
-	var abs_path := ProjectSettings.globalize_path(res_path)
-	if FileAccess.file_exists(abs_path):
-		var wav := AudioStreamWAV.load_from_file(abs_path)
+func _load_audio(sfx_name: String) -> AudioStream:
+	# Prefer compressed .ogg when present (for lean Android/iOS builds), fall back to .wav
+	for ext in ["ogg", "wav"]:
+		var res_path := "res://assets/audio/%s.%s" % [sfx_name, ext]
+		if ResourceLoader.exists(res_path):
+			var loaded := load(res_path)
+			if loaded is AudioStream:
+				return loaded
+	var abs_wav := ProjectSettings.globalize_path("res://assets/audio/%s.wav" % sfx_name)
+	if FileAccess.file_exists(abs_wav):
+		var wav := AudioStreamWAV.load_from_file(abs_wav)
 		if wav != null:
 			return wav
 	return null
 
 
 func _prepare_loop(stream: AudioStream) -> void:
-	if stream is AudioStreamWAV:
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamWAV:
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_begin = 0
 		if stream.data.size() > 0:

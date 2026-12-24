@@ -29,10 +29,27 @@ func _ready() -> void:
 	_setup_parallax_layers()
 	_setup_ambient_particles()
 	_setup_vignette_grade()
+	SettingsManager.settings_changed.connect(_apply_graphics_quality)
+	_apply_graphics_quality()
+
+
+func _apply_graphics_quality() -> void:
+	var q := SettingsManager.graphics_quality
+	var ff_cnt := 38 if q == "high" else (20 if q == "medium" else 10)
+	var sp_cnt := 42 if q == "high" else (22 if q == "medium" else 10)
+	var pt_cnt := 22 if q == "high" else (12 if q == "medium" else 6)
+	if _particles_fireflies != null:
+		_particles_fireflies.amount = ff_cnt
+	if _particles_spores != null:
+		_particles_spores.amount = sp_cnt
+	if _particles_petals != null:
+		_particles_petals.amount = pt_cnt
+	if _shockwave_rect != null:
+		_shockwave_rect.visible = (q != "low")
 
 
 func trigger_shockwave(screen_uv: Vector2 = Vector2(0.5, 0.5), strength: float = 0.85) -> void:
-	if _shockwave_mat == null or DisplayServer.get_name() == "headless":
+	if _shockwave_mat == null or DisplayServer.get_name() == "headless" or SettingsManager.graphics_quality == "low":
 		return
 	_shockwave_mat.set_shader_parameter("center", screen_uv)
 	_shockwave_mat.set_shader_parameter("radius", 0.02)
