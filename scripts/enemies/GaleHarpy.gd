@@ -104,7 +104,7 @@ func _physics_process(delta: float) -> void:
 			velocity = velocity.lerp(desired, minf(1.0, delta * 5.2))
 			if absf(to_p.x) > 10.0:
 				_facing = signf(to_p.x)
-			if _cd_timer <= 0.0 and dist < 640.0:
+			if _cd_timer <= 0.0 and dist < 640.0 and EnemyBase.try_acquire_attack_token(self, 1.35):
 				_state = State.TELEGRAPH
 				_state_timer = _telegraph_time
 				_dive_dir = to_p.normalized()

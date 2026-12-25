@@ -9,8 +9,15 @@ signal quit_requested
 var _title_lbl: Label
 var _tab_general_btn: Button
 var _tab_controls_btn: Button
+var _tab_display_btn: Button
 var _general_page: VBoxContainer
 var _controls_page: VBoxContainer
+var _display_page: VBoxContainer
+var _win_mode_btn: Button
+var _vsync_btn: Button
+var _fps_btn: Button
+var _quality_btn: Button
+var _contrast_btn: Button
 var _active_tab: int = 0
 var _master_lbl: Label
 var _music_lbl: Label
@@ -119,6 +126,11 @@ func _build_ui() -> void:
 	_tab_controls_btn.custom_minimum_size = Vector2(180, 34)
 	_tab_controls_btn.pressed.connect(func(): _active_tab = 1; _update_tab_state())
 	tabs.add_child(_tab_controls_btn)
+
+	_tab_display_btn = Button.new()
+	_tab_display_btn.custom_minimum_size = Vector2(180, 34)
+	_tab_display_btn.pressed.connect(func(): _active_tab = 2; _update_tab_state())
+	tabs.add_child(_tab_display_btn)
 
 	# Tab 0: Volumes, Assist & Feel, Language, Codex
 	_general_page = VBoxContainer.new()
@@ -230,6 +242,63 @@ func _build_ui() -> void:
 	ctrl_panel.add_child(_controls_lbl)
 	_controls_page.add_child(ctrl_panel)
 
+	# Tab 2: Display & Accessibility
+	_display_page = VBoxContainer.new()
+	_display_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_display_page.add_theme_constant_override("separation", 12)
+	vb.add_child(_display_page)
+
+	_win_mode_btn = Button.new()
+	_win_mode_btn.custom_minimum_size = Vector2(0, 40)
+	_win_mode_btn.pressed.connect(func():
+		var modes: Array[String] = ["windowed", "borderless", "fullscreen"]
+		var next := modes[(modes.find(SettingsManager.window_mode) + 1) % modes.size()]
+		SettingsManager.set_video(next, SettingsManager.vsync_enabled, SettingsManager.fps_cap, SettingsManager.colorblind_high_contrast)
+		AudioManager.play_sfx("ui_move", -3.0, 0.04)
+		_update_locale_text()
+	)
+	_display_page.add_child(_win_mode_btn)
+
+	_vsync_btn = Button.new()
+	_vsync_btn.custom_minimum_size = Vector2(0, 40)
+	_vsync_btn.pressed.connect(func():
+		SettingsManager.set_video(SettingsManager.window_mode, not SettingsManager.vsync_enabled, SettingsManager.fps_cap, SettingsManager.colorblind_high_contrast)
+		AudioManager.play_sfx("ui_move", -3.0, 0.04)
+		_update_locale_text()
+	)
+	_display_page.add_child(_vsync_btn)
+
+	_fps_btn = Button.new()
+	_fps_btn.custom_minimum_size = Vector2(0, 40)
+	_fps_btn.pressed.connect(func():
+		var caps: Array[int] = [0, 60, 120]
+		var next := caps[(caps.find(SettingsManager.fps_cap) + 1) % caps.size()]
+		SettingsManager.set_video(SettingsManager.window_mode, SettingsManager.vsync_enabled, next, SettingsManager.colorblind_high_contrast)
+		AudioManager.play_sfx("ui_move", -3.0, 0.04)
+		_update_locale_text()
+	)
+	_display_page.add_child(_fps_btn)
+
+	_quality_btn = Button.new()
+	_quality_btn.custom_minimum_size = Vector2(0, 40)
+	_quality_btn.pressed.connect(func():
+		var tiers: Array[String] = ["high", "medium", "low"]
+		var next := tiers[(tiers.find(SettingsManager.graphics_quality) + 1) % tiers.size()]
+		SettingsManager.set_graphics_quality(next)
+		AudioManager.play_sfx("ui_move", -3.0, 0.04)
+		_update_locale_text()
+	)
+	_display_page.add_child(_quality_btn)
+
+	_contrast_btn = Button.new()
+	_contrast_btn.custom_minimum_size = Vector2(0, 40)
+	_contrast_btn.pressed.connect(func():
+		SettingsManager.set_video(SettingsManager.window_mode, SettingsManager.vsync_enabled, SettingsManager.fps_cap, not SettingsManager.colorblind_high_contrast)
+		AudioManager.play_sfx("ui_move", -3.0, 0.04)
+		_update_locale_text()
+	)
+	_display_page.add_child(_contrast_btn)
+
 	var btn_row2 := HBoxContainer.new()
 	btn_row2.add_theme_constant_override("separation", 10)
 	vb.add_child(btn_row2)
@@ -287,16 +356,18 @@ func _make_slider_row(min_v: float, max_v: float, initial: float, cb: Callable) 
 
 
 func _update_tab_state() -> void:
-	if _general_page == null or _controls_page == null:
+	if _general_page == null or _controls_page == null or _display_page == null:
 		return
 	_general_page.visible = (_active_tab == 0)
 	_controls_page.visible = (_active_tab == 1)
+	_display_page.visible = (_active_tab == 2)
 	if _active_tab != 1:
 		_rebinding_action = ""
 	var active_col := Color(0.98, 0.88, 0.56)
 	var idle_col := Color(0.76, 0.86, 0.88)
 	_tab_general_btn.add_theme_color_override("font_color", active_col if _active_tab == 0 else idle_col)
 	_tab_controls_btn.add_theme_color_override("font_color", active_col if _active_tab == 1 else idle_col)
+	_tab_display_btn.add_theme_color_override("font_color", active_col if _active_tab == 2 else idle_col)
 	var st_active := StyleBoxFlat.new()
 	st_active.bg_color = Color(0.08, 0.22, 0.30, 0.96)
 	st_active.border_color = Color(0.94, 0.82, 0.48, 0.96)
@@ -309,6 +380,7 @@ func _update_tab_state() -> void:
 	st_idle.set_corner_radius_all(6)
 	_tab_general_btn.add_theme_stylebox_override("normal", st_active if _active_tab == 0 else st_idle)
 	_tab_controls_btn.add_theme_stylebox_override("normal", st_active if _active_tab == 1 else st_idle)
+	_tab_display_btn.add_theme_stylebox_override("normal", st_active if _active_tab == 2 else st_idle)
 
 
 func _update_locale_text() -> void:
@@ -317,6 +389,17 @@ func _update_locale_text() -> void:
 	_title_lbl.text = LocaleManager.t("ui.pause.title", "PAUSED")
 	_tab_general_btn.text = LocaleManager.t("ui.pause.tab_general", "Audio & Assist")
 	_tab_controls_btn.text = LocaleManager.t("ui.pause.tab_controls", "Controls & Keys")
+	_tab_display_btn.text = LocaleManager.t("ui.pause.tab_display", "Display")
+	if _win_mode_btn != null:
+		var wm_lbl := LocaleManager.t("ui.pause.win_" + SettingsManager.window_mode, SettingsManager.window_mode.capitalize())
+		_win_mode_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.window_mode", "Window Mode"), wm_lbl]
+		var on_s := LocaleManager.t("ui.pause.opt_on", "On")
+		var off_s := LocaleManager.t("ui.pause.opt_off", "Off")
+		_vsync_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.vsync", "VSync"), on_s if SettingsManager.vsync_enabled else off_s]
+		var fps_lbl := LocaleManager.t("ui.pause.fps_uncapped", "Uncapped") if SettingsManager.fps_cap == 0 else "%d FPS" % SettingsManager.fps_cap
+		_fps_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.fps_cap", "FPS Cap"), fps_lbl]
+		_quality_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.quality", "Graphics Quality"), SettingsManager.graphics_quality.to_upper()]
+		_contrast_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.high_contrast", "High Contrast"), on_s if SettingsManager.colorblind_high_contrast else off_s]
 	_update_tab_state()
 	_master_lbl.text = LocaleManager.t("ui.pause.master", "Master")
 	_music_lbl.text = LocaleManager.t("ui.pause.music", "Music")

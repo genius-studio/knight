@@ -104,6 +104,22 @@ func setup(
 					else:
 						_start_angle += 0.28
 						_end_angle -= 0.28
+			"eclipse_scythe":
+				_duration = 0.20
+				_thickness *= 1.28
+				_radius_x *= 1.24
+				_radius_y *= 1.18
+				_edge_color = _edge_color.lerp(Color(1.0, 0.36, 0.44, 0.96), 0.50)
+			"tempest_twinblades":
+				_duration = 0.11
+				_thickness *= 0.64
+				_edge_color = _edge_color.lerp(Color(0.38, 0.98, 0.82, 0.96), 0.45)
+			"obsidian_hammer":
+				_duration = 0.26
+				_thickness *= 1.65
+				_radius_x *= 1.12
+				_radius_y *= 1.32
+				_edge_color = _edge_color.lerp(Color(1.0, 0.72, 0.26, 0.98), 0.52)
 			"thorn_halberd":
 				_duration = 0.17
 				_radius_x *= 1.38

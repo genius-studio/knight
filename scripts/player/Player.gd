@@ -67,6 +67,8 @@ var _shade_cloak_timer: float = 0.0
 var _is_shade_dashing: bool = false
 var _shade_crit_timer: float = 0.0
 var _spell_ward_timer: float = 0.0
+var _parry_haste_timer: float = 0.0
+var _echo_hit_count: int = 0
 
 var _combo_index: int = 0
 var _combo_reset_timer: float = 0.0
@@ -185,6 +187,8 @@ func reset_for_room(spawn_pos: Vector2) -> void:
 	_invuln_timer = 0.0
 	_jumps_left = 2 + int(GameState.get_stat_modifiers().get("extra_jumps", 0))
 	_spell_ward_timer = 0.0
+	_parry_haste_timer = 0.0
+	_echo_hit_count = 0
 	_air_dash_available = true
 	_interactables.clear()
 	interact_prompt_changed.emit("")
@@ -233,7 +237,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var mods := GameState.get_stat_modifiers()
-	var move_speed := float(mods["move_speed"])
+	var move_speed := float(mods["move_speed"]) * (1.30 if _parry_haste_timer > 0.0 else 1.0)
 
 	var now_ms := Time.get_ticks_msec()
 	var real_dt := 0.0 if _last_buf_ms == 0 else clampf(float(now_ms - _last_buf_ms) / 1000.0, 0.0, 0.1)
@@ -464,6 +468,8 @@ func _physics_process(delta: float) -> void:
 		_coyote_timer = maxf(0.0, _coyote_timer - delta)
 	if _spell_ward_timer > 0.0:
 		_spell_ward_timer = maxf(0.0, _spell_ward_timer - delta)
+	if _parry_haste_timer > 0.0:
+		_parry_haste_timer = maxf(0.0, _parry_haste_timer - delta)
 	_was_grounded = grounded
 
 	# Mantis Claw wall slide detection (resets air dash & double jump just like HK!)
@@ -668,6 +674,19 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 	var burst_dmg := float(mods["dash_burst_damage"])
 	if burst_dmg > 0.0:
 		_trigger_dash_detonation(global_position + Vector2(0, -36), float(mods["dash_burst_radius"]), burst_dmg, _make_aoe_hit_info(mods))
+	var ignite_dps := float(mods.get("dash_ignite_dps", 0.0))
+	if ignite_dps > 0.0:
+		_trigger_dash_detonation(global_position + Vector2(0, -36), 130.0, 10.0, { "bleed_dps": ignite_dps, "bleed_duration": 2.5, "breaks_shields": true })
+	var sparks := int(mods.get("dash_spark_count", 0))
+	if sparks > 0:
+		var sparked := 0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if sparked >= sparks:
+				break
+			if is_instance_valid(e) and e is Node2D and e.has_method("take_damage") and global_position.distance_to((e as Node2D).global_position) <= 320.0:
+				e.take_damage(18.0 * float(mods["damage_mult"]), Vector2.ZERO, false, { "breaks_shields": true })
+				_spawn_ring_burst((e as Node2D).global_position + Vector2(0, -36), Color(0.55, 0.96, 1.0, 0.9), 44.0)
+				sparked += 1
 
 
 func _make_aoe_hit_info(mods: Dictionary) -> Dictionary:
@@ -887,6 +906,13 @@ func _evaluate_active_slash() -> void:
 				e.take_damage(final_dmg, kb, is_crit, hit_info)
 				hit_anything = true
 				hit_enemy = true
+				var echo_n := int(mods.get("echo_strike_every", 0))
+				if echo_n > 0:
+					_echo_hit_count += 1
+					if _echo_hit_count >= echo_n:
+						_echo_hit_count = 0
+						e.take_damage(final_dmg * 0.55, Vector2.ZERO, true, { "breaks_shields": true })
+						_spawn_ring_burst((e as Node2D).global_position + Vector2(0, -36), Color(0.82, 0.62, 1.0, 0.9), 48.0)
 				if slash_type == "down":
 					pogo_hit = true
 				elif not is_on_floor():
@@ -985,6 +1011,12 @@ func _trigger_parry(enemy: Node2D) -> void:
 		_rig.trigger_parry()
 	GameState.add_soul(float(mods["parry_soul_gain"]))
 	GameState.recover_rally(24.0 * float(mods["rally_recovery_mult"]))
+	if bool(mods.get("parry_reset_dash", false)):
+		_dash_cooldown = 0.0
+	if float(mods.get("parry_speed_dur", 0.0)) > 0.0:
+		_parry_haste_timer = maxf(_parry_haste_timer, float(mods["parry_speed_dur"]))
+	if bool(mods.get("hit_frost_nova", false)):
+		_trigger_frost_nova(220.0, 2.2)
 	DebugLogger.log_event("player_parry", {
 		"soul_gain": roundf(float(mods["parry_soul_gain"])),
 		"soul_after": roundf(GameState.soul),
@@ -1158,6 +1190,13 @@ func _finish_desolate_dive(mods: Dictionary) -> void:
 	_rumble(0.80 if hit_any else 0.60, 1.0 if hit_any else 0.80, 0.24 if hit_any else 0.16)
 
 
+func _trigger_frost_nova(radius: float, dur: float) -> void:
+	_spawn_ring_burst(global_position + Vector2(0, -36), Color(0.58, 0.94, 1.0, 0.92), radius * 0.9)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e is Node2D and e.has_method("take_damage") and global_position.distance_to((e as Node2D).global_position) <= radius:
+			e.take_damage(6.0, Vector2.ZERO, false, { "chill_duration": dur, "chill_slow": 0.4, "breaks_shields": true })
+
+
 func _get_enemy_hit_padding(e: Node) -> float:
 	return float(e.hit_radius) if "hit_radius" in e else 36.0
 
@@ -1210,6 +1249,8 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 	htw.tween_callback(hp.queue_free)
 
 	var died := GameState.take_damage(amount * SettingsManager.assist_damage_mult * (0.55 if _spell_ward_timer > 0.0 else 1.0))
+	if bool(GameState.get_stat_modifiers().get("hit_frost_nova", false)):
+		_trigger_frost_nova(220.0, 2.2)
 	if died:
 		_dead = true
 		if _rig != null:

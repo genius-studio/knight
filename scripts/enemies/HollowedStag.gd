@@ -28,7 +28,8 @@ func _ready() -> void:
 	add_child(col)
 
 	_sprite = Sprite2D.new()
-	var tex := GlowTextureFactory.load_tex("res://assets/art/char_bramble_stalker.png")
+	var use_bespoke := ResourceLoader.exists("res://assets/art/char_hollowed_stag.png")
+	var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_hollowed_stag.png", "res://assets/art/char_hollowed_stag_n.png") if use_bespoke else GlowTextureFactory.load_tex("res://assets/art/char_bramble_stalker.png")
 	if tex != null:
 		_sprite.texture = tex
 		var s := 148.0 / maxf(tex.get_size().y, 1.0)
@@ -38,9 +39,9 @@ func _ready() -> void:
 	_mat.shader = load("res://shaders/sprite_living.gdshader")
 	_mat.set_shader_parameter("rim_color", Color(0.55, 0.96, 1.0, 1.0))
 	_mat.set_shader_parameter("rim_strength", 0.62)
-	_mat.set_shader_parameter("rage_tint", 0.28)
+	_mat.set_shader_parameter("rage_tint", 0.0 if use_bespoke else 0.28)
 	_mat.set_shader_parameter("rage_color", Color(0.38, 0.78, 1.0, 1.0))
-	_mat.set_shader_parameter("emissive_boost", 1.08)
+	_mat.set_shader_parameter("emissive_boost", 1.04 if use_bespoke else 1.08)
 	_sprite.material = _mat
 	add_child(_sprite)
 

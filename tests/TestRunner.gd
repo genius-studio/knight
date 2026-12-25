@@ -18,6 +18,7 @@ func _ready() -> void:
 	_test_localization()
 	_test_phase2_and_3()
 	_test_phase4_packaging()
+	_test_milestone_a_and_b()
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
@@ -919,7 +920,7 @@ func _test_phase4_packaging() -> void:
 	var d3 := RunGenerator.generate_run(999, [], 3)
 	var d3_pool: Array[String] = ["sovereign_throne", "eclipse_altar"]
 	_assert(d3.size() == 5 and d3[0] == "spire_vestibule" and d3[2] == "astral_reliquary" and d3_pool.has(String(d3[4])), "Depth 3 generates Ashen Spire 5-room sequence")
-	_assert(d3[1] != d3[3] and (d3[1] == "gilded_nave" or d3[1] == "ember_cloister"), "Depth 3 shuffles distinct Ashen Spire combat rooms")
+	_assert(d3[1] != d3[3] and String(DataLoader.get_room(String(d3[1])).get("biome", "")) == "ashen_spire" and String(DataLoader.get_room(String(d3[3])).get("biome", "")) == "ashen_spire", "Depth 3 shuffles distinct Ashen Spire combat rooms")
 
 	var sov := AstralSovereign.new()
 	add_child(sov)
@@ -1009,7 +1010,7 @@ func _test_phase4_packaging() -> void:
 			if (rm.get("solids", []) as Array).size() < 6 and float(rm.get("height", 1080.0)) < 1350.0:
 				sculpted_ok = false
 				printerr("    Flat room missing interior solids: %s" % String(rm.get("id", "?")))
-	_assert(sculpted_ok and non_boss_cnt == 17, "All 17 non-boss rooms contain sculpted HK solid architecture (%d)" % non_boss_cnt)
+	_assert(sculpted_ok and non_boss_cnt == 24, "All 24 non-boss rooms contain sculpted HK solid architecture (%d)" % non_boss_cnt)
 
 	print("[14] Terrain Alignment, 3 New Enemies, 6-Scroll Pool & UI Focus Robustness")
 	_assert(tall_cnt >= 5, "At least 5 high-verticality rooms (height >= 1350) defined (%d)" % tall_cnt)
@@ -1081,7 +1082,7 @@ func _test_phase4_packaging() -> void:
 			if float(rm.get("height", 1080.0)) < 1380.0 or not (rm.get("one_way", []) as Array).is_empty():
 				all_combat_tall_no_float = false
 				printerr("    Combat room failed vertical/no-float rule: %s h=%s ow=%d" % [String(rm.get("id", "?")), str(rm.get("height")), (rm.get("one_way", []) as Array).size()])
-	_assert(combat_count == 11 and all_combat_tall_no_float, "All 11 combat rooms are tall (h>=1380) with zero floating islands")
+	_assert(combat_count == 18 and all_combat_tall_no_float, "All 18 combat rooms are tall (h>=1380) with zero floating islands")
 	_assert(crystal_limits_ok, "Boss rooms have 0 crystals and all other rooms have <= 1 crystal")
 
 	# Boss & mini-boss HP boosts
@@ -1245,3 +1246,75 @@ func _test_phase4_packaging() -> void:
 	ep.deflect(1.0)
 	_assert(ep.deflected and is_equal_approx(ep.gravity_y, 0.0) and is_equal_approx(ep.homing_strength, 0.0) and ep.boomerang_owner == null, "EnemyProjectile resets gravity/homing/boomerang on deflect")
 	ep.queue_free()
+
+
+func _test_milestone_a_and_b() -> void:
+	print("[17] Milestone A/B: 30 Rooms, Build Depth, Boss Rush, Attack Tokens, Display & Props")
+	_assert(DataLoader.rooms.size() == 30, "Exactly 30 rooms defined across 3 biomes (%d)" % DataLoader.rooms.size())
+	_assert(DataLoader.weapons.size() == 9, "Exactly 9 weapons defined (%d)" % DataLoader.weapons.size())
+	_assert(DataLoader.relics.size() == 28, "Exactly 28 relics defined (%d)" % DataLoader.relics.size())
+	_assert(DataLoader.upgrades.size() == 9, "Exactly 9 Sanctuary upgrades defined (%d)" % DataLoader.upgrades.size())
+
+	# New weapon SlashFX archetypes instantiate cleanly
+	var new_w_ids: Array[String] = ["eclipse_scythe", "tempest_twinblades", "obsidian_hammer"]
+	for wid in new_w_ids:
+		_assert(not DataLoader.get_weapon(wid).is_empty(), "New weapon loaded: " + wid)
+		var sfx := SlashFX.new()
+		sfx.setup(1.0, "side", 1, false, wid, Color.GOLD)
+		sfx.free()
+
+	# Boss Rush sequence contains all 6 boss arenas
+	var br := RunGenerator.generate_boss_rush()
+	_assert(br.size() == 6, "Boss Rush generates 6 back-to-back boss arenas (%d)" % br.size())
+	var br_all_boss := true
+	for rid_v in br:
+		if String(DataLoader.get_room(String(rid_v)).get("type", "")) != "boss":
+			br_all_boss = false
+	_assert(br_all_boss, "Every Boss Rush entry is a boss arena")
+
+	# Attack-token concurrency cap (MAX_CONCURRENT_ATTACKERS == 2)
+	EnemyBase.clear_attack_tokens()
+	var t1 := EnemyBase.new()
+	var t2 := EnemyBase.new()
+	var t3 := EnemyBase.new()
+	_assert(EnemyBase.try_acquire_attack_token(t1), "Token 1 granted")
+	_assert(EnemyBase.try_acquire_attack_token(t2), "Token 2 granted")
+	_assert(not EnemyBase.try_acquire_attack_token(t3), "Token 3 denied at concurrency cap")
+	EnemyBase.release_attack_token(t1)
+	_assert(EnemyBase.try_acquire_attack_token(t3), "Token 3 granted after release")
+	EnemyBase.clear_attack_tokens()
+	t1.free(); t2.free(); t3.free()
+
+	# SettingsManager video settings round-trip
+	var saved_s := SettingsManager.serialize()
+	SettingsManager.set_video("borderless", false, 120, true, false)
+	var vser := SettingsManager.serialize()
+	SettingsManager.deserialize({})
+	SettingsManager.deserialize(vser)
+	_assert(SettingsManager.window_mode == "borderless" and not SettingsManager.vsync_enabled and SettingsManager.fps_cap == 120 and SettingsManager.colorblind_high_contrast, "SettingsManager video settings round-trip cleanly")
+	SettingsManager.deserialize(saved_s)
+
+	# New relic/upgrade hooks: mirror_aegis shield, merchant_favor discount, relic_fortune starter relic, wall_shatter_band
+	var saved_m := GameState.serialize_meta()
+	GameState.deserialize_meta({ "upgrade_ranks": { "merchant_favor": 2, "relic_fortune": 1, "energy_vessel": 1 } })
+	GameState.start_new_run(4242)
+	_assert(GameState.relics.size() == 1, "relic_fortune grants 1 starter uncommon relic on run start")
+	_assert(GameState.soul >= 75.0, "energy_vessel boosts starting Energy")
+	_assert(is_equal_approx(float(GameState.get_stat_modifiers()["merchant_discount_mult"]), 0.80), "merchant_favor rank 2 grants 20%% shop discount")
+	GameState.room_shield_active = true
+	var pre_shield_hp := GameState.hp
+	var died_sh := GameState.take_damage(40.0, "test_hit")
+	_assert(not died_sh and not GameState.room_shield_active and is_equal_approx(GameState.hp, pre_shield_hp), "Mirror Aegis room shield absorbs first non-cursed hit cleanly")
+	GameState.add_relic("wall_shatter_band")
+	_assert(float(GameState.get_stat_modifiers()["wall_slam_mult"]) > 1.3, "wall_shatter_band boosts wall-slam multiplier")
+	GameState.deserialize_meta(saved_m)
+
+	# Interactive world props instantiate cleanly
+	var bf := BounceFlora.new(); add_child(bf); bf.queue_free()
+	var gs := GambleShrine.new(); add_child(gs); gs.queue_free()
+	var td := TrainingDummy.new(); add_child(td); _assert(td.max_hp > 10000.0, "TrainingDummy instantiates as immortal target"); td.queue_free()
+
+	# Newly painted Wave 1 & 2 bespoke sprites exist with Sobel normals
+	for stem in ["char_mycelium_matriarch", "char_eclipse_sol", "char_eclipse_umbra", "char_prism_seraph", "char_hollowed_stag", "char_moss_colossus", "char_shade_assassin", "char_void_reaver"]:
+		_assert(FileAccess.file_exists("res://assets/art/%s.png" % stem), "Processed sprite exists: %s.png" % stem)
+		_assert(FileAccess.file_exists("res://assets/art/%s_n.png" % stem), "Processed normal exists: %s_n.png" % stem)

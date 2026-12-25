@@ -15,6 +15,9 @@ var _reap_damage: float = 24.0
 var _scythe_damage: float = 19.0
 var _telegraph_time: float = 0.46
 var _attack_cooldown: float = 1.45
+var _sprite: Sprite2D = null
+var _base_scale: Vector2 = Vector2.ONE
+var _mat: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -27,6 +30,21 @@ func _ready() -> void:
 	col.shape = shape
 	col.position = Vector2(0, -56)
 	add_child(col)
+	if ResourceLoader.exists("res://assets/art/char_void_reaver.png"):
+		_sprite = Sprite2D.new()
+		var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_void_reaver.png", "res://assets/art/char_void_reaver_n.png")
+		if tex != null:
+			_sprite.texture = tex
+			var s := 178.0 / maxf(tex.get_size().y, 1.0)
+			_base_scale = Vector2(s, s)
+			_sprite.scale = _base_scale
+			_sprite.offset = Vector2(0, -tex.get_size().y * 0.48)
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/sprite_living.gdshader")
+		_mat.set_shader_parameter("rim_color", Color(0.78, 0.46, 1.0, 1.0))
+		_mat.set_shader_parameter("rim_strength", 0.56)
+		_sprite.material = _mat
+		add_child(_sprite)
 
 
 func apply_config(config: Dictionary, depth: int) -> void:
@@ -182,6 +200,18 @@ func _throw_boomerang_scythe() -> void:
 
 
 func _draw() -> void:
+	if _sprite != null:
+		_sprite.flip_h = (_facing < 0.0)
+		apply_hit_visuals(_sprite, _base_scale)
+		if _mat != null:
+			_mat.set_shader_parameter("flash_amount", _flash_timer)
+			_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)
+		if is_parryable_attack():
+			_draw_telegraph_ring(Vector2(_facing * 32.0, -60.0), 54.0)
+		elif _telegraph_alpha > 0.05:
+			_draw_telegraph_ring(Vector2(0.0, -60.0), 58.0)
+		_draw_health_bar(-156.0, 88.0)
+		return
 	var c := Vector2(0.0, -60.0 + sin(_anim_t * 3.0) * 3.0)
 	var flash := _flash_timer
 	var cloak_col := Color(0.12, 0.06, 0.22, 0.98).lerp(Color.WHITE, flash * 0.85)

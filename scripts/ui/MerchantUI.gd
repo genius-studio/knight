@@ -194,13 +194,14 @@ func _rebuild() -> void:
 	_row_keys.clear()
 	_row_nodes.clear()
 
-	# Strictly spends RUN motes (preserves permanent Sanctuary Bank!)
+	# Strictly spends RUN motes (preserves permanent Sanctuary Bank!) with Merchant Favor discount
 	var avail := GameState.run_motes
+	var disc := float(GameState.get_stat_modifiers().get("merchant_discount_mult", 1.0))
 	_motes_lbl.text = LocaleManager.tf("ui.merchant.motes_fmt", [avail, GameState.bank_motes])
 
 	# Late-game mote sink 1: Upgrade Active Weapon Tier (+ / ++ / S)
 	if GameState.current_weapon_tier < 3:
-		var up_cost := 45 + GameState.current_weapon_tier * 25
+		var up_cost := maxi(10, int(round(float(45 + GameState.current_weapon_tier * 25) * disc)))
 		var cur_w := GameState.get_active_weapon()
 		var cur_wid := String(cur_w.get("id", "luminous_nail"))
 		var base_name := LocaleManager.entity_field("weapons", cur_wid, "name", String(cur_w.get("name", "")))
@@ -223,7 +224,7 @@ func _rebuild() -> void:
 		)
 
 	# Late-game mote sink 2: Reforge Active Weapon Affix
-	var reforge_cost := 35
+	var reforge_cost := maxi(10, int(round(35.0 * disc)))
 	_add_row(
 		"reforge_affix",
 		LocaleManager.t("ui.merchant.reforge_name", "Reforge Weapon Affix"),
@@ -245,7 +246,7 @@ func _rebuild() -> void:
 	)
 
 	if not _relic_sold:
-		var rc := 50
+		var rc := maxi(10, int(round(50.0 * disc)))
 		_add_row("buy_relic", LocaleManager.t("ui.merchant.item_relic_name"), LocaleManager.t("ui.merchant.item_relic_desc"), GameState.get_rarity_color("uncommon"), rc, avail >= rc, func():
 			if _spend_run_motes(rc):
 				if GameState.is_relics_full():
@@ -261,7 +262,7 @@ func _rebuild() -> void:
 		)
 
 	if not _scroll_sold:
-		var sc := 45
+		var sc := maxi(10, int(round(45.0 * disc)))
 		_add_row("buy_scroll", LocaleManager.t("ui.merchant.item_scroll_name"), LocaleManager.t("ui.merchant.item_scroll_desc"), GameState.get_rarity_color("epic"), sc, avail >= sc, func():
 			if _spend_run_motes(sc):
 				GameState.add_scroll("brutality")
@@ -274,7 +275,7 @@ func _rebuild() -> void:
 		)
 
 	if not _flask_sold:
-		var fc := 60
+		var fc := maxi(10, int(round(60.0 * disc)))
 		_add_row("buy_flask", LocaleManager.t("ui.merchant.item_flask_name"), LocaleManager.t("ui.merchant.item_flask_desc"), GameState.get_rarity_color("rare"), fc, avail >= fc, func():
 			if _spend_run_motes(fc):
 				GameState.run_bonus_flasks += 1
@@ -295,7 +296,7 @@ func _rebuild() -> void:
 		var wid := String(w["id"])
 		if wid == GameState.current_weapon_id or wid == GameState.secondary_weapon_id or not GameState.is_weapon_unlocked(wid):
 			continue
-		var cost := int(w.get("cost", 55))
+		var cost := maxi(10, int(round(float(w.get("cost", 55)) * disc)))
 		var salt := w_idx * 17 + cost
 		var affix_id := GameState.roll_affix_for_seed(salt)
 		for _try in range(DataLoader.affixes.size()):

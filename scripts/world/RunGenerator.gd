@@ -99,3 +99,14 @@ static func pick_alternate_boss_room(biome: String, exclude_id: String) -> Strin
 	if candidates.is_empty():
 		return ""
 	return candidates[0]
+
+
+static func generate_boss_rush() -> Array[String]:
+	return [
+		"warden_glade",
+		"mycelium_sanctuary",
+		"mirror_sanctum",
+		"prism_cathedral",
+		"sovereign_throne",
+		"eclipse_altar",
+	]

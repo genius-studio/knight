@@ -3,7 +3,41 @@ extends CharacterBody2D
 
 signal enemy_defeated(enemy: EnemyBase)
 
+const MAX_CONCURRENT_ATTACKERS := 2
+static var _attack_tokens: Dictionary = {}
+
+static func _prune_attack_tokens(now_ms: int) -> void:
+	var expired: Array[int] = []
+	for k in _attack_tokens.keys():
+		if int(_attack_tokens[k]) <= now_ms:
+			expired.append(int(k))
+	for k in expired:
+		_attack_tokens.erase(k)
+
+static func try_acquire_attack_token(node: Node, duration_sec: float = 1.35) -> bool:
+	if node == null:
+		return false
+	var now_ms := Time.get_ticks_msec()
+	_prune_attack_tokens(now_ms)
+	var nid := node.get_instance_id()
+	if _attack_tokens.has(nid):
+		_attack_tokens[nid] = now_ms + int(round(duration_sec * 1000.0))
+		return true
+	if _attack_tokens.size() >= MAX_CONCURRENT_ATTACKERS:
+		return false
+	_attack_tokens[nid] = now_ms + int(round(duration_sec * 1000.0))
+	return true
+
+static func release_attack_token(node: Node) -> void:
+	if node != null:
+		_attack_tokens.erase(node.get_instance_id())
+
+static func clear_attack_tokens() -> void:
+	_attack_tokens.clear()
+
 var enemy_id: String = "enemy"
+var _wall_slam_cd: float = 0.0
+var _prev_vx: float = 0.0
 var enemy_name: String = "Enemy"
 var max_hp: float = 60.0
 var hp: float = 60.0
@@ -93,6 +127,7 @@ func is_parryable_attack() -> bool:
 
 
 func apply_stagger(duration: float = 1.4) -> void:
+	EnemyBase.release_attack_token(self)
 	_stagger_timer = maxf(_stagger_timer, duration)
 	_telegraph_alpha = 0.0
 	velocity.x *= -0.25
@@ -127,6 +162,28 @@ func _process_base_timers(delta: float) -> void:
 		_hitstun_timer = maxf(0.0, _hitstun_timer - delta)
 	if _damage_cooldown > 0.0:
 		_damage_cooldown = maxf(0.0, _damage_cooldown - delta)
+	if _wall_slam_cd > 0.0:
+		_wall_slam_cd = maxf(0.0, _wall_slam_cd - delta)
+	# Wall-slam bonus damage when a knocked-back grounded enemy crashes into a cliff wall
+	if not _dead and _knockback_resistance() >= 0.3 and (collision_mask & 1) != 0 and _hitstun_timer > 0.0 and _wall_slam_cd <= 0.0 and is_on_wall() and absf(_prev_vx) >= 220.0:
+		_wall_slam_cd = 0.65
+		var mods := GameState.get_stat_modifiers()
+		var slam_dmg := clampf(max_hp * 0.10, 12.0, 28.0) * float(mods.get("wall_slam_mult", 1.0))
+		hp = maxf(0.0, hp - slam_dmg)
+		_stagger_timer = maxf(_stagger_timer, 0.45)
+		_flash_timer = 1.0
+		_spawn_hit_sparks(global_position + Vector2(signf(_prev_vx) * 20.0, -38.0), Color(1.0, 0.78, 0.32))
+		_spawn_damage_number(slam_dmg, true, LocaleManager.t("ui.combat.wall_slam", "WALL SLAM!"), Color(1.0, 0.80, 0.30))
+		AudioManager.play_sfx("hit_impact", -2.0, -0.14)
+		if player_ref != null and player_ref.camera_rig != null:
+			player_ref.camera_rig.add_shake(0.22, Vector2(-signf(_prev_vx), 0.0))
+		var slam_motes := int(mods.get("wall_slam_motes", 0))
+		if slam_motes > 0:
+			_spawn_motes(slam_motes)
+		if hp <= 0.0:
+			_die()
+			return
+	_prev_vx = velocity.x
 	if _aggro_memory_timer > 0.0:
 		_aggro_memory_timer = maxf(0.0, _aggro_memory_timer - delta)
 	if elite_affix == "voltaic" and not _dead and player_ref != null and is_instance_valid(player_ref):
@@ -490,6 +547,7 @@ func _draw_telegraph_ring(center: Vector2, radius: float) -> void:
 
 
 func _die() -> void:
+	EnemyBase.release_attack_token(self)
 	_dead = true
 	AudioManager.play_sfx("enemy_death", -2.0, 0.08)
 	if player_ref != null and player_ref.camera_rig != null:

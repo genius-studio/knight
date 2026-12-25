@@ -48,6 +48,9 @@ const BLUEPRINT_COSTS: Dictionary = {
 	"thorn_halberd": 55,
 	"sylph_whip": 65,
 	"starfall_lantern": 75,
+	"eclipse_scythe": 80,
+	"tempest_twinblades": 70,
+	"obsidian_hammer": 85,
 }
 
 # Persistent meta data
@@ -69,6 +72,8 @@ var discovered_lore: Dictionary = {}
 
 # Active run state
 var in_run: bool = false
+var is_boss_rush: bool = false
+var room_shield_active: bool = false
 var run_seed: int = 0
 var depth: int = 1
 var room_index: int = 0
@@ -163,6 +168,8 @@ func mark_combat_activity(duration: float = 3.0) -> void:
 
 
 func start_new_run(seed_value: int = 0) -> void:
+	is_boss_rush = false
+	room_shield_active = false
 	run_seed = (int(Time.get_unix_time_from_system()) & 0x7FFFFFFF) if seed_value == 0 else seed_value
 	depth = 1
 	room_index = 0
@@ -204,9 +211,13 @@ func start_new_run(seed_value: int = 0) -> void:
 	var mods := get_stat_modifiers()
 	max_hp = mods["max_hp"]
 	hp = max_hp
-	soul = 66.0
+	soul = minf(MAX_SOUL, 66.0 + float(int(upgrade_ranks.get("energy_vessel", 0))) * 10.0)
 	max_flasks = mods["max_flasks"]
 	flasks = max_flasks
+	if int(upgrade_ranks.get("relic_fortune", 0)) > 0:
+		var bonus := pick_relic_choices(1, null, "uncommon")
+		if not bonus.is_empty():
+			add_relic(String(bonus[0]["id"]))
 
 	_emit_all_stats()
 	save_meta()
@@ -544,7 +555,9 @@ func apply_curse(kills_required: int = 3) -> void:
 func add_motes(amount: int) -> void:
 	if amount <= 0:
 		return
-	run_motes += amount
+	var mods := get_stat_modifiers()
+	var scaled := int(round(float(amount) * float(mods.get("mote_gain_mult", 1.0))))
+	run_motes += maxi(1, scaled)
 	motes_changed.emit(run_motes, bank_motes)
 
 
@@ -599,6 +612,15 @@ func take_damage(amount: float, source: String = "unknown") -> bool:
 			"osp": false, "cursed": true, "room_id": current_room_id,
 		})
 		return true
+
+	# Mirror Aegis relic: negates first non-cursed hit taken in each combat/boss room
+	if room_shield_active:
+		room_shield_active = false
+		DebugLogger.log_event("player_hit", {
+			"source": source, "dmg": 0.0, "hp_after": roundf(hp),
+			"osp": false, "shielded": true, "cursed": false, "room_id": current_room_id,
+		})
+		return false
 
 	var taken_mult := float(get_stat_modifiers().get("damage_taken_mult", 1.0))
 	var scaled_dmg := amount * taken_mult
@@ -730,6 +752,11 @@ func get_stat_modifiers() -> Dictionary:
 	var vit_rank := int(upgrade_ranks.get("vitality_bloom", 0))
 	var edge_rank := int(upgrade_ranks.get("spirit_edge", 0))
 	var dew_rank := int(upgrade_ranks.get("dew_vessel", 0))
+	var energy_rank := int(upgrade_ranks.get("energy_vessel", 0))
+	var stride_rank := int(upgrade_ranks.get("swift_stride", 0))
+	var favor_rank := int(upgrade_ranks.get("merchant_favor", 0))
+	var will_rank := int(upgrade_ranks.get("iron_will", 0))
+	var magnet_rank := int(upgrade_ranks.get("mote_magnet", 0))
 
 	var b_lvl := int(scrolls.get("brutality", 0))
 	var t_lvl := int(scrolls.get("tactics", 0))
@@ -775,6 +802,22 @@ func get_stat_modifiers() -> Dictionary:
 	var extra_jumps := 0
 	var air_dmg_mult := 0.0
 	var execute_bonus_mult := 0.0
+	var wall_slam_mult := 1.0
+	var wall_slam_motes := 0
+	var room_shield_charges := 0
+	var dash_spark_count := 0
+	var low_hp_dmg_mult := 0.0
+	var parry_reset_dash := false
+	var parry_speed_dur := 0.0
+	var relic_spell_dmg_mult := 0.0
+	var relic_pogo_mult := 0.0
+	var relic_soul_on_hit := 0.0
+	var mote_gain_mult := 1.0 + float(magnet_rank) * 0.18
+	var mote_dmg_per_35 := 0.0
+	var hit_frost_nova := false
+	var dash_ignite_dps := 0.0
+	var echo_strike_every := 0
+	var max_flasks_delta := 0
 	var affix_breaks_shields := false
 	var affix_soul_on_hit := 0.0
 	var affix_rally_bonus := 0.0
@@ -819,6 +862,25 @@ func get_stat_modifiers() -> Dictionary:
 		extra_jumps += int(fx.get("extra_jumps", 0))
 		air_dmg_mult += float(fx.get("air_damage_mult", 0.0))
 		execute_bonus_mult += float(fx.get("execute_bonus_mult", 0.0))
+		wall_slam_mult += float(fx.get("wall_slam_mult", 0.0))
+		wall_slam_motes += int(fx.get("wall_slam_motes", 0))
+		room_shield_charges += int(fx.get("room_shield_charges", 0))
+		dash_spark_count += int(fx.get("dash_spark_count", 0))
+		low_hp_dmg_mult += float(fx.get("low_hp_dmg_mult", 0.0))
+		if bool(fx.get("parry_reset_dash", false)):
+			parry_reset_dash = true
+		parry_speed_dur = maxf(parry_speed_dur, float(fx.get("parry_speed_dur", 0.0)))
+		relic_spell_dmg_mult += float(fx.get("spell_dmg_mult", 0.0))
+		relic_pogo_mult += float(fx.get("pogo_bonus_mult", 0.0))
+		relic_soul_on_hit += float(fx.get("soul_bonus_on_hit", 0.0))
+		mote_gain_mult += float(fx.get("mote_gain_mult", 0.0))
+		mote_dmg_per_35 += float(fx.get("mote_dmg_per_35", 0.0))
+		if bool(fx.get("hit_frost_nova", false)):
+			hit_frost_nova = true
+		dash_ignite_dps += float(fx.get("dash_ignite_dps", 0.0))
+		if int(fx.get("echo_strike_every", 0)) > 0:
+			echo_strike_every = int(fx.get("echo_strike_every", 0))
+		max_flasks_delta += int(fx.get("max_flasks_delta", 0))
 
 	var w := get_active_weapon()
 	var aff := get_active_affix()
@@ -841,6 +903,12 @@ func get_stat_modifiers() -> Dictionary:
 	if curse_remaining > 0:
 		dmg_mult += cursed_dmg_mult
 		move_mult += cursed_speed_mult
+	if low_hp_dmg_mult > 0.0 and hp < max_hp * 0.5:
+		dmg_mult += low_hp_dmg_mult
+	if mote_dmg_per_35 > 0.0 and run_motes > 0:
+		dmg_mult += floorf(float(run_motes) / 35.0) * mote_dmg_per_35
+	move_mult += float(stride_rank) * 0.06
+	dash_cd_mult *= pow(0.92, float(stride_rank))
 
 	var tier_mult: float = WEAPON_TIER_DMG_MULT[clampi(current_weapon_tier, 0, WEAPON_TIER_DMG_MULT.size() - 1)]
 	dmg_mult *= tier_mult
@@ -864,27 +932,38 @@ func get_stat_modifiers() -> Dictionary:
 
 	return {
 		"max_hp": roundf(calc_max_hp),
-		"max_flasks": BASE_FLASKS + dew_rank + run_bonus_flasks,
+		"max_flasks": maxi(0, BASE_FLASKS + dew_rank + run_bonus_flasks + max_flasks_delta),
 		"damage_mult": dmg_mult,
 		"damage_taken_mult": clampf(dmg_taken_mult, 0.5, 2.0),
 		"melee_scroll_mult": melee_scroll_mult,
-		"spell_scroll_mult": spell_scroll_mult,
-		"rally_recovery_mult": 1.0 + float(s_lvl) * 0.18 + affix_rally_bonus,
-		"rally_window_bonus": float(v_lvl) * 0.45,
+		"spell_scroll_mult": spell_scroll_mult * (1.0 + relic_spell_dmg_mult),
+		"rally_recovery_mult": 1.0 + float(s_lvl) * 0.18 + float(will_rank) * 0.18 + affix_rally_bonus,
+		"rally_window_bonus": float(v_lvl) * 0.45 + float(will_rank) * 0.6,
 		"parry_stagger_dur": 1.6 + float(s_lvl) * 0.30 + float(p_lvl) * 0.25,
 		"parry_soul_gain": 26.0 + float(s_lvl) * 4.0,
 		"parry_nova_damage": parry_nova_dmg * edge_mult * dmg_mult * best_scroll_mult,
+		"parry_reset_dash": parry_reset_dash,
+		"parry_speed_dur": parry_speed_dur,
 		"combo_damages": combo_dmgs,
 		"weapon_cooldown": float(w.get("cooldown", 0.19)),
 		"weapon_range_mult": float(w.get("range_mult", 1.0)) * reach_scroll_mult,
 		"weapon_crit_mult": float(w.get("crit_mult", 1.0)) * crit_bonus_mult,
 		"backstab_bonus_mult": backstab_bonus_mult,
-		"pogo_bonus_mult": float(w.get("pogo_bonus_mult", 0.0)) + float(g_lvl) * 0.14,
-		"soul_bonus_on_hit": float(w.get("soul_bonus_on_hit", 0.0)) + affix_soul_on_hit,
+		"pogo_bonus_mult": float(w.get("pogo_bonus_mult", 0.0)) + float(g_lvl) * 0.14 + relic_pogo_mult,
+		"soul_bonus_on_hit": float(w.get("soul_bonus_on_hit", 0.0)) + affix_soul_on_hit + relic_soul_on_hit + float(energy_rank) * 3.0,
 		"breaks_shields": bool(w.get("breaks_shields", false)) or affix_breaks_shields,
 		"shade_crit": bool(w.get("shade_crit", false)),
-		"spell_damage": 38.0 * edge_mult * dmg_mult * spell_scroll_mult,
-		"lance_damage": 38.0 * edge_mult * dmg_mult * spell_scroll_mult,
+		"spell_damage": 38.0 * edge_mult * dmg_mult * spell_scroll_mult * (1.0 + relic_spell_dmg_mult),
+		"lance_damage": 38.0 * edge_mult * dmg_mult * spell_scroll_mult * (1.0 + relic_spell_dmg_mult),
+		"wall_slam_mult": wall_slam_mult,
+		"wall_slam_motes": wall_slam_motes,
+		"room_shield_charges": room_shield_charges,
+		"dash_spark_count": dash_spark_count,
+		"mote_gain_mult": mote_gain_mult,
+		"merchant_discount_mult": maxf(0.65, 1.0 - float(favor_rank) * 0.10),
+		"hit_frost_nova": hit_frost_nova,
+		"dash_ignite_dps": dash_ignite_dps,
+		"echo_strike_every": echo_strike_every,
 		"spell_soul_refund": spell_soul_refund,
 		"spell_ward_duration": spell_ward_dur,
 		"move_speed": BASE_MOVE_SPEED * maxf(0.5, move_mult),
@@ -948,11 +1027,6 @@ func buy_upgrade(upgrade_id: String) -> bool:
 
 	_emit_all_stats()
 	save_meta()
-	DebugLogger.log_event("run_start", {
-		"seed": run_seed,
-		"ascension": ascension_level,
-		"weapon": current_weapon_id,
-	})
 	return true
 
 

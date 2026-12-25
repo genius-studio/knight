@@ -74,7 +74,7 @@ func _physics_process(delta: float) -> void:
 			if is_on_wall():
 				_facing *= -1.0
 			velocity.x = lerpf(velocity.x, _facing * _move_speed * spd_f, minf(1.0, delta * 8.0))
-			if can_detect_player(460.0) and dy < 110.0 and _cd_timer <= 0.0:
+			if can_detect_player(460.0) and dy < 110.0 and _cd_timer <= 0.0 and EnemyBase.try_acquire_attack_token(self, 1.45):
 				_facing = 1.0 if dx >= 0.0 else -1.0
 				_state = State.TELEGRAPH
 				_state_timer = _telegraph_time

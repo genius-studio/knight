@@ -19,6 +19,10 @@ var hitstop_scale: float = 1.0
 var assist_damage_mult: float = 1.0
 var assist_enemy_speed: float = 1.0
 var graphics_quality: String = "medium" if (OS.get_name() == "Android" or OS.get_name() == "iOS") else "high"
+var window_mode: String = "windowed"
+var vsync_enabled: bool = true
+var fps_cap: int = 0
+var colorblind_high_contrast: bool = false
 var key_bindings: Dictionary = {}
 var _default_keys: Dictionary = {}
 var _default_key_events: Dictionary = {}
@@ -29,6 +33,7 @@ func _ready() -> void:
 	_install_unified_ui_inputs()
 	load_settings()
 	_apply_key_bindings()
+	apply_video_settings()
 
 
 func _ensure_ui_key(action: String, keycode: int) -> void:
@@ -203,6 +208,32 @@ func set_graphics_quality(tier: String, persist: bool = true) -> void:
 	settings_changed.emit()
 
 
+func set_video(mode: String, vsync: bool, fps: int, high_contrast: bool, persist: bool = true) -> void:
+	var norm := mode.to_lower()
+	window_mode = norm if (norm in ["windowed", "borderless", "fullscreen"]) else "windowed"
+	vsync_enabled = vsync
+	fps_cap = fps if (fps in [0, 60, 120]) else 0
+	colorblind_high_contrast = high_contrast
+	apply_video_settings()
+	if persist:
+		save_settings()
+	settings_changed.emit()
+
+
+func apply_video_settings() -> void:
+	Engine.max_fps = fps_cap
+	if DisplayServer.get_name() == "headless":
+		return
+	match window_mode:
+		"fullscreen":
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+		"borderless":
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		_:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync_enabled else DisplayServer.VSYNC_DISABLED)
+
+
 func serialize() -> Dictionary:
 	return {
 		"key_layout_version": KEY_LAYOUT_VERSION,
@@ -215,6 +246,10 @@ func serialize() -> Dictionary:
 		"assist_damage_mult": assist_damage_mult,
 		"assist_enemy_speed": assist_enemy_speed,
 		"graphics_quality": graphics_quality,
+		"window_mode": window_mode,
+		"vsync_enabled": vsync_enabled,
+		"fps_cap": fps_cap,
+		"colorblind_high_contrast": colorblind_high_contrast,
 		"key_bindings": key_bindings.duplicate(),
 	}
 
@@ -231,6 +266,12 @@ func deserialize(data: Dictionary) -> void:
 	var default_q := "medium" if (OS.get_name() == "Android" or OS.get_name() == "iOS") else "high"
 	var q := String(data.get("graphics_quality", default_q)).to_lower()
 	graphics_quality = q if (q in ["high", "medium", "low"]) else default_q
+	var wm := String(data.get("window_mode", "windowed")).to_lower()
+	window_mode = wm if (wm in ["windowed", "borderless", "fullscreen"]) else "windowed"
+	vsync_enabled = bool(data.get("vsync_enabled", true))
+	var fc := int(data.get("fps_cap", 0))
+	fps_cap = fc if (fc in [0, 60, 120]) else 0
+	colorblind_high_contrast = bool(data.get("colorblind_high_contrast", false))
 	var kb: Variant = data.get("key_bindings", {})
 	if int(data.get("key_layout_version", 1)) < KEY_LAYOUT_VERSION:
 		key_bindings = {}

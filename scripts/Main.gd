@@ -20,6 +20,7 @@ var _codex_ui: CodexUI
 var _confirm_ui: ConfirmChoiceUI
 var _run_end_ui: RunEndUI
 var _pending_curse_chest: CursedChest = null
+var _pending_gamble_shrine: GambleShrine = null
 
 var _exit_portals: Array[ExitPortal] = []
 var _current_pedestal: RelicPedestal = null
@@ -30,6 +31,7 @@ var _in_title: bool = true
 var _fade_rect: ColorRect
 var _transitioning: bool = false
 var _start_btn: Button
+var _boss_rush_btn: Button
 var _codex_title_btn: Button
 var _title_lbl: Label
 var _title_sub: Label
@@ -100,15 +102,22 @@ func _ready() -> void:
 	_confirm_ui = ConfirmChoiceUI.new()
 	_confirm_ui.confirmed.connect(func():
 		var chest := _pending_curse_chest
+		var shrine := _pending_gamble_shrine
 		_pending_curse_chest = null
+		_pending_gamble_shrine = null
 		if chest != null and is_instance_valid(chest):
 			chest.accept_curse(_player)
+		elif shrine != null and is_instance_valid(shrine):
+			shrine.accept_gamble()
+			get_tree().paused = false
+			_hud.set_prompt_suppressed(false)
 		else:
 			get_tree().paused = false
 			_hud.set_prompt_suppressed(false)
 	)
 	_confirm_ui.cancelled.connect(func():
 		_pending_curse_chest = null
+		_pending_gamble_shrine = null
 		get_tree().paused = false
 		_hud.set_prompt_suppressed(false)
 	)
@@ -325,6 +334,21 @@ func _build_title_overlay() -> void:
 	)
 	btns.add_child(_start_btn)
 
+	_boss_rush_btn = Button.new()
+	_boss_rush_btn.text = LocaleManager.t("ui.title.boss_rush_btn", "Boss Rush (6 Bosses)")
+	_boss_rush_btn.custom_minimum_size = Vector2(284, 42)
+	_boss_rush_btn.add_theme_font_override("font", LocaleManager.get_ui_font(false))
+	_boss_rush_btn.add_theme_font_size_override("font_size", 16)
+	_boss_rush_btn.add_theme_color_override("font_color", Color(1.0, 0.72, 0.56))
+	_boss_rush_btn.add_theme_stylebox_override("normal", btn_normal)
+	_boss_rush_btn.add_theme_stylebox_override("hover", btn_focus)
+	_boss_rush_btn.add_theme_stylebox_override("focus", btn_focus)
+	_boss_rush_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_confirm", -2.0, 0.05)
+		_start_boss_rush()
+	)
+	btns.add_child(_boss_rush_btn)
+
 	_codex_title_btn = Button.new()
 	_codex_title_btn.text = LocaleManager.t("ui.title.codex_btn", "Archive & Codex")
 	_codex_title_btn.custom_minimum_size = Vector2(284, 42)
@@ -397,6 +421,8 @@ func _refresh_title_locale() -> void:
 		_title_sub.text = LocaleManager.t("ui.title.subtitle", "Glimmerwood Depths  ✦  Exhibition Slice")
 	if _start_btn != null:
 		_start_btn.text = LocaleManager.t("ui.title.begin", "Begin Journey")
+	if _boss_rush_btn != null:
+		_boss_rush_btn.text = LocaleManager.t("ui.title.boss_rush_btn", "Boss Rush (6 Bosses)")
 	if _codex_title_btn != null:
 		_codex_title_btn.text = LocaleManager.t("ui.title.codex_btn", "Archive & Codex")
 	if _lang_btn != null:
@@ -442,6 +468,20 @@ func _start_fresh_run() -> void:
 	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
 	_load_room_index(0, false)
 	_player.controls_enabled = true
+
+
+func _start_boss_rush() -> void:
+	_start_fresh_run()
+	GameState.is_boss_rush = true
+	GameState.add_scroll("brutality")
+	GameState.add_scroll("tactics")
+	GameState.add_scroll("survival")
+	var starter := GameState.pick_relic_choices(1)
+	if not starter.is_empty():
+		GameState.add_relic(String(starter[0]["id"]))
+	GameState.run_rooms = RunGenerator.generate_boss_rush()
+	_load_room_index(0, false)
+	DebugLogger.log_event("boss_rush_start", {})
 
 
 func _load_room_index(idx: int, with_fade: bool = true) -> void:
@@ -504,6 +544,7 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 		"on_curse_prompt_requested": _on_curse_prompt_requested,
 		"on_merchant_opened": _on_merchant_opened,
 		"on_altar_opened": _on_altar_opened,
+		"on_gamble_prompt_requested": _on_gamble_prompt_requested,
 		"on_lore_read": func(lore_id: String): _hud.show_lore(lore_id),
 	})
 
@@ -527,8 +568,16 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 			_exit_portals.append(p as ExitPortal)
 	_enemies_remaining = int(built["enemies_remaining"])
 	_room_cleared = (_enemies_remaining == 0)
-	GameState.set_room_combat_state(_enemies_remaining > 0 and room_type != "sanctuary" and room_type != "relic")
+	var is_hostile := _enemies_remaining > 0 and room_type != "sanctuary" and room_type != "relic"
+	GameState.set_room_combat_state(is_hostile)
+	GameState.room_shield_active = is_hostile and int(GameState.get_stat_modifiers().get("room_shield_charges", 0)) > 0
 	AudioManager.set_combat_intensity(_enemies_remaining > 0 and room_type == "combat", 0.9)
+	if room_type == "boss" and not _in_title and not _has_capture_flag():
+		var b_enemies: Array = room_data.get("enemies", [])
+		var intro_id := "eclipse_twins" if room_id == "eclipse_altar" else (String((b_enemies[0] as Dictionary).get("type", "")) if not b_enemies.is_empty() else "")
+		if intro_id != "":
+			_hud.show_boss_intro(intro_id)
+			_camera.add_zoom_kick(0.05)
 
 	_current_room_width = float(built["width"])
 	GameState.mark_room_visited(GameState.depth, idx, room_id)
@@ -588,11 +637,15 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 			AudioManager.play_sfx("relic_select", -3.5, 0.05)
 		# Spawning a bonus Relic Pedestal & unlocking next Ascension after clearing a Boss!
 		if rtype == "boss":
+			_camera.trigger_slowmo(0.36, 0.22)
+			_hud.show_boss_victory()
+			_on_shockwave_requested(_player.global_position + Vector2(0, -40), 0.72)
 			GameState.unlock_next_ascension()
-			var ped := RelicPedestal.new()
-			ped.position = Vector2(1120.0, 860.0)
-			ped.pedestal_opened.connect(_on_pedestal_opened)
-			_world_root.add_child(ped)
+			if not GameState.is_boss_rush:
+				var ped := RelicPedestal.new()
+				ped.position = Vector2(1120.0, 860.0)
+				ped.pedestal_opened.connect(_on_pedestal_opened)
+				_world_root.add_child(ped)
 
 
 func _on_portal_entered(target_room_id: String = "") -> void:
@@ -600,7 +653,7 @@ func _on_portal_entered(target_room_id: String = "") -> void:
 	if next_idx < GameState.run_rooms.size() and target_room_id != "":
 		GameState.run_rooms[next_idx] = target_room_id
 	if next_idx >= GameState.run_rooms.size():
-		if GameState.depth >= RunGenerator.MAX_ACT_DEPTH:
+		if GameState.is_boss_rush or GameState.depth >= RunGenerator.MAX_ACT_DEPTH:
 			GameState.end_run(true)
 			return
 		GameState.depth += 1
@@ -617,6 +670,11 @@ func _on_portal_entered(target_room_id: String = "") -> void:
 		GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed + GameState.depth * 31, [], GameState.depth)
 		_load_room_index(0, true)
 	else:
+		if GameState.is_boss_rush:
+			GameState.heal(GameState.max_hp * 0.45)
+			GameState.flasks = GameState.max_flasks
+			GameState.flasks_changed.emit(GameState.flasks, GameState.max_flasks)
+			GameState.depth = 1 + mini(2, int(next_idx / 2))
 		_load_room_index(next_idx, true)
 
 
@@ -750,12 +808,26 @@ func _return_to_title() -> void:
 
 func _on_curse_prompt_requested(chest: CursedChest) -> void:
 	_pending_curse_chest = chest
+	_pending_gamble_shrine = null
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)
 	_confirm_ui.open_confirm(
 		LocaleManager.t("ui.curse_confirm.title", "CURSED CHEST"),
 		LocaleManager.t("ui.curse_confirm.body", ""),
 		LocaleManager.t("ui.curse_confirm.accept", "Accept Curse"),
+		LocaleManager.t("ui.curse_confirm.cancel", "Leave")
+	)
+
+
+func _on_gamble_prompt_requested(shrine: GambleShrine) -> void:
+	_pending_gamble_shrine = shrine
+	_pending_curse_chest = null
+	get_tree().paused = true
+	_hud.set_prompt_suppressed(true)
+	_confirm_ui.open_confirm(
+		LocaleManager.t("ui.gamble_confirm.title", "BLOOD ALTAR"),
+		LocaleManager.t("ui.gamble_confirm.body", "Sacrifice 25% current HP for an Epic Relic (or +65 Spirit Motes if slots are full)?"),
+		LocaleManager.t("ui.gamble_confirm.accept", "Sacrifice HP"),
 		LocaleManager.t("ui.curse_confirm.cancel", "Leave")
 	)
 

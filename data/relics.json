@@ -193,6 +193,150 @@
         "execute_bonus_mult": 0.45,
         "max_hp_mult": -0.12
       }
+    },
+    {
+      "id": "wall_shatter_band",
+      "name": "Breaker's Signet",
+      "rarity": "uncommon",
+      "color": "#ffb347",
+      "icon": "impact",
+      "description": "Wall-Slam damage +85% and knocked enemies spill +10 bonus Motes on impact.",
+      "effects": {
+        "wall_slam_mult": 0.85,
+        "wall_slam_motes": 10
+      }
+    },
+    {
+      "id": "mirror_aegis",
+      "name": "Mirror Aegis",
+      "rarity": "rare",
+      "color": "#8be8ff",
+      "icon": "shield",
+      "description": "Negates the first non-cursed hit taken in each combat or boss room.",
+      "effects": {
+        "room_shield_charges": 1
+      }
+    },
+    {
+      "id": "storm_step",
+      "name": "Storm Step",
+      "rarity": "rare",
+      "color": "#7ce8ff",
+      "icon": "bolt",
+      "description": "Dashing releases 2 luminous arcs that damage nearby foes.",
+      "effects": {
+        "dash_spark_count": 2,
+        "dash_burst_damage": 18
+      }
+    },
+    {
+      "id": "blood_chalice",
+      "name": "Blood Chalice",
+      "rarity": "epic",
+      "color": "#ff4d6d",
+      "icon": "chalice",
+      "description": "While below 50% HP: +45% damage dealt, but Healing Potions -1.",
+      "effects": {
+        "low_hp_dmg_mult": 0.45,
+        "max_flasks_delta": -1
+      }
+    },
+    {
+      "id": "chrono_parry",
+      "name": "Chrono Parry",
+      "rarity": "rare",
+      "color": "#ffe27a",
+      "icon": "clock",
+      "description": "Successful Parries reset Dash cooldown and grant +30% speed for 1.5s.",
+      "effects": {
+        "parry_reset_dash": true,
+        "parry_speed_dur": 1.5
+      }
+    },
+    {
+      "id": "spell_echo",
+      "name": "Arcane Echo",
+      "rarity": "epic",
+      "color": "#b48cff",
+      "icon": "echo",
+      "description": "+35% Energy spell damage and +6 Energy refunded on spell hit.",
+      "effects": {
+        "spell_dmg_mult": 0.35,
+        "spell_soul_refund": 6.0
+      }
+    },
+    {
+      "id": "sky_sovereign",
+      "name": "Sky Sovereign",
+      "rarity": "rare",
+      "color": "#5eead4",
+      "icon": "feather",
+      "description": "Grants +1 extra air jump and +15% Down-Strike damage.",
+      "effects": {
+        "extra_jumps": 1,
+        "pogo_bonus_mult": 0.15
+      }
+    },
+    {
+      "id": "gilded_greed",
+      "name": "Gilded Greed",
+      "rarity": "uncommon",
+      "color": "#ffd26a",
+      "icon": "coin",
+      "description": "+35% Spirit Motes gained and +4% damage per 35 Run Motes held.",
+      "effects": {
+        "mote_gain_mult": 0.35,
+        "mote_dmg_per_35": 0.04
+      }
+    },
+    {
+      "id": "frost_nova_ring",
+      "name": "Glacial Pulse",
+      "rarity": "rare",
+      "color": "#9be7ff",
+      "icon": "snowflake",
+      "description": "Parries and damage taken chill nearby foes for 2.2s (-40% speed).",
+      "effects": {
+        "hit_frost_nova": true,
+        "chill_duration": 2.2,
+        "chill_slow": 0.4
+      }
+    },
+    {
+      "id": "ember_trail",
+      "name": "Ember Wake",
+      "rarity": "uncommon",
+      "color": "#ff8844",
+      "icon": "flame",
+      "description": "Dashing leaves burning embers (10 bleed/burn DPS on hit foes).",
+      "effects": {
+        "dash_ignite_dps": 10.0,
+        "bleed_duration": 2.5
+      }
+    },
+    {
+      "id": "phantom_blade",
+      "name": "Phantom Echo",
+      "rarity": "epic",
+      "color": "#c9aaff",
+      "icon": "blade",
+      "description": "Every 4th melee hit triggers an instant 55% phantom echo strike.",
+      "effects": {
+        "echo_strike_every": 4
+      }
+    },
+    {
+      "id": "ascetic_crown",
+      "name": "Ascetic Crown",
+      "rarity": "epic",
+      "color": "#ffd472",
+      "icon": "crown",
+      "description": "+30% all damage & +18% Energy on hit, but +18% damage taken.",
+      "effects": {
+        "damage_mult": 0.30,
+        "soul_bonus_on_hit": 6.0,
+        "damage_taken_mult": 0.18
+      }
     }
   ]
 }

@@ -1,7 +1,8 @@
 {
   "ui": {
     "combat": {
-      "backstab": "背击！"
+      "backstab": "背击！",
+      "wall_slam": "撞墙重击！"
     },
     "map": {
       "title": "全局路线图",
@@ -34,7 +35,8 @@
       "codex_btn": "圣所档案与图鉴",
       "language_btn": "语言：简体中文",
       "quit": "退出游戏",
-      "controller_hint": "支持键盘及 Xbox / PlayStation / Switch 手柄"
+      "controller_hint": "支持键盘及 Xbox / PlayStation / Switch 手柄",
+      "boss_rush_btn": "首领连战（6 大 Boss）"
     },
     "hud": {
       "bank": "圣所存储",
@@ -80,7 +82,19 @@
       "controls_card": "操作说明（%s）\n移动：%s  •  跳跃/二段跳：%s  •  交互：%s\n攻击 / 长按蓄力斩：%s  •  下劈：%s\n冲刺：%s\n法术（33 能量）：%s 能量波 • ↑+%s 升空冲击 • ↓+%s 下砸冲击\n治疗：短按 %s 治疗药水 • 长按 %s 蓄力回血",
       "resume": "继续游戏",
       "restart": "重新开始",
-      "quit": "退出游戏"
+      "quit": "退出游戏",
+      "tab_display": "画面",
+      "window_mode": "显示模式",
+      "win_windowed": "窗口",
+      "win_borderless": "无边框全屏",
+      "win_fullscreen": "独占全屏",
+      "vsync": "垂直同步",
+      "fps_cap": "帧率上限",
+      "fps_uncapped": "不限制",
+      "quality": "画质等级",
+      "high_contrast": "高对比度",
+      "opt_on": "开启",
+      "opt_off": "关闭"
     },
     "codex": {
       "title": "✦  圣 所 档 案  ✦",
@@ -171,7 +185,10 @@
       "defeat": "微 光 熄 灭",
       "stats_fmt": "抵达深度：%d\n通过房间：%d\n击败敌人：%d\n存入微光：+%d  （总计 %d）\n绑定遗物：%d",
       "retry": "重生 — 开启新旅途",
-      "return_title": "返回标题界面"
+      "return_title": "返回标题界面",
+      "mode_standard": "标准冒险",
+      "mode_boss_rush": "首领连战",
+      "credits": "Project Knight  •  基于 Godot 4.8 制作\n感谢你的游玩！"
     },
     "prompts": {
       "claim_relic": "领取灵光遗物",
@@ -194,12 +211,25 @@
       "route_tag_scroll": "力量卷轴",
       "route_tag_combat": "战斗",
       "route_tag_boss": "首领",
-      "portal_descend_fmt": "深入第 %d 层"
+      "portal_descend_fmt": "深入第 %d 层",
+      "gamble_shrine": "献血祭坛（-25% 生命 → 史诗遗物 / 微光）"
     },
     "signposts": {
       "combat_basics": "%s 攻击 / 长按蓄力斩\n%s 下劈  •  %s 冲刺",
       "spells_basics": "能量法术：%s 能量波  •  ↑+%s 升空冲击\n↓+%s 下砸冲击  •  长按 %s 蓄力回血",
       "wall_jump_parry": "贴墙按 %s 蹬墙跳探索高台密室\n金色闪光时按 %s 拼刀弹反  •  %s 切换副武器"
+    },
+    "boss": {
+      "vanquished": "✦  首 领 讨 伐  ✦"
+    },
+    "dummy": {
+      "idle": "秒伤 0",
+      "stats_fmt": "秒伤 %d  •  单次 %d\n总伤 %d"
+    },
+    "gamble_confirm": {
+      "title": "献血祭坛",
+      "body": "牺牲当前 25% 生命值，换取一枚史诗遗物（栏满则改为 +65 微光）？",
+      "accept": "献祭生命"
     }
   },
   "skins": {
@@ -298,6 +328,54 @@
     "executioners_vow": {
       "name": "处决之誓",
       "desc": "对生命低于 35% 的敌人造成 +45% 处决伤害，但最大生命值 -12%。"
+    },
+    "wall_shatter_band": {
+      "name": "破壁指环",
+      "desc": "撞墙重击伤害 +85%，并额外震落 +10 微光。"
+    },
+    "mirror_aegis": {
+      "name": "镜面圣盾",
+      "desc": "抵消每个战斗房/Boss 房承受的首次非诅咒伤害。"
+    },
+    "storm_step": {
+      "name": "雷闪步",
+      "desc": "冲刺时释放 2 道电弧，对周围敌人造成伤害。"
+    },
+    "blood_chalice": {
+      "name": "绯血圣杯",
+      "desc": "生命低于 50% 时伤害 +45%，但治疗药水上限 -1。"
+    },
+    "chrono_parry": {
+      "name": "时隙弹反",
+      "desc": "弹反成功立即重置冲刺冷却，并获得 1.5 秒 +30% 移速。"
+    },
+    "spell_echo": {
+      "name": "奥术回响",
+      "desc": "能量法术伤害 +35%，命中时额外返还 6 点能量。"
+    },
+    "sky_sovereign": {
+      "name": "天穹之主",
+      "desc": "额外 +1 段空中跳跃，且下劈伤害 +15%。"
+    },
+    "gilded_greed": {
+      "name": "鎏金贪欲",
+      "desc": "获取微光 +35%，每持有 35 点本局微光伤害 +4%。"
+    },
+    "frost_nova_ring": {
+      "name": "凛霜脉动",
+      "desc": "弹反或受伤时霜冻周围敌人 2.2 秒（移速 -40%）。"
+    },
+    "ember_trail": {
+      "name": "余烬尾迹",
+      "desc": "冲刺时留下烈焰余烬，对触碰敌人造成持续灼烧伤害。"
+    },
+    "phantom_blade": {
+      "name": "幻影残锋",
+      "desc": "每第 4 次近战命中触发一次 55% 伤害的幻影追击。"
+    },
+    "ascetic_crown": {
+      "name": "苦修冠冕",
+      "desc": "伤害 +30%、命中回气 +6，但承受伤害 +18%。"
     }
   },
   "weapons": {
@@ -330,6 +408,21 @@
       "name": "星落提灯",
       "style": "奥术 • 能量涌动",
       "desc": "璀璨的星光提灯，迅疾打击能额外恢复能量支撑法术连发。"
+    },
+    "eclipse_scythe": {
+      "name": "日蚀战镰",
+      "style": "宽域 • 流血收割",
+      "desc": "大范围弧月战镰，附带流血效果与优异的清场距离。"
+    },
+    "tempest_twinblades": {
+      "name": "疾风双刃",
+      "style": "极速 • 空战连段",
+      "desc": "疾风般轻盈的双匕，适合滞空高速连斩与快速积攒能量。"
+    },
+    "obsidian_hammer": {
+      "name": "黑曜巨锤",
+      "style": "重击 • 破盾击飞",
+      "desc": "沉重玄武岩战锤，可瞬间碎盾并将敌人狠狠砸向岩壁。"
     }
   },
   "upgrades": {
@@ -344,6 +437,30 @@
     "dew_vessel": {
       "name": "药水容量",
       "desc": "每级最大治疗药水数量 +1。"
+    },
+    "energy_vessel": {
+      "name": "聚能容器",
+      "desc": "每级命中回气 +3，开局初始能量 +10。"
+    },
+    "swift_stride": {
+      "name": "疾行步法",
+      "desc": "每级移速 +6%，冲刺冷却 -8%。"
+    },
+    "merchant_favor": {
+      "name": "商路眷顾",
+      "desc": "每级神秘商人售价降低 10%。"
+    },
+    "iron_will": {
+      "name": "不屈意志",
+      "desc": "每级虚血追击窗口 +0.6s，追击恢复 +18%。"
+    },
+    "mote_magnet": {
+      "name": "微光共鸣",
+      "desc": "每级微光获取量 +18%。"
+    },
+    "relic_fortune": {
+      "name": "遗物先兆",
+      "desc": "每次开局随机获赠一枚初始灵光遗物。"
     }
   },
   "rooms": {
@@ -369,20 +486,30 @@
     "sovereign_throne": "星穹王座",
     "mycelium_sanctuary": "菌丝圣殿",
     "prism_cathedral": "棱镜大教堂",
-    "eclipse_altar": "日蚀祭坛"
+    "eclipse_altar": "日蚀祭坛",
+    "moss_trench": "苔藓深壑",
+    "canopy_waterfall": "林冠飞瀑",
+    "glass_belfry": "琉璃钟楼",
+    "prism_chasm": "棱镜裂谷",
+    "obsidian_stairs": "黑曜天阶",
+    "cinder_vault": "余烬秘库",
+    "sovereign_bridge": "王座长桥"
   },
   "enemies": {
     "root_warden": {
-      "name": "根 脉 守 卫"
+      "name": "根 脉 守 卫",
+      "title": "荆棘古林之心"
     },
     "hollowed_stag": {
       "name": "空 灵 雄 鹿"
     },
     "mirror_warden": {
-      "name": "镜 之 守 卫"
+      "name": "镜 之 守 卫",
+      "title": "沉没琉璃守卫者"
     },
     "astral_sovereign": {
-      "name": "星 穹 圣 主"
+      "name": "星 穹 圣 主",
+      "title": "圣殿陨落之冠"
     },
     "shade_assassin": {
       "name": "幽影刺客"
@@ -406,13 +533,16 @@
       "name": "荆棘滚甲虫"
     },
     "mycelium_matriarch": {
-      "name": "菌 丝 主 母"
+      "name": "菌 丝 主 母",
+      "title": "孢子荧光母皇"
     },
     "prism_seraph": {
-      "name": "棱 镜 炽 天 使"
+      "name": "棱 镜 炽 天 使",
+      "title": "六翼琉璃光刃"
     },
     "eclipse_twins": {
-      "name": "日 蚀 双 子"
+      "name": "日 蚀 双 子",
+      "title": "昼夜双生剑主"
     },
     "eclipse_sol": {
       "name": "日蚀·曜"

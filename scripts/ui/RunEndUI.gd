@@ -101,7 +101,8 @@ func _build_ui() -> void:
 
 func _render() -> void:
 	_title_lbl.text = LocaleManager.t("ui.run_end.victory" if _last_victory else "ui.run_end.defeat")
-	_stats_lbl.text = LocaleManager.tf("ui.run_end.stats_fmt", [
+	var mode_tag := LocaleManager.t("ui.run_end.mode_boss_rush", "Boss Rush") if GameState.is_boss_rush else LocaleManager.t("ui.run_end.mode_standard", "Standard Run")
+	var base_stats := LocaleManager.tf("ui.run_end.stats_fmt", [
 		int(_last_summary.get("depth", 1)),
 		int(_last_summary.get("rooms_cleared", 0)),
 		int(_last_summary.get("kills", 0)),
@@ -109,6 +110,10 @@ func _render() -> void:
 		int(_last_summary.get("bank_motes", 0)),
 		(_last_summary.get("relics", []) as Array).size(),
 	])
+	if _last_victory:
+		_stats_lbl.text = "%s\n%s\n\n%s" % [mode_tag, base_stats, LocaleManager.t("ui.run_end.credits", "Project Knight  •  Created with Godot 4.8\nThank you for playing!")]
+	else:
+		_stats_lbl.text = "%s\n%s" % [mode_tag, base_stats]
 	_retry_btn.text = LocaleManager.t("ui.run_end.retry", "Reborn — New Run")
 	_title_btn.text = LocaleManager.t("ui.run_end.return_title", "Return to Title")
 	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")

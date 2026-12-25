@@ -1,7 +1,8 @@
 {
   "ui": {
     "combat": {
-      "backstab": "BACKSTAB!"
+      "backstab": "BACKSTAB!",
+      "wall_slam": "WALL SLAM!"
     },
     "map": {
       "title": "ROUTE MAP",
@@ -34,7 +35,8 @@
       "codex_btn": "Archive & Codex",
       "language_btn": "Language: English",
       "quit": "Quit",
-      "controller_hint": "Keyboard + Xbox / PlayStation / Switch Controllers Supported"
+      "controller_hint": "Keyboard + Xbox / PlayStation / Switch Controllers Supported",
+      "boss_rush_btn": "Boss Rush (6 Bosses)"
     },
     "hud": {
       "bank": "Bank",
@@ -80,7 +82,19 @@
       "controls_card": "Controls (%s)\nMove: %s  •  Jump / Double Jump: %s  •  Interact: %s\nAttack / Hold Charge Attack: %s  •  Down Strike: %s\nDash: %s\nSpells (33 Energy): %s Wave • ↑+%s Rising Blast • ↓+%s Ground Slam\nHeal: Tap %s Potion • Hold %s Heal",
       "resume": "Resume",
       "restart": "Restart Run",
-      "quit": "Quit Game"
+      "quit": "Quit Game",
+      "tab_display": "Display",
+      "window_mode": "Window Mode",
+      "win_windowed": "Windowed",
+      "win_borderless": "Borderless",
+      "win_fullscreen": "Fullscreen",
+      "vsync": "VSync",
+      "fps_cap": "FPS Cap",
+      "fps_uncapped": "Uncapped",
+      "quality": "Graphics Quality",
+      "high_contrast": "High Contrast",
+      "opt_on": "On",
+      "opt_off": "Off"
     },
     "codex": {
       "title": "✦  SANCTUARY ARCHIVE  ✦",
@@ -171,7 +185,10 @@
       "defeat": "LIGHT FADES",
       "stats_fmt": "Depth Reached: %d\nRooms Cleared: %d\nFoes Vanquished: %d\nMotes Banked: +%d  (Total %d)\nRelics Bound: %d",
       "retry": "Reborn — New Run",
-      "return_title": "Return to Title"
+      "return_title": "Return to Title",
+      "mode_standard": "Standard Run",
+      "mode_boss_rush": "Boss Rush Mode",
+      "credits": "Project Knight  •  Created with Godot 4.8\nThank you for playing!"
     },
     "prompts": {
       "claim_relic": "Claim Spirit Relic",
@@ -194,12 +211,25 @@
       "route_tag_scroll": "Power Scroll",
       "route_tag_combat": "Combat",
       "route_tag_boss": "Boss",
-      "portal_descend_fmt": "Descend to Depth %d"
+      "portal_descend_fmt": "Descend to Depth %d",
+      "gamble_shrine": "Blood Altar (-25% HP → Epic Relic / Motes)"
     },
     "signposts": {
       "combat_basics": "%s Attack / Hold for Charge Attack\n%s Down Strike  •  %s Dash",
       "spells_basics": "Spells (Energy): %s Wave  •  ↑+%s Rising Blast\n↓+%s Ground Slam  •  Hold %s Heal",
       "wall_jump_parry": "Slide & %s to Wall-Jump to hidden ledges\nStrike golden glints with %s to Parry  •  %s Swap Weapon"
+    },
+    "boss": {
+      "vanquished": "✦  BOSS VANQUISHED  ✦"
+    },
+    "dummy": {
+      "idle": "DPS 0",
+      "stats_fmt": "DPS %d  •  HIT %d\nTOTAL %d"
+    },
+    "gamble_confirm": {
+      "title": "BLOOD ALTAR",
+      "body": "Sacrifice 25% current HP for an Epic Relic (or +65 Spirit Motes if slots are full)?",
+      "accept": "Sacrifice HP"
     }
   },
   "skins": {
@@ -298,6 +328,54 @@
     "executioners_vow": {
       "name": "Executioner's Vow",
       "desc": "Deals +45% damage below 35% HP, but -12% Maximum HP."
+    },
+    "wall_shatter_band": {
+      "name": "Breaker's Signet",
+      "desc": "Wall-Slam damage +85% and knocked enemies spill +10 bonus Motes."
+    },
+    "mirror_aegis": {
+      "name": "Mirror Aegis",
+      "desc": "Negates the first non-cursed hit taken in each combat or boss room."
+    },
+    "storm_step": {
+      "name": "Storm Step",
+      "desc": "Dashing releases 2 luminous arcs that damage nearby foes."
+    },
+    "blood_chalice": {
+      "name": "Blood Chalice",
+      "desc": "Below 50% HP: +45% damage dealt, but Healing Potions -1."
+    },
+    "chrono_parry": {
+      "name": "Chrono Parry",
+      "desc": "Parries reset Dash cooldown and grant +30% speed for 1.5s."
+    },
+    "spell_echo": {
+      "name": "Arcane Echo",
+      "desc": "+35% Energy spell damage and +6 Energy refunded on spell hit."
+    },
+    "sky_sovereign": {
+      "name": "Sky Sovereign",
+      "desc": "Grants +1 extra air jump and +15% Down-Strike damage."
+    },
+    "gilded_greed": {
+      "name": "Gilded Greed",
+      "desc": "+35% Spirit Motes gained and +4% damage per 35 Run Motes held."
+    },
+    "frost_nova_ring": {
+      "name": "Glacial Pulse",
+      "desc": "Parries and damage taken chill nearby foes for 2.2s (-40% speed)."
+    },
+    "ember_trail": {
+      "name": "Ember Wake",
+      "desc": "Dashing leaves burning embers (10 bleed/burn DPS on hit foes)."
+    },
+    "phantom_blade": {
+      "name": "Phantom Echo",
+      "desc": "Every 4th melee hit triggers an instant 55% phantom echo strike."
+    },
+    "ascetic_crown": {
+      "name": "Ascetic Crown",
+      "desc": "+30% damage & +6 Energy on hit, but +18% damage taken."
     }
   },
   "weapons": {
@@ -330,6 +408,21 @@
       "name": "Starfall Lantern",
       "style": "Arcane • Energy Gain",
       "desc": "Radiant lantern whose swift strikes restore extra Energy for frequent spells."
+    },
+    "eclipse_scythe": {
+      "name": "Eclipse Scythe",
+      "style": "Wide • Execute Bleed",
+      "desc": "Broad crescent war-scythe with bleeding edges and sweeping reach."
+    },
+    "tempest_twinblades": {
+      "name": "Tempest Twinblades",
+      "style": "Fury • Rapid Air",
+      "desc": "Ultra-fast gale daggers built for airborne shred combos and Energy bursts."
+    },
+    "obsidian_hammer": {
+      "name": "Obsidian Hammer",
+      "style": "Crushing • Shieldbreak",
+      "desc": "Colossal basalt maul that shatters shields and slams foes into walls."
     }
   },
   "upgrades": {
@@ -344,6 +437,30 @@
     "dew_vessel": {
       "name": "Potion Pouch",
       "desc": "+1 Healing Potion charge per rank."
+    },
+    "energy_vessel": {
+      "name": "Energy Vessel",
+      "desc": "+3 Energy per hit & +10 starting Energy per rank."
+    },
+    "swift_stride": {
+      "name": "Swift Stride",
+      "desc": "+6% Move Speed & -8% Dash Cooldown per rank."
+    },
+    "merchant_favor": {
+      "name": "Merchant Favor",
+      "desc": "-10% Wandering Merchant prices per rank."
+    },
+    "iron_will": {
+      "name": "Iron Will",
+      "desc": "+0.6s Rally window & +18% Rally recovery per rank."
+    },
+    "mote_magnet": {
+      "name": "Mote Attunement",
+      "desc": "+18% Spirit Motes earned per rank."
+    },
+    "relic_fortune": {
+      "name": "Relic Fortune",
+      "desc": "Begin every run with a random starter Spirit Relic."
     }
   },
   "rooms": {
@@ -369,20 +486,30 @@
     "sovereign_throne": "Sovereign Throne",
     "mycelium_sanctuary": "Mycelium Sanctuary",
     "prism_cathedral": "Prism Cathedral",
-    "eclipse_altar": "Eclipse Altar"
+    "eclipse_altar": "Eclipse Altar",
+    "moss_trench": "Moss Trench",
+    "canopy_waterfall": "Canopy Waterfall",
+    "glass_belfry": "Glass Belfry",
+    "prism_chasm": "Prism Chasm",
+    "obsidian_stairs": "Obsidian Stairs",
+    "cinder_vault": "Cinder Vault",
+    "sovereign_bridge": "Sovereign Bridge"
   },
   "enemies": {
     "root_warden": {
-      "name": "ROOT WARDEN"
+      "name": "ROOT WARDEN",
+      "title": "Heart of the Briarwood"
     },
     "hollowed_stag": {
       "name": "Hollowed Stag"
     },
     "mirror_warden": {
-      "name": "WARDEN OF MIRRORS"
+      "name": "WARDEN OF MIRRORS",
+      "title": "Sentinel of Sunken Glass"
     },
     "astral_sovereign": {
-      "name": "ASTRAL SOVEREIGN"
+      "name": "ASTRAL SOVEREIGN",
+      "title": "Fallen Crown of the Spire"
     },
     "shade_assassin": {
       "name": "Shade Assassin"
@@ -406,13 +533,16 @@
       "name": "Thorn Crawler"
     },
     "mycelium_matriarch": {
-      "name": "MYCELIUM MATRIARCH"
+      "name": "MYCELIUM MATRIARCH",
+      "title": "Brood Queen of Spores"
     },
     "prism_seraph": {
-      "name": "PRISM SERAPH"
+      "name": "PRISM SERAPH",
+      "title": "Six-Winged Blade of Light"
     },
     "eclipse_twins": {
-      "name": "ECLIPSE TWINS"
+      "name": "ECLIPSE TWINS",
+      "title": "Day & Night Blademasters"
     },
     "eclipse_sol": {
       "name": "Eclipse Sol"

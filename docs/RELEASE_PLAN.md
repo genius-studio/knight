@@ -1,6 +1,6 @@
 # 商业发售路线图与差距评估 — Project Knight (`knight`)
 
-> **基线版本**：`main` @ `cadd4b8`（最新 Release Tag：`v0.1.3`）  
+> **基线版本**：`main`（最新 Release Tag：`v0.1.3`）  
 > **文档定位**：将当前原型客观对标 **「可公开试玩 Demo → Steam 抢先体验 (EA) → 1.0 正式发售」** 三个商业里程碑，沉淀具体可验证的交付清单，作为团队协作与新会话 AI Agent 接力的统一规划文档。  
 > **关联文档**：[ROADMAP.md](ROADMAP.md)（功能迭代记录） · [ARCHITECTURE.md](ARCHITECTURE.md)（架构与设计沉淀） · [AGENTS.md](../AGENTS.md)（工程规范与红线）
 
@@ -12,17 +12,17 @@
 | 维度 | 当前数据 |
 |---|---|
 | 代码规模 | `72` 个 GDScript 文件、`19,259` 行代码、`12` 个 Shader |
-| 自动化验证 | `469 passed, 0 failed`（`tests/TestRunner.tscn`）、9 张实机预览截图、三平台 CI 导出 |
+| 自动化验证 | `573 passed, 0 failed`（`tests/TestRunner.tscn`）、9 张实机预览截图、三平台 CI 导出 |
 | 音频资产 | `51` 个程序合成 WAV（4 首 16 秒立体声 BGM 循环 + 战斗叠加轨 + HK 风格 SFX 与 4 类预警音） |
-| 关卡与流程 | `23` 个房间（3 大生态区、**6 座 Boss 竞技场 / 双 Boss 池**、11 个高纵深无浮岛战斗房） |
+| 关卡与流程 | `30` 个房间（3 大生态区、**6 座 Boss 竞技场 / 双 Boss 池**、**18 个高纵深无浮岛战斗房**、Boss Rush 首领连战模式） |
 | 敌人矩阵 | `24` 个敌人条目（6 位正式 Boss、3 位中 Boss、15 种常规怪） |
-| 肉鸽构筑 | `6` 把武器、`16` 件遗物、`6` 条词缀、`6` 种力量卷轴、`3` 项圣所永久升级、`0–3` 飞升难度 |
-| **敌人美术现状** | **手绘立绘 `7` 个** / **着色换皮 `3` 个** / **纯矢量占位 `14` 个** |
+| 肉鸽构筑 | `9` 把武器、`28` 件遗物、`6` 条词缀、`6` 种力量卷轴、`9` 项圣所永久升级、`0–3` 飞升难度 |
+| **敌人美术现状** | **手绘立绘 `15` 个** / **着色换皮 `1` 个** / **纯矢量占位 `8` 个** |
 
 **敌人美术明细**：
-- **已有独立手绘立绘 (`7`)**：`bramble_stalker`, `spore_wisp`, `thorn_sentinel`, `vine_hopper`, `root_warden`, `mirror_warden`, `astral_sovereign`
-- **着色换皮复用 (`3`)**：`hollowed_stag`, `shade_assassin`, `ember_juggernaut`
-- **纯矢量占位 (`14`)**：`crystal_weaver`, `gale_harpy`, `aether_jelly`, `ash_gargoyle`, `thorn_crawler`, `mycelium_matriarch`, `prism_seraph`, `eclipse_sol`, `eclipse_umbra`, `moss_colossus`, `void_reaver`, `frost_lancer`, `plague_bomber`, `rune_sentinel`
+- **已有独立手绘立绘 (`15`)**：`bramble_stalker`, `spore_wisp`, `thorn_sentinel`, `vine_hopper`, `root_warden`, `mirror_warden`, `astral_sovereign`, `mycelium_matriarch`, `prism_seraph`, `eclipse_sol`, `eclipse_umbra`, `moss_colossus`, `void_reaver`, `hollowed_stag`, `shade_assassin`
+- **着色换皮复用 (`1`)**：`ember_juggernaut`
+- **纯矢量占位 (`8`)**：`crystal_weaver`, `gale_harpy`, `aether_jelly`, `ash_gargoyle`, `thorn_crawler`, `frost_lancer`, `plague_bomber`, `rune_sentinel`
 
 ### 1.2 六大维度商业就绪度评分
 
@@ -54,24 +54,24 @@ flowchart LR
 **目标**：消除所有影响第一印象的「占位感」与体验硬伤，让陌生玩家能爽快、完整、零槽点地玩完 20–30 分钟并愿意加入愿望单。
 
 ### 3.1 美术统一（最高优先级）
-- [ ] **清零全部 17 个待生图敌人立绘（+ Sobel `_n.png` 法线图）**，按优先级分 4–5 波推进（每波 3–4 张）：
-  - **Wave 1（新 Boss · 最影响观感）**：`char_mycelium_matriarch`, `char_prism_seraph`, `char_eclipse_sol`, `char_eclipse_umbra`
-  - **Wave 2（中 Boss & 常用换皮怪）**：`char_moss_colossus`, `char_void_reaver`, `char_hollowed_stag`, `char_shade_assassin`
-  - **Wave 3（高频战斗怪）**：`char_ember_juggernaut`, `char_crystal_weaver`, `char_gale_harpy`, `char_aether_jelly`
-  - **Wave 4（补齐剩余怪）**：`char_ash_gargoyle`, `char_thorn_crawler`, `char_frost_lancer`, `char_plague_bomber`, `char_rune_sentinel`
-- [ ] **第 2、3 生态区专属环境地块与装饰**：
-  - 琉璃温室（`conservatory`）：专属碎琉璃石砖地纹理 + 棱镜柱/拱窗装饰（替代 `tex_mossy_earth`）。
-  - 烬光圣殿（`ashen_spire`）：专属黑曜石鎏金地砖 + 残破尖塔/灰烬火盆装饰。
-- [ ] **Boss 战视觉一致性检查**：重新跑一遍全部 6 座 Boss 房预览截图，确保无任何几何色块、穿模或文字溢出。
+- [ ] **清零全部 17 个待生图敌人立绘（+ Sobel `_n.png` 法线图）**，已完成 **Wave 1 + Wave 2 共 8 张**，剩余 9 张：
+  - [x] **Wave 1（新 Boss · 最影响观感）**：`char_mycelium_matriarch`, `char_prism_seraph`, `char_eclipse_sol`, `char_eclipse_umbra`（全部带 `_n.png`）
+  - [x] **Wave 2（中 Boss & 常用换皮怪）**：`char_moss_colossus`, `char_void_reaver`, `char_hollowed_stag`, `char_shade_assassin`（全部带 `_n.png`）
+  - [ ] **Wave 3（高频战斗怪）**：`char_ember_juggernaut`, `char_crystal_weaver`, `char_gale_harpy`, `char_aether_jelly`
+  - [ ] **Wave 4（补齐剩余怪）**：`char_ash_gargoyle`, `char_thorn_crawler`, `char_frost_lancer`, `char_plague_bomber`, `char_rune_sentinel`
+- [x] **第 2、3 生态区专属环境色调与建筑装饰**（`RoomBuilder.gd` 着色器调色板 + 垂直彩窗石柱 / 鎏金饰边）：
+  - 琉璃温室（`conservatory`）：`ori_terrain.gdshader` 蓝紫冷色调 + 垂直彩窗石柱（专属贴图可后期替换）。
+  - 烬光圣殿（`ashen_spire`）：`ori_terrain.gdshader` 黑曜石鎏金暖色调 + 鎏金装饰边框（专属贴图可后期替换）。
+- [x] **Boss 战视觉一致性检查**：重新跑通全部 9 张预览截图（含 `07` 镜之守卫、`08` 星穹圣主、`09` 日蚀双子），无几何色块、穿模或文字溢出。
 
 ### 3.2 战斗演出与 AI 体验打磨
-- [ ] **Boss 入场仪式**：进入 Boss 房时短锁定门户 + 镜头微推 + 浮现 Boss 名号标题卡 + 吼叫音效，结束后才解开 AI 计时。
-- [ ] **Boss 击杀演出**：慢动作收尾 + 爆发粒子 + 掉落/圣殿微光反馈。
-- [ ] **多怪协同防秒杀（Attack Token）**：同屏最多允许 1–2 个近战/突进怪同时进入攻击窗口，避免无解同帧夹击。
-- [ ] **墙体击飞反馈**：重击/终结技把常规怪击飞撞墙时触发小火花、短硬直与撞墙音效。
+- [x] **Boss 入场仪式**：进入 Boss 房时黑边幕布 + Boss 名号/称号标题卡淡入淡出（`HUD.show_boss_intro`）。
+- [x] **Boss 击杀演出**：慢动作收尾 + 冲击波 + 胜利横幅（`HUD.show_boss_victory`）。
+- [x] **多怪协同防秒杀（Attack Token）**：`EnemyBase.MAX_CONCURRENT_ATTACKERS := 2`（已接入 `BrambleStalker`、`ShadeAssassin`、`GaleHarpy`、`ThornCrawler`、`FrostLancer`、`VineHopper`）。
+- [x] **墙体击飞反馈**：重击/终结技将常规怪击飞撞墙触发额外伤害、硬直、火花与 `"WALL SLAM!"` 提示。
 
 ### 3.3 基础包装与设置补齐
-- [ ] **视频与显示设置**（`PauseUI` + `SettingsManager`）：全屏 / 无边框 / 窗口切换、分辨率选择、垂直同步（VSync）、帧率上限（60 / 120 / 无限制）。
+- [x] **视频与显示设置**（`PauseUI` 第三标签页 `Display` + `SettingsManager`）：窗口模式（窗口/无边框/全屏）、VSync、帧率上限（60 / 120 / 无限制）、画质等级与高对比度选项。
 - [ ] **渐进式首局引导**：在第一房与首个高台/敌人处优化更直观的图标/动作触发提示，确保纯新手 30 秒内自然学会跳、斩、下劈、冲刺、法术与回血。
 - [ ] **真实玩家试玩调优（2–3 轮）**：收集 **10–20 份** `DebugLogger` 日志（`.playtest_logs/latest.jsonl`），用 `python3 tools/analyze_playtest_log.py` 校准：
   - 每房平均通关时长与受伤热点
@@ -92,12 +92,12 @@ flowchart LR
 **目标**：具备支撑 **5–15 小时高重玩性** 的肉鸽内容厚度、完整长循环音乐、基础 Steam 生态集成与可信的桌面端签名包。
 
 ### 4.1 肉鸽内容与构筑深度
-- [ ] **战斗房间池扩充**：从 `11` 个扩充至 **`30+` 个** 高纵深无浮岛地形模板，每层至少 8–10 个独特战斗房。
-- [ ] **环境互动机关与陷阱**：弹跳菌/风场（强化纵向机动）、可击碎桥梁/定时开关门、落石或火焰周期陷阱。
-- [ ] **特殊事件房**：赌博献祭祭坛、限时精英围剿房、纯解谜隐藏宝库。
-- [ ] **武器库扩充**：从 `6` 把扩充至 **`12–15` 把**，每把必须有独特连段节奏/派生动作/专属机制（例如链锯持续伤害、飞轮回旋、重锤蓄力震地、双铳远程牵制）。
-- [ ] **机制型遗物与法术改造**：从 `16` 件扩充至 **`40–50` 件**，提高「改变玩法规则」的质变比例（如冲刺残影引爆、弹反触发雷暴、低血量狂暴护盾、法术形态变异分支），避免纯数值堆砌。
-- [ ] **圣所局外成长深化**：从 `3` 项扩充至 **`12+` 项** 永久科技/解锁树 + 营地 **木桩训练场（实时显示 DPS）**。
+- [ ] **战斗房间池扩充**：已从 `11` 个扩充至 **`18` 个** 高纵深无浮岛地形模板（总房间 **`30` 个**；目标 `30+` 战斗房）。
+- [x] **基础环境互动机关**：已上线 `BounceFlora` 弹跳菌（刷新空中冲刺与跳跃次数）。
+- [x] **特殊事件道具**：已上线 `GambleShrine` 血祭祭坛（`-25% HP` → 史诗遗物或 `+65` 微光，可取消确认）。
+- [ ] **武器库扩充**：已从 `6` 把扩充至 **`9` 把**（新增 `eclipse_scythe`, `tempest_twinblades`, `obsidian_hammer`；目标 `12–15` 把）。
+- [ ] **机制型遗物与法术改造**：已从 `16` 件扩充至 **`28` 件**（新增 12 件规则改造型遗物；目标 `40–50` 件）。
+- [ ] **圣所局外成长深化**：已从 `3` 项扩充至 **`9` 项** 永久升级 + **营地 `TrainingDummy` 训练木桩（实时显示 3s DPS / 单次 / 总伤）**（目标 `12+` 项）。
 
 ### 4.2 音频全面升级
 - [ ] **长循环编曲 BGM**：将 4 首 16 秒循环升级为每首 **1.5–3 分钟完整段落编曲**（采样音源制作或作曲外包）。
@@ -129,8 +129,8 @@ flowchart LR
   - 为主角补齐挥砍过渡帧、起跳/落地缓冲帧。
 - [ ] **叙事闭环与真结局**：
   - 确定主角身世、开场引子动画/绘本过场、圣所/中途营地 NPC 互动对话。
-  - 通关第 3 层双 Boss 后呈现完整结局演出与演职员表（Credits），高飞升难度隐藏真结局彩蛋。
-- [ ] **终局长线玩法**：Boss Rush 连战模式、每日固定种子挑战、更多飞升词缀与外观解锁。
+  - [x] 通关结算页已内置 **演职员表（Victory Credits）** 与模式标识（`RunEndUI.gd`）；开场引子动画与隐藏真结局彩蛋待后续补齐。
+- [x] **终局模式（Boss Rush）**：标题页直入 **`首领连战（6 大 Boss）`**（`RunGenerator.generate_boss_rush()`），战间自动回复与补满药瓶。
 - [ ] **存档与无障碍完善**：3 个独立存档槽、色盲高对比度描边选项、字幕缩放。
 - [ ] **多语种全球本地化**：在现有 `en` / `zh_CN` 基础上补齐 **`zh_TW` / `ja` / `ko`**，视愿望单分布扩展欧语（`fr`/`de`/`es`/`pt_BR`）。
 - [ ] **移动端落地（按需分阶段）**：实机调优 `TouchControlsUI` 虚拟摇杆/手势、刘海屏安全区与 `medium/low` 渲染分级，产出 **Android APK** 与 **iOS 自签 IPA**。

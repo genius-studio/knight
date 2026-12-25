@@ -19,6 +19,8 @@ static func build_room(
 
 	var room_w := float(room_data.get("width", 2200.0))
 	var room_h := float(room_data.get("height", 1080.0))
+	var room_biome := String(room_data.get("biome", "glimmerwood"))
+	EnemyBase.clear_attack_tokens()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(room_data.get("id", "room"))) & 0x7FFFFFFF
 
@@ -34,7 +36,7 @@ static func build_room(
 		_build_solid_block(
 			world_root,
 			float(s["x"]), float(s["y"]), float(s["w"]), float(s["h"]),
-			rng, earth_tex, moss_trim, terrain_shader, mush_tex, fern_tex
+			rng, earth_tex, moss_trim, terrain_shader, mush_tex, fern_tex, room_biome
 		)
 
 	# One-way mossy canopy platforms with draped moss trim, ferns & glowing lantern vines
@@ -42,7 +44,7 @@ static func build_room(
 		_build_one_way_platform(
 			world_root,
 			float(o["x"]), float(o["y"]), float(o["w"]),
-			rng, earth_tex, moss_trim, terrain_shader, fern_tex, lantern_tex
+			rng, earth_tex, moss_trim, terrain_shader, fern_tex, lantern_tex, room_biome
 		)
 
 	# Ambient point lights (bioluminescent pools illuminating normal-mapped terrain & trees!)
@@ -198,6 +200,32 @@ static func build_room(
 	if room_data.has("heal_spring"):
 		var hs: Array = room_data["heal_spring"]
 		_build_heal_spring(world_root, Vector2(float(hs[0]), float(hs[1])), player)
+
+	# Bounce Flora spring pads (vertical traversal)
+	for bf in room_data.get("bounce_floras", []):
+		var pad := BounceFlora.new()
+		pad.position = Vector2(float(bf["x"]), float(bf["y"]))
+		if bf.has("velocity"):
+			pad.bounce_velocity = float(bf["velocity"])
+		world_root.add_child(pad)
+
+	# Blood / Gamble Shrine (optional HP-for-Epic-Relic shrine)
+	if room_data.has("gamble_shrine"):
+		var gs: Array = room_data["gamble_shrine"]
+		var shrine := GambleShrine.new()
+		shrine.position = Vector2(float(gs[0]), float(gs[1]))
+		if callbacks.has("on_gamble_prompt_requested"):
+			shrine.gamble_prompt_requested.connect(callbacks["on_gamble_prompt_requested"])
+		world_root.add_child(shrine)
+
+	# Sanctuary Training Dummy (never added to _enemies_remaining!)
+	if room_data.has("training_dummy"):
+		var td: Array = room_data["training_dummy"]
+		var dummy := TrainingDummy.new()
+		dummy.position = Vector2(float(td[0]), float(td[1]))
+		dummy.player_ref = player
+		dummy.fx_container = fx_container
+		world_root.add_child(dummy)
 
 	# Sanctuary Altar
 	if room_data.has("altar"):
@@ -371,6 +399,35 @@ static func _detect_route_tag(room_id: String) -> String:
 	return "combat"
 
 
+static func _get_biome_terrain_palette(biome: String) -> Dictionary:
+	if biome == "conservatory":
+		return {
+			"tint": Color(0.68, 0.78, 1.08, 1.0),
+			"rim": Color(0.58, 0.90, 1.0, 1.0),
+			"moss": Color(0.62, 0.86, 1.15, 1.0),
+			"cliff": Color(0.58, 0.68, 0.96, 0.96),
+			"crevice": 0.42,
+			"accent": Color(0.62, 0.88, 1.0, 0.24),
+		}
+	if biome == "ashen_spire":
+		return {
+			"tint": Color(0.58, 0.50, 0.56, 1.0),
+			"rim": Color(1.0, 0.78, 0.36, 1.0),
+			"moss": Color(0.86, 0.62, 0.34, 1.0),
+			"cliff": Color(0.46, 0.40, 0.44, 0.96),
+			"crevice": 0.48,
+			"accent": Color(1.0, 0.80, 0.36, 0.30),
+		}
+	return {
+		"tint": Color(0.88, 0.96, 1.0, 1.0),
+		"rim": Color(0.35, 0.96, 0.85, 1.0),
+		"moss": Color(1.0, 1.0, 1.0, 1.0),
+		"cliff": Color(0.68, 0.78, 0.80, 0.96),
+		"crevice": 0.34,
+		"accent": Color(0.45, 1.0, 0.88, 0.22),
+	}
+
+
 static func _build_solid_block(
 	parent: Node2D,
 	x: float, y: float, w: float, h: float,
@@ -379,8 +436,10 @@ static func _build_solid_block(
 	moss_trim: Texture2D,
 	terrain_shader: Shader,
 	mush_tex: Texture2D,
-	fern_tex: Texture2D
+	fern_tex: Texture2D,
+	biome: String = "glimmerwood"
 ) -> void:
+	var pal := _get_biome_terrain_palette(biome)
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
@@ -404,6 +463,9 @@ static func _build_solid_block(
 		mat.shader = terrain_shader
 		mat.set_shader_parameter("top_y", y)
 		mat.set_shader_parameter("platform_height", minf(h, 340.0))
+		mat.set_shader_parameter("tint_color", pal["tint"])
+		mat.set_shader_parameter("moss_rim_color", pal["rim"])
+		mat.set_shader_parameter("crevice_darken", float(pal["crevice"]))
 		poly.material = mat
 	else:
 		poly.color = Color(0.032, 0.082, 0.118, 1.0)
@@ -432,7 +494,7 @@ static func _build_solid_block(
 			if cliff_tex != null:
 				cpoly.texture = cliff_tex
 				cpoly.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-				cpoly.modulate = Color(0.68, 0.78, 0.80, 0.96)
+				cpoly.modulate = pal["cliff"]
 			else:
 				cpoly.color = Color(0.03, 0.075, 0.11, 0.96)
 			cpoly.z_index = 0
@@ -459,6 +521,7 @@ static func _build_solid_block(
 				seg.scale = Vector2(sc, sc)
 				seg.position = Vector2(cur_x, y - 14.0)
 				seg.flip_h = (idx % 2 == 1)
+				seg.modulate = pal["moss"]
 				seg.z_index = 1
 				parent.add_child(seg)
 				cur_x += maxf(24.0, seg_w - overlap)
@@ -470,9 +533,26 @@ static func _build_solid_block(
 		var rim := Line2D.new()
 		rim.points = PackedVector2Array([Vector2(x + 2.0, y), Vector2(x + w - 2.0, y)])
 		rim.width = 1.6
-		rim.default_color = Color(0.45, 1.0, 0.88, 0.22)
+		rim.default_color = pal["accent"]
 		rim.z_index = 2
 		parent.add_child(rim)
+
+		# Biome-specific vertical architectural accents on tall cliff blocks
+		if biome == "conservatory" and y > 100.0 and h >= 280.0 and w >= 180.0:
+			var px := x + w * 0.5
+			var pillar := ColorRect.new()
+			pillar.position = Vector2(px - 10.0, y + 18.0)
+			pillar.size = Vector2(20.0, minf(h - 36.0, 280.0))
+			pillar.color = Color(0.60, 0.86, 1.0, 0.14)
+			pillar.z_index = 1
+			parent.add_child(pillar)
+		elif biome == "ashen_spire" and y > 100.0 and h >= 280.0 and w >= 180.0:
+			var fil := Line2D.new()
+			fil.points = PackedVector2Array([Vector2(x + 24.0, y + 26.0), Vector2(x + w - 24.0, y + 26.0)])
+			fil.width = 2.0
+			fil.default_color = Color(1.0, 0.80, 0.36, 0.28)
+			fil.z_index = 1
+			parent.add_child(fil)
 
 		# Scattered painterly bioluminescent mushrooms & swaying ferns strictly inside [x + 42, x + w - 42]
 		var grass_shader := load("res://shaders/foliage_sway.gdshader")
@@ -517,8 +597,10 @@ static func _build_one_way_platform(
 	moss_trim: Texture2D,
 	terrain_shader: Shader,
 	fern_tex: Texture2D,
-	lantern_tex: Texture2D
+	lantern_tex: Texture2D,
+	biome: String = "glimmerwood"
 ) -> void:
+	var pal := _get_biome_terrain_palette(biome)
 	var body := StaticBody2D.new()
 	body.collision_layer = 2 # OneWay
 	body.collision_mask = 0
@@ -554,6 +636,8 @@ static func _build_one_way_platform(
 		mat.set_shader_parameter("top_y", y)
 		mat.set_shader_parameter("platform_height", 68.0)
 		mat.set_shader_parameter("crevice_darken", rng.randf_range(0.40, 0.52))
+		mat.set_shader_parameter("tint_color", pal["tint"])
+		mat.set_shader_parameter("moss_rim_color", pal["rim"])
 		slab.material = mat
 	else:
 		slab.color = Color(0.045, 0.125, 0.165, 1.0)

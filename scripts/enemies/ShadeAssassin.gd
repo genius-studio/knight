@@ -30,7 +30,8 @@ func _ready() -> void:
 	add_child(col)
 
 	_sprite = Sprite2D.new()
-	var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_spirit_knight.png", "res://assets/art/char_spirit_knight_n.png")
+	var use_bespoke := ResourceLoader.exists("res://assets/art/char_shade_assassin.png")
+	var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_shade_assassin.png", "res://assets/art/char_shade_assassin_n.png") if use_bespoke else GlowTextureFactory.make_lit_texture("res://assets/art/char_spirit_knight.png", "res://assets/art/char_spirit_knight_n.png")
 	if tex != null:
 		_sprite.texture = tex
 		var ts := tex.get_size()
@@ -42,7 +43,7 @@ func _ready() -> void:
 	_mat.shader = load("res://shaders/sprite_living.gdshader")
 	_mat.set_shader_parameter("rim_color", Color(0.76, 0.42, 1.0, 1.0))
 	_mat.set_shader_parameter("rim_strength", 0.65)
-	_mat.set_shader_parameter("recolor_amount", 0.85)
+	_mat.set_shader_parameter("recolor_amount", 0.0 if use_bespoke else 0.85)
 	_mat.set_shader_parameter("recolor_dark", Color(0.08, 0.04, 0.16, 1.0))
 	_mat.set_shader_parameter("recolor_mid", Color(0.38, 0.18, 0.68, 1.0))
 	_mat.set_shader_parameter("recolor_bright", Color(0.88, 0.72, 1.0, 1.0))
@@ -106,7 +107,7 @@ func _physics_process(delta: float) -> void:
 				_facing *= -1.0
 			if can_detect_player(460.0) and absf(dx) > 12.0:
 				_facing = signf(dx)
-				if dist < 440.0 and _cd_timer <= 0.0 and absf(player_ref.global_position.y - global_position.y) < 180.0:
+				if dist < 440.0 and _cd_timer <= 0.0 and absf(player_ref.global_position.y - global_position.y) < 180.0 and EnemyBase.try_acquire_attack_token(self, 1.45):
 					_state = State.BLINK_OUT
 					_state_timer = 0.24
 					velocity.x = 0.0

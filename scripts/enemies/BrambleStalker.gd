@@ -97,7 +97,7 @@ func _physics_process(delta: float) -> void:
 				_facing *= -1.0
 			if can_detect_player(_detect_range) and absf(dx) > 12.0:
 				_facing = signf(dx)
-				if dist < _attack_range and _cd_timer <= 0.0 and absf(player_ref.global_position.y - global_position.y) < 120.0:
+				if dist < _attack_range and _cd_timer <= 0.0 and absf(player_ref.global_position.y - global_position.y) < 120.0 and EnemyBase.try_acquire_attack_token(self, 1.35):
 					_state = State.TELEGRAPH
 					_state_timer = _telegraph_time
 					AudioManager.play_sfx("telegraph_melee", -5.5, 0.08)

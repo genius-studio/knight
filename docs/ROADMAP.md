@@ -48,15 +48,15 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 16-p
   - Tactile **Weapon Swap** feedback (heroine rim flash, ring burst, `SlashFX` flourish, floating weapon name, HUD scale-bounce).
   - **6-Scroll Pool** (`brutality`, `tactics`, `survival` + `tempest`, `precision`, `vitality_surge`) drawing 3 distinct cards with >= 1 core scroll and bespoke vector crests.
   - **3 New Distinct Enemies**: `ShadeAssassin` (shadow blink ambush), `CrystalWeaver` (3-shard crystal fan), `EmberJuggernaut` (shielded front + twin seismic ember waves). Fixed `ChallengeChest.gd` `Array[String]` runtime type error.
-- [ ] **Queued Bespoke Enemy Art (Next Nano Banana Window)**: Shader-recolored / custom-vector variants live now; drop in bespoke PNGs (+ `_n.png`) later:
-  - `assets/art/char_shade_assassin.png` (+ `_n.png`)
-  - `assets/art/char_crystal_weaver.png` (+ `_n.png`)
-  - `assets/art/char_ember_juggernaut.png` (+ `_n.png`)
-  - `assets/art/char_gale_harpy.png` (+ `_n.png`)
-  - `assets/art/char_aether_jelly.png` (+ `_n.png`)
-  - `assets/art/char_ash_gargoyle.png` (+ `_n.png`)
-  - (Note: `thorn_crawler`, `moss_colossus`, `void_reaver`, `frost_lancer`, `plague_bomber`, `rune_sentinel` use custom vector/shader art.)
-  - Queued new Boss sprites: `char_mycelium_matriarch.png`, `char_prism_seraph.png`, `char_eclipse_sol.png`, `char_eclipse_umbra.png` (+ `_n.png`).
+- [x] **Wave 1 & 2 Bespoke Enemy/Boss Sprites (8 completed with Sobel `_n.png` normals)**:
+  - `char_mycelium_matriarch`, `char_prism_seraph`, `char_eclipse_sol`, `char_eclipse_umbra` (4 new Bosses)
+  - `char_moss_colossus`, `char_void_reaver`, `char_hollowed_stag`, `char_shade_assassin` (3 Mini-Bosses + Shade Assassin)
+- [ ] **Remaining Bespoke Enemy Art (9 queued for Wave 3/4)**:
+  - `char_ember_juggernaut`, `char_crystal_weaver`, `char_gale_harpy`, `char_aether_jelly`, `char_ash_gargoyle`, `char_thorn_crawler`, `char_frost_lancer`, `char_plague_bomber`, `char_rune_sentinel` (+ `_n.png`).
+- [x] **Milestone A/B Non-Human Systems Pass (`573 passed, 0 failed`)**:
+  - Distinct Biome 2/3 terrain palettes & architectural trim (`RoomBuilder.gd`), Boss Intro letterbox & Boss Victory banners (`HUD.gd`), `EnemyBase` attack-token coordinator (`MAX_CONCURRENT_ATTACKERS = 2`) & Wall-Slam knockback bonus damage/stagger.
+  - `PauseUI` Display tab + `SettingsManager` (`window_mode`, `vsync_enabled`, `fps_cap`, `colorblind_high_contrast`).
+  - Interactive props (`BounceFlora`, `GambleShrine`, `TrainingDummy` with live 3s DPS readout), **30 rooms** (18 tall zero-floating-island combat rooms), **9 weapons**, **28 relics**, **9 Sanctuary upgrades**, **Boss Rush Mode** (all 6 bosses), and Victory Credits in `RunEndUI`.
 - [x] **Dual Boss Pool Expansion (6 Full Bosses, 3 Mini-Bosses, 24 Enemy Entries)**:
   - Added **3 new full Bosses + 3 dedicated Boss arenas** (dual exit portals before Room 5 so players can pick either Biome Boss, deterministic per-seed default):
     - Biome 1: `MyceliumMatriarch` (`mycelium_sanctuary`, `660 HP`, 5-way spore fan + parryable tentacle sweep + lantern bomb rain + Phase 2 homing wisps).

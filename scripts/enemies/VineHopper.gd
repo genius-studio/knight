@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void:
 				var sees := can_detect_player(_detect_range)
 				if sees and absf(dx) > 16.0:
 					_facing = signf(dx)
-				if sees and _state_timer <= 0.0:
+				if sees and _state_timer <= 0.0 and EnemyBase.try_acquire_attack_token(self):
 					_state = State.CROUCH
 					_state_timer = _telegraph_time
 					AudioManager.play_sfx("telegraph_melee", -5.5, 0.12)
@@ -113,6 +113,7 @@ func _physics_process(delta: float) -> void:
 				velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 				_state_timer -= delta
 				if _state_timer <= 0.0:
+					EnemyBase.release_attack_token(self)
 					_state = State.IDLE
 					_state_timer = _attack_cooldown * 0.7
 

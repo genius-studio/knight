@@ -740,6 +740,83 @@ func _on_boss_updated(active: bool, boss_name: String, cur: float, maximum: floa
 		_boss_fill_panel.size.x = maxf(6.0, BOSS_MAX_W * clampf(cur / maxf(maximum, 1.0), 0.0, 1.0))
 
 
+func show_boss_intro(boss_id: String) -> void:
+	var layer_top := ColorRect.new()
+	layer_top.color = Color(0.01, 0.02, 0.04, 0.72)
+	layer_top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	layer_top.offset_bottom = 68
+	layer_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(layer_top)
+
+	var layer_bot := ColorRect.new()
+	layer_bot.color = Color(0.01, 0.02, 0.04, 0.72)
+	layer_bot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	layer_bot.offset_top = -68
+	layer_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(layer_bot)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 6)
+	center.add_child(vb)
+
+	var title := Label.new()
+	title.text = LocaleManager.entity_field("enemies", boss_id, "name", boss_id.to_upper())
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", LocaleManager.get_ui_font(true))
+	title.add_theme_font_size_override("font_size", 48)
+	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62))
+	title.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 0.96))
+	title.add_theme_constant_override("outline_size", 8)
+	vb.add_child(title)
+
+	var sub := Label.new()
+	sub.text = LocaleManager.t("enemies.%s.title" % boss_id, "")
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_override("font", LocaleManager.get_ui_font(true))
+	sub.add_theme_font_size_override("font_size", 20)
+	sub.add_theme_color_override("font_color", Color(0.84, 0.94, 0.98, 0.92))
+	sub.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 0.92))
+	sub.add_theme_constant_override("outline_size", 4)
+	vb.add_child(sub)
+
+	var nodes: Array[Control] = [layer_top, layer_bot, center]
+	for n: Control in nodes:
+		n.modulate.a = 0.0
+		var tw: Tween = n.create_tween()
+		tw.tween_property(n, "modulate:a", 1.0, 0.22)
+		tw.tween_interval(0.90)
+		tw.tween_property(n, "modulate:a", 0.0, 0.42)
+		tw.tween_callback(n.queue_free)
+
+
+func show_boss_victory() -> void:
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	var lbl := Label.new()
+	lbl.text = LocaleManager.t("ui.boss.vanquished", "✦  BOSS VANQUISHED  ✦")
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_override("font", LocaleManager.get_ui_font(true))
+	lbl.add_theme_font_size_override("font_size", 44)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
+	lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.05, 0.10, 0.96))
+	lbl.add_theme_constant_override("outline_size", 8)
+	center.add_child(lbl)
+	center.modulate.a = 0.0
+	var tw := center.create_tween()
+	tw.tween_property(center, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(1.10)
+	tw.tween_property(center, "modulate:a", 0.0, 0.50)
+	tw.tween_callback(center.queue_free)
+
+
 func _update_controls_hint() -> void:
 	var t := InputDeviceTracker
 	if _flask_hint_lbl != null:

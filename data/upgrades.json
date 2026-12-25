@@ -29,6 +29,66 @@
       "cost_step": 50,
       "stat_per_rank": 1,
       "color": "#ffe27a"
+    },
+    {
+      "id": "energy_vessel",
+      "name": "Energy Vessel",
+      "description": "+3 Energy gained on melee hit & +10 starting Energy per rank.",
+      "max_rank": 3,
+      "base_cost": 40,
+      "cost_step": 35,
+      "stat_per_rank": 3,
+      "color": "#64f8ff"
+    },
+    {
+      "id": "swift_stride",
+      "name": "Swift Stride",
+      "description": "+6% Move Speed & -8% Dash Cooldown per rank.",
+      "max_rank": 3,
+      "base_cost": 35,
+      "cost_step": 30,
+      "stat_per_rank": 0.06,
+      "color": "#5eead4"
+    },
+    {
+      "id": "merchant_favor",
+      "name": "Merchant Favor",
+      "description": "-10% Wandering Merchant prices per rank.",
+      "max_rank": 3,
+      "base_cost": 45,
+      "cost_step": 40,
+      "stat_per_rank": 0.10,
+      "color": "#ffd26a"
+    },
+    {
+      "id": "iron_will",
+      "name": "Iron Will",
+      "description": "+0.6s Rally window & +18% Rally recovery per rank.",
+      "max_rank": 3,
+      "base_cost": 40,
+      "cost_step": 35,
+      "stat_per_rank": 0.6,
+      "color": "#ff9e57"
+    },
+    {
+      "id": "mote_magnet",
+      "name": "Mote Attunement",
+      "description": "+18% Spirit Motes earned per rank.",
+      "max_rank": 3,
+      "base_cost": 45,
+      "cost_step": 40,
+      "stat_per_rank": 0.18,
+      "color": "#a9c8ff"
+    },
+    {
+      "id": "relic_fortune",
+      "name": "Relic Fortune",
+      "description": "Begin every run with a random starter Spirit Relic.",
+      "max_rank": 1,
+      "base_cost": 90,
+      "cost_step": 90,
+      "stat_per_rank": 1,
+      "color": "#c9aaff"
     }
   ]
 }
