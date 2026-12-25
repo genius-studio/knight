@@ -103,7 +103,12 @@
       "rarity_common": "普通",
       "rarity_uncommon": "精良",
       "rarity_rare": "稀有",
-      "rarity_epic": "史诗"
+      "rarity_epic": "史诗",
+      "full_title": "遗物栏已满 (6/6) — 请选择替换或分解",
+      "replace_btn": "替换 / 分解",
+      "salvage": "分解新遗物（+60 微光 + 1 卷轴）",
+      "downside_hp_fmt": "最大生命 -%d%%",
+      "downside_dmg_taken_fmt": "受伤 +%d%%"
     },
     "merchant": {
       "title": "神 秘 商 人",
@@ -115,7 +120,12 @@
       "item_scroll_desc": "暴虐、战术与生存各 +1（全面强化近战、法术与生命）。",
       "item_flask_name": "额外治疗药水（上限 +1）",
       "item_flask_desc": "本局内最大治疗药水数量永久 +1。",
-      "weapon_prefix": "武器："
+      "weapon_prefix": "武器：",
+      "upgrade_weapon_name": "强化武器：%s → %s",
+      "upgrade_weapon_desc": "提升当前武器伤害约 18–20% 并进阶品级（+ / ++ / S）。",
+      "reforge_name": "重铸武器词缀",
+      "reforge_desc": "为当前装备的武器重新随机一条战斗词缀。",
+      "weapon_stats_fmt": "伤害 %d-%d  •  攻速 %s  •  范围 %d%%"
     },
     "upgrade": {
       "title": "圣 所 祭 坛",
@@ -214,7 +224,7 @@
     },
     "glass_spark": {
       "name": "琉璃火花",
-      "desc": "造成的所有伤害 +40%，但最大生命值 -20%。"
+      "desc": "造成的所有伤害 +40%，但最大生命值 -20%、承受伤害 +15%。"
     },
     "gale_stride": {
       "name": "疾风步履",
@@ -234,7 +244,7 @@
     },
     "cursed_frenzy": {
       "name": "诅咒狂热",
-      "desc": "身负诅咒期间：伤害 +55%、移速 +22%。"
+      "desc": "身负诅咒期间：伤害 +55%、移速 +22%，但承受伤害 +15%。"
     },
     "shatter_prism": {
       "name": "碎霜棱镜",
@@ -250,7 +260,7 @@
     },
     "executioners_vow": {
       "name": "处决之誓",
-      "desc": "对生命低于 35% 的敌人造成 +45% 处决伤害。"
+      "desc": "对生命低于 35% 的敌人造成 +45% 处决伤害，但最大生命值 -12%。"
     }
   },
   "weapons": {

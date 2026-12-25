@@ -521,6 +521,23 @@ func _test_phase2_and_3() -> void:
 	stalker.free()
 	p_probe.free()
 
+	# Wave 3: unified rarity palette, weapon tiers (+/++/S), relic downsides & 6-relic cap
+	_assert(GameState.get_rarity_color("uncommon") == GameState.get_rarity_color("UNCOMMON"), "Unified rarity color helper is case-insensitive & consistent")
+	GameState.start_new_run(321)
+	_assert(GameState.current_weapon_tier == 0 and GameState.get_weapon_tier_suffix(3) == " S", "Weapon tier starts at 0 and tier 3 suffix is ' S'")
+	var base_dmg_m := float(GameState.get_stat_modifiers()["damage_mult"])
+	_assert(GameState.upgrade_active_weapon_tier() and GameState.current_weapon_tier == 1, "upgrade_active_weapon_tier advances to +")
+	_assert(float(GameState.get_stat_modifiers()["damage_mult"]) > base_dmg_m * 1.15, "Upgraded weapon tier boosts damage_mult")
+	GameState.add_relic("glass_spark")
+	_assert(float(GameState.get_stat_modifiers()["damage_taken_mult"]) > 1.1, "Glass Spark downside increases damage_taken_mult")
+	for rid in ["gale_stride", "pogo_surge", "siphon_wisp", "venom_bloom", "crimson_thorn"]:
+		GameState.add_relic(rid)
+	_assert(GameState.is_relics_full() and not GameState.add_relic("parry_nova"), "6-relic cap prevents exceeding 6 relics")
+	_assert(GameState.replace_relic("gale_stride", "parry_nova") and GameState.has_relic("parry_nova") and not GameState.has_relic("gale_stride"), "replace_relic swaps an owned relic cleanly")
+	var pre_sal_motes := GameState.run_motes
+	var sal_stat := GameState.salvage_relic_reward()
+	_assert(sal_stat != "" and GameState.run_motes == pre_sal_motes + 60, "salvage_relic_reward grants +60 motes and 1 scroll")
+
 	# Synergies & weapon affixes math
 	var saved_meta := GameState.serialize_meta()
 	GameState.start_new_run(777)

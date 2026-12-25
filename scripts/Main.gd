@@ -75,6 +75,8 @@ func _ready() -> void:
 
 	_relic_ui = RelicChoiceUI.new()
 	_relic_ui.relic_chosen.connect(_on_relic_chosen)
+	_relic_ui.relic_replaced.connect(_on_relic_replaced)
+	_relic_ui.relic_salvaged.connect(_on_relic_salvaged)
 	add_child(_relic_ui)
 
 	_scroll_ui = ScrollChoiceUI.new()
@@ -585,6 +587,24 @@ func _on_pedestal_opened(pedestal: RelicPedestal) -> void:
 
 func _on_relic_chosen(relic_id: String) -> void:
 	GameState.add_relic(relic_id)
+	if _current_pedestal != null and is_instance_valid(_current_pedestal):
+		_current_pedestal.mark_used()
+		_current_pedestal = null
+	get_tree().paused = false
+	_hud.set_prompt_suppressed(false)
+
+
+func _on_relic_replaced(old_id: String, new_id: String) -> void:
+	GameState.replace_relic(old_id, new_id)
+	if _current_pedestal != null and is_instance_valid(_current_pedestal):
+		_current_pedestal.mark_used()
+		_current_pedestal = null
+	get_tree().paused = false
+	_hud.set_prompt_suppressed(false)
+
+
+func _on_relic_salvaged() -> void:
+	GameState.salvage_relic_reward()
 	if _current_pedestal != null and is_instance_valid(_current_pedestal):
 		_current_pedestal.mark_used()
 		_current_pedestal = null

@@ -35,6 +35,9 @@ const BASE_MAX_HP := 100.0
 const MAX_SOUL := 99.0
 const SPELL_SOUL_COST := 33.0
 const BASE_FLASKS := 2
+const MAX_RELICS := 6
+const WEAPON_TIER_SUFFIXES: Array[String] = ["", " +", " ++", " S"]
+const WEAPON_TIER_DMG_MULT: Array[float] = [1.0, 1.18, 1.38, 1.62]
 const BASE_MOVE_SPEED := 460.0
 const BASE_DASH_COOLDOWN := 0.58
 const RALLY_WINDOW_SEC := 3.5
@@ -85,8 +88,10 @@ var max_flasks: int = BASE_FLASKS
 var scrolls: Dictionary = { "brutality": 0, "tactics": 0, "survival": 0 }
 var current_weapon_id: String = "luminous_nail"
 var current_weapon_affix: String = ""
+var current_weapon_tier: int = 0
 var secondary_weapon_id: String = ""
 var secondary_weapon_affix: String = ""
+var secondary_weapon_tier: int = 0
 var run_elapsed_sec: float = 0.0
 var best_run_streak: int = 0
 var claimed_reward_doors: Dictionary = {}
@@ -161,8 +166,10 @@ func start_new_run(seed_value: int = 0) -> void:
 	scrolls = { "brutality": 0, "tactics": 0, "survival": 0 }
 	current_weapon_id = "luminous_nail"
 	current_weapon_affix = ""
+	current_weapon_tier = 0
 	secondary_weapon_id = ""
 	secondary_weapon_affix = ""
+	secondary_weapon_tier = 0
 	run_elapsed_sec = 0.0
 	best_run_streak = 0
 	claimed_reward_doors.clear()
@@ -268,7 +275,25 @@ func get_active_weapon() -> Dictionary:
 	return w
 
 
-func equip_weapon(weapon_id: String, affix_id: String = "") -> bool:
+static func get_rarity_color(rarity: String) -> Color:
+	match rarity.to_lower():
+		"uncommon":
+			return Color("#5ce68a")
+		"rare":
+			return Color("#52b8ff")
+		"epic":
+			return Color("#c97dff")
+		"legendary":
+			return Color("#ffd452")
+		_:
+			return Color("#cfd8dc")
+
+
+static func get_weapon_tier_suffix(tier: int) -> String:
+	return WEAPON_TIER_SUFFIXES[clampi(tier, 0, WEAPON_TIER_SUFFIXES.size() - 1)]
+
+
+func equip_weapon(weapon_id: String, affix_id: String = "", tier: int = 0) -> bool:
 	var w := DataLoader.get_weapon(weapon_id)
 	if w.is_empty():
 		return false
@@ -277,8 +302,10 @@ func equip_weapon(weapon_id: String, affix_id: String = "") -> bool:
 	if secondary_weapon_id == "" and current_weapon_id != "" and weapon_id != current_weapon_id:
 		secondary_weapon_id = current_weapon_id
 		secondary_weapon_affix = current_weapon_affix
+		secondary_weapon_tier = current_weapon_tier
 	current_weapon_id = weapon_id
 	current_weapon_affix = affix_id if DataLoader.get_affix(affix_id).size() > 0 else ""
+	current_weapon_tier = clampi(tier, 0, 3)
 	record_discovery("weapons", weapon_id)
 	weapon_changed.emit(get_active_weapon())
 	return true
@@ -289,10 +316,21 @@ func swap_weapon() -> bool:
 		return false
 	var tmp_id := current_weapon_id
 	var tmp_affix := current_weapon_affix
+	var tmp_tier := current_weapon_tier
 	current_weapon_id = secondary_weapon_id
 	current_weapon_affix = secondary_weapon_affix
+	current_weapon_tier = secondary_weapon_tier
 	secondary_weapon_id = tmp_id
 	secondary_weapon_affix = tmp_affix
+	secondary_weapon_tier = tmp_tier
+	weapon_changed.emit(get_active_weapon())
+	return true
+
+
+func upgrade_active_weapon_tier() -> bool:
+	if current_weapon_tier >= 3:
+		return false
+	current_weapon_tier += 1
 	weapon_changed.emit(get_active_weapon())
 	return true
 
@@ -502,8 +540,10 @@ func take_damage(amount: float) -> bool:
 		rally_changed.emit(rally_hp, max_hp)
 		return true
 
-	var actual := minf(hp, amount)
-	hp = maxf(0.0, hp - amount)
+	var taken_mult := float(get_stat_modifiers().get("damage_taken_mult", 1.0))
+	var scaled_dmg := amount * taken_mult
+	var actual := minf(hp, scaled_dmg)
+	hp = maxf(0.0, hp - scaled_dmg)
 	var s_lvl := int(scrolls.get("survival", 0))
 	var rally_ratio := minf(0.96, 0.85 + float(s_lvl) * 0.03)
 	rally_hp = minf(max_hp - hp, rally_hp + actual * rally_ratio)
@@ -524,8 +564,12 @@ func use_flask() -> bool:
 	return true
 
 
+func is_relics_full() -> bool:
+	return relics.size() >= MAX_RELICS
+
+
 func add_relic(relic_id: String) -> bool:
-	if relic_ids.has(relic_id):
+	if relic_ids.has(relic_id) or is_relics_full():
 		return false
 	var data := DataLoader.get_relic(relic_id)
 	if data.is_empty():
@@ -546,6 +590,26 @@ func add_relic(relic_id: String) -> bool:
 	flasks_changed.emit(flasks, max_flasks)
 	relics_changed.emit(relics)
 	return true
+
+
+func replace_relic(old_relic_id: String, new_relic_id: String) -> bool:
+	if not relic_ids.has(old_relic_id) or relic_ids.has(new_relic_id):
+		return false
+	if DataLoader.get_relic(new_relic_id).is_empty():
+		return false
+	relic_ids.erase(old_relic_id)
+	for i in range(relics.size() - 1, -1, -1):
+		if String((relics[i] as Dictionary).get("id", "")) == old_relic_id:
+			relics.remove_at(i)
+	return add_relic(new_relic_id)
+
+
+func salvage_relic_reward() -> String:
+	add_motes(60)
+	var pool: Array[String] = ["brutality", "tactics", "survival"]
+	var stat := pool[absi(run_seed + relics.size() + run_kills) % pool.size()]
+	add_scroll(stat)
+	return stat
 
 
 func has_relic(relic_id: String) -> bool:
@@ -590,6 +654,7 @@ func get_stat_modifiers() -> Dictionary:
 
 	var hp_mult := 1.0
 	var dmg_mult := 1.0
+	var dmg_taken_mult := 1.0
 	var move_mult := 1.0
 	var dash_cd_mult := 1.0
 	var finisher_bonus := 0.0
@@ -628,6 +693,7 @@ func get_stat_modifiers() -> Dictionary:
 		var fx: Dictionary = r.get("effects", {})
 		hp_mult += float(fx.get("max_hp_mult", 0.0))
 		dmg_mult += float(fx.get("damage_mult", 0.0))
+		dmg_taken_mult += float(fx.get("damage_taken_mult", 0.0))
 		move_mult += float(fx.get("move_speed_mult", 0.0))
 		dash_cd_mult += float(fx.get("dash_cooldown_mult", 0.0))
 		finisher_bonus += float(fx.get("combo_finisher_mult", 0.0))
@@ -685,6 +751,9 @@ func get_stat_modifiers() -> Dictionary:
 		dmg_mult += cursed_dmg_mult
 		move_mult += cursed_speed_mult
 
+	var tier_mult: float = WEAPON_TIER_DMG_MULT[clampi(current_weapon_tier, 0, WEAPON_TIER_DMG_MULT.size() - 1)]
+	dmg_mult *= tier_mult
+
 	var w_combo: Array = w.get("combo_damages", [18.0, 22.0, 29.0])
 	var edge_mult := 1.0 + float(edge_rank) * 0.08
 	var best_scroll_mult := maxf(melee_scroll_mult, spell_scroll_mult)
@@ -700,6 +769,7 @@ func get_stat_modifiers() -> Dictionary:
 		"max_hp": roundf(calc_max_hp),
 		"max_flasks": BASE_FLASKS + dew_rank + run_bonus_flasks,
 		"damage_mult": dmg_mult,
+		"damage_taken_mult": clampf(dmg_taken_mult, 0.5, 2.0),
 		"melee_scroll_mult": melee_scroll_mult,
 		"spell_scroll_mult": spell_scroll_mult,
 		"rally_recovery_mult": 1.0 + float(s_lvl) * 0.18 + affix_rally_bonus,

@@ -578,12 +578,12 @@ func show_lore(lore_id: String) -> void:
 
 func _on_weapon_changed(w: Dictionary) -> void:
 	var wid := String(w.get("id", "luminous_nail"))
-	var w_name := LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", "Light Blade")))
+	var w_name := LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", "Light Blade"))) + GameState.get_weapon_tier_suffix(GameState.current_weapon_tier)
 	if GameState.current_weapon_affix != "":
 		w_name = "[%s] %s" % [LocaleManager.t("affixes." + GameState.current_weapon_affix, GameState.current_weapon_affix), w_name]
 	if GameState.secondary_weapon_id != "":
 		var sec_w := GameState.get_secondary_weapon()
-		var sec_name := LocaleManager.entity_field("weapons", GameState.secondary_weapon_id, "name", String(sec_w.get("name", "")))
+		var sec_name := LocaleManager.entity_field("weapons", GameState.secondary_weapon_id, "name", String(sec_w.get("name", ""))) + GameState.get_weapon_tier_suffix(GameState.secondary_weapon_tier)
 		w_name += "   [%s⇄ %s]" % [InputDeviceTracker.get_prompt("swap_weapon"), sec_name]
 	_weapon_label.text = w_name
 	_weapon_label.add_theme_color_override("font_color", Color(String(w.get("color", "#64f8ff"))))
@@ -616,7 +616,7 @@ func _on_relics_changed(relic_list: Array) -> void:
 		var rid := String(r.get("id", ""))
 		var rname := LocaleManager.entity_field("relics", rid, "name", String(r.get("name", "Relic")))
 		var rdesc := LocaleManager.entity_field("relics", rid, "desc", String(r.get("description", "")))
-		var col := Color(String(r.get("color", "#5ef2ff")))
+		var col := GameState.get_rarity_color(String(r.get("rarity", "common")))
 		var st := _make_glass_style(Color(0.03, 0.09, 0.15, 0.88), col, 10, 2)
 		st.content_margin_left = 12
 		st.content_margin_right = 12

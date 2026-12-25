@@ -103,7 +103,12 @@
       "rarity_common": "COMMON",
       "rarity_uncommon": "UNCOMMON",
       "rarity_rare": "RARE",
-      "rarity_epic": "EPIC"
+      "rarity_epic": "EPIC",
+      "full_title": "RELIC SLOTS FULL (6/6) — REPLACE OR SALVAGE",
+      "replace_btn": "Replace / Salvage",
+      "salvage": "Salvage New Relic (+60 Motes & +1 Scroll)",
+      "downside_hp_fmt": "-%d%% Max HP",
+      "downside_dmg_taken_fmt": "+%d%% Dmg Taken"
     },
     "merchant": {
       "title": "WANDERING MERCHANT",
@@ -115,7 +120,12 @@
       "item_scroll_desc": "+1 Brutality, +1 Tactics & +1 Survival (melee, spell & HP).",
       "item_flask_name": "Extra Healing Potion (+1 Max)",
       "item_flask_desc": "Increases Healing Potion capacity for this run.",
-      "weapon_prefix": "Weapon: "
+      "weapon_prefix": "Weapon: ",
+      "upgrade_weapon_name": "Upgrade: %s → %s",
+      "upgrade_weapon_desc": "Boosts active weapon damage by +18–20% and advances tier (+ / ++ / S).",
+      "reforge_name": "Reforge Weapon Affix",
+      "reforge_desc": "Reroll a fresh combat affix onto your active weapon.",
+      "weapon_stats_fmt": "DMG %d-%d  •  SPD %s  •  RNG %d%%"
     },
     "upgrade": {
       "title": "SANCTUARY ALTAR",
@@ -214,7 +224,7 @@
     },
     "glass_spark": {
       "name": "Glass Spark",
-      "desc": "+40% all damage dealt, but -20% Maximum HP."
+      "desc": "+40% all damage dealt, but -20% Maximum HP and +15% damage taken."
     },
     "gale_stride": {
       "name": "Gale Stride",
@@ -234,7 +244,7 @@
     },
     "cursed_frenzy": {
       "name": "Cursed Frenzy",
-      "desc": "While cursed: +55% damage and +22% move speed."
+      "desc": "While cursed: +55% damage & +22% speed, but +15% damage taken."
     },
     "shatter_prism": {
       "name": "Shatter Prism",
@@ -250,7 +260,7 @@
     },
     "executioners_vow": {
       "name": "Executioner's Vow",
-      "desc": "Deals +45% damage to foes below 35% HP."
+      "desc": "Deals +45% damage below 35% HP, but -12% Maximum HP."
     }
   },
   "weapons": {

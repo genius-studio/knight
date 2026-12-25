@@ -68,10 +68,16 @@ func _build_ui() -> void:
 	_motes_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
 	vb.add_child(_motes_lbl)
 
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(scroll)
+
 	_list_box = VBoxContainer.new()
 	_list_box.add_theme_constant_override("separation", 14)
-	_list_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(_list_box)
+	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list_box)
 
 	_close_btn = Button.new()
 	_close_btn.text = LocaleManager.t("ui.merchant.leave", "Leave")
@@ -121,13 +127,58 @@ func _rebuild() -> void:
 	var avail := GameState.run_motes
 	_motes_lbl.text = LocaleManager.tf("ui.merchant.motes_fmt", [avail, GameState.bank_motes])
 
+	# Late-game mote sink 1: Upgrade Active Weapon Tier (+ / ++ / S)
+	if GameState.current_weapon_tier < 3:
+		var up_cost := 45 + GameState.current_weapon_tier * 25
+		var cur_w := GameState.get_active_weapon()
+		var cur_wid := String(cur_w.get("id", "luminous_nail"))
+		var base_name := LocaleManager.entity_field("weapons", cur_wid, "name", String(cur_w.get("name", "")))
+		var cur_name := base_name + GameState.get_weapon_tier_suffix(GameState.current_weapon_tier)
+		var next_name := base_name + GameState.get_weapon_tier_suffix(GameState.current_weapon_tier + 1)
+		var next_rar := "rare" if GameState.current_weapon_tier == 0 else ("epic" if GameState.current_weapon_tier == 1 else "legendary")
+		_add_row(
+			LocaleManager.tf("ui.merchant.upgrade_weapon_name", [cur_name, next_name], "Upgrade: %s → %s"),
+			LocaleManager.t("ui.merchant.upgrade_weapon_desc", "Boosts active weapon damage by +18–20% and advances tier."),
+			GameState.get_rarity_color(next_rar),
+			up_cost,
+			avail >= up_cost,
+			func():
+				if _spend_run_motes(up_cost):
+					GameState.upgrade_active_weapon_tier()
+					AudioManager.play_sfx("streak_bonus", -1.5, 0.04)
+					_rebuild()
+		)
+
+	# Late-game mote sink 2: Reforge Active Weapon Affix
+	var reforge_cost := 35
+	_add_row(
+		LocaleManager.t("ui.merchant.reforge_name", "Reforge Weapon Affix"),
+		LocaleManager.t("ui.merchant.reforge_desc", "Reroll a fresh combat affix onto your currently equipped weapon."),
+		GameState.get_rarity_color("rare"),
+		reforge_cost,
+		avail >= reforge_cost,
+		func():
+			if _spend_run_motes(reforge_cost):
+				var cur_w := GameState.get_active_weapon()
+				var salt := int(Time.get_ticks_msec()) & 0xFFFF
+				var new_affix := GameState.roll_affix_for_seed(salt)
+				if new_affix == GameState.current_weapon_affix and DataLoader.affixes.size() > 1:
+					new_affix = GameState.roll_affix_for_seed(salt + 1)
+				GameState.equip_weapon(String(cur_w.get("id", "luminous_nail")), new_affix, GameState.current_weapon_tier)
+				AudioManager.play_sfx("weapon_equip", -2.0, 0.05)
+				_rebuild()
+	)
+
 	if not _relic_sold:
 		var rc := 50
-		_add_row(LocaleManager.t("ui.merchant.item_relic_name"), LocaleManager.t("ui.merchant.item_relic_desc"), Color("#5ef2ff"), rc, avail >= rc, func():
+		_add_row(LocaleManager.t("ui.merchant.item_relic_name"), LocaleManager.t("ui.merchant.item_relic_desc"), GameState.get_rarity_color("uncommon"), rc, avail >= rc, func():
 			if _spend_run_motes(rc):
-				var pick := GameState.pick_relic_choices(1)
-				if not pick.is_empty():
-					GameState.add_relic(String(pick[0]["id"]))
+				if GameState.is_relics_full():
+					GameState.salvage_relic_reward()
+				else:
+					var pick := GameState.pick_relic_choices(1)
+					if not pick.is_empty():
+						GameState.add_relic(String(pick[0]["id"]))
 				_relic_sold = true
 				AudioManager.play_sfx("relic_select", -2.0, 0.04)
 				_rebuild()
@@ -135,7 +186,7 @@ func _rebuild() -> void:
 
 	if not _scroll_sold:
 		var sc := 45
-		_add_row(LocaleManager.t("ui.merchant.item_scroll_name"), LocaleManager.t("ui.merchant.item_scroll_desc"), Color("#c99cff"), sc, avail >= sc, func():
+		_add_row(LocaleManager.t("ui.merchant.item_scroll_name"), LocaleManager.t("ui.merchant.item_scroll_desc"), GameState.get_rarity_color("epic"), sc, avail >= sc, func():
 			if _spend_run_motes(sc):
 				GameState.add_scroll("brutality")
 				GameState.add_scroll("tactics")
@@ -147,7 +198,7 @@ func _rebuild() -> void:
 
 	if not _flask_sold:
 		var fc := 60
-		_add_row(LocaleManager.t("ui.merchant.item_flask_name"), LocaleManager.t("ui.merchant.item_flask_desc"), Color("#7dffb3"), fc, avail >= fc, func():
+		_add_row(LocaleManager.t("ui.merchant.item_flask_name"), LocaleManager.t("ui.merchant.item_flask_desc"), GameState.get_rarity_color("rare"), fc, avail >= fc, func():
 			if _spend_run_motes(fc):
 				GameState.run_bonus_flasks += 1
 				GameState.max_flasks = GameState.get_stat_modifiers()["max_flasks"]
@@ -158,6 +209,9 @@ func _rebuild() -> void:
 				_rebuild()
 		)
 
+	var offer_tier := mini(2, maxi(0, GameState.depth - 1))
+	var offer_rar := "uncommon" if offer_tier == 0 else ("rare" if offer_tier == 1 else "epic")
+	var offer_mult: float = GameState.WEAPON_TIER_DMG_MULT[offer_tier]
 	for w_idx in range(DataLoader.weapons.size()):
 		var w: Dictionary = DataLoader.weapons[w_idx]
 		var wid := String(w["id"])
@@ -173,11 +227,17 @@ func _rebuild() -> void:
 			salt += 1
 			affix_id = GameState.roll_affix_for_seed(salt)
 		var affix_label := ("[%s] " % LocaleManager.t("affixes." + affix_id, affix_id)) if affix_id != "" else ""
-		var w_name := LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", "")))
-		var w_desc := LocaleManager.entity_field("weapons", wid, "desc", String(w.get("description", "")))
-		_add_row(LocaleManager.t("ui.merchant.weapon_prefix", "Weapon: ") + affix_label + w_name, w_desc, Color(String(w.get("color", "#64f8ff"))), cost, avail >= cost, func():
+		var w_name := LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", ""))) + GameState.get_weapon_tier_suffix(offer_tier)
+		var w_combo: Array = w.get("combo_damages", [18, 22, 29])
+		var d_min := int(round(float(w_combo[0]) * offer_mult))
+		var d_max := int(round(float(w_combo[w_combo.size() - 1]) * offer_mult))
+		var spd := "%.1f/s" % (1.0 / maxf(float(w.get("cooldown", 0.32)), 0.1))
+		var rng_pct := int(round(float(w.get("range_mult", 1.0)) * 100.0))
+		var stat_line := LocaleManager.tf("ui.merchant.weapon_stats_fmt", [d_min, d_max, spd, rng_pct], "DMG %d-%d  •  SPD %s  •  RNG %d%%")
+		var w_desc := stat_line + "\n" + LocaleManager.entity_field("weapons", wid, "desc", String(w.get("description", "")))
+		_add_row(LocaleManager.t("ui.merchant.weapon_prefix", "Weapon: ") + affix_label + w_name, w_desc, GameState.get_rarity_color(offer_rar), cost, avail >= cost, func():
 			if _spend_run_motes(cost):
-				GameState.equip_weapon(wid, affix_id)
+				GameState.equip_weapon(wid, affix_id, offer_tier)
 				AudioManager.play_sfx("weapon_equip", -2.0, 0.04)
 				_rebuild()
 		)

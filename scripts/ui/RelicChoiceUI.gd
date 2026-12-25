@@ -2,6 +2,8 @@ class_name RelicChoiceUI
 extends CanvasLayer
 
 signal relic_chosen(relic_id: String)
+signal relic_replaced(old_id: String, new_id: String)
+signal relic_salvaged
 
 var _title_lbl: Label
 var _cards_row: HBoxContainer
@@ -66,9 +68,10 @@ func open_choices(choices: Array) -> void:
 	var buttons: Array[Button] = []
 	for r in choices:
 		var rid := String(r["id"])
-		var col := Color(String(r.get("color", "#5ef2ff")))
+		var rar_key := String(r.get("rarity", "common")).to_lower()
+		var col := GameState.get_rarity_color(rar_key)
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(300, 340)
+		card.custom_minimum_size = Vector2(300, 360)
 		var st := StyleBoxFlat.new()
 		st.bg_color = Color(0.04, 0.11, 0.17, 0.95)
 		st.border_color = col
@@ -76,15 +79,14 @@ func open_choices(choices: Array) -> void:
 		st.set_corner_radius_all(6)
 		st.content_margin_left = 24
 		st.content_margin_right = 24
-		st.content_margin_top = 28
-		st.content_margin_bottom = 24
+		st.content_margin_top = 24
+		st.content_margin_bottom = 22
 		card.add_theme_stylebox_override("panel", st)
 
 		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 14)
+		vb.add_theme_constant_override("separation", 12)
 		card.add_child(vb)
 
-		var rar_key := String(r.get("rarity", "common")).to_lower()
 		var rarity := Label.new()
 		rarity.text = LocaleManager.t("ui.relic.rarity_" + rar_key, rar_key.to_upper())
 		rarity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -104,19 +106,37 @@ func open_choices(choices: Array) -> void:
 		var desc := Label.new()
 		desc.text = LocaleManager.entity_field("relics", rid, "desc", String(r.get("description", "")))
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.custom_minimum_size = Vector2(240, 120)
-		desc.add_theme_font_size_override("font_size", 17)
-		desc.add_theme_color_override("font_color", Color(0.80, 0.92, 0.94))
+		desc.custom_minimum_size = Vector2(240, 100)
+		desc.add_theme_font_size_override("font_size", 16)
+		desc.add_theme_color_override("font_color", Color(0.84, 0.92, 0.94))
 		desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		vb.add_child(desc)
 
+		# Clear crimson trade-off badge for risk-reward relics
+		var fx: Dictionary = r.get("effects", {})
+		var downsides: Array[String] = []
+		if float(fx.get("max_hp_mult", 0.0)) < 0.0:
+			downsides.append(LocaleManager.tf("ui.relic.downside_hp_fmt", [int(round(absf(float(fx["max_hp_mult"])) * 100.0))], "-%d%% Max HP"))
+		if float(fx.get("damage_taken_mult", 0.0)) > 0.0:
+			downsides.append(LocaleManager.tf("ui.relic.downside_dmg_taken_fmt", [int(round(float(fx["damage_taken_mult"]) * 100.0))], "+%d%% Dmg Taken"))
+		if not downsides.is_empty():
+			var dl := Label.new()
+			dl.text = "⚠ " + "  ·  ".join(downsides)
+			dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			dl.add_theme_font_size_override("font_size", 13)
+			dl.add_theme_color_override("font_color", Color(1.0, 0.44, 0.48))
+			vb.add_child(dl)
+
 		var btn := Button.new()
-		btn.text = LocaleManager.t("ui.relic.bind", "Bind Relic")
+		btn.text = LocaleManager.t("ui.relic.replace_btn", "Replace / Salvage") if GameState.is_relics_full() else LocaleManager.t("ui.relic.bind", "Bind Relic")
 		btn.custom_minimum_size = Vector2(0, 44)
 		btn.pressed.connect(func():
 			AudioManager.play_sfx("relic_select", -2.0, 0.03)
-			visible = false
-			relic_chosen.emit(rid)
+			if GameState.is_relics_full():
+				_open_replace_view(rid)
+			else:
+				visible = false
+				relic_chosen.emit(rid)
 		)
 		vb.add_child(btn)
 		buttons.append(btn)
@@ -134,6 +154,62 @@ func open_choices(choices: Array) -> void:
 	visible = true
 	if _first_button != null:
 		_first_button.call_deferred("grab_focus")
+
+
+func _open_replace_view(new_relic_id: String) -> void:
+	_title_lbl.text = LocaleManager.t("ui.relic.full_title", "RELIC SLOTS FULL (6/6) — REPLACE OR SALVAGE")
+	for c in _cards_row.get_children():
+		c.queue_free()
+	_first_button = null
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(680, 380)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.04, 0.10, 0.16, 0.96)
+	st.border_color = Color(1.0, 0.82, 0.42, 0.92)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(8)
+	st.content_margin_left = 24
+	st.content_margin_right = 24
+	st.content_margin_top = 20
+	st.content_margin_bottom = 20
+	panel.add_theme_stylebox_override("panel", st)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	panel.add_child(vb)
+
+	for owned in GameState.relics:
+		var oid := String((owned as Dictionary).get("id", ""))
+		var rar := String((owned as Dictionary).get("rarity", "common")).to_lower()
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 40)
+		b.text = "⇄  %s" % LocaleManager.entity_field("relics", oid, "name", String((owned as Dictionary).get("name", oid)))
+		b.add_theme_color_override("font_color", GameState.get_rarity_color(rar))
+		b.pressed.connect(func():
+			AudioManager.play_sfx("relic_select", -2.0, 0.04)
+			visible = false
+			relic_replaced.emit(oid, new_relic_id)
+		)
+		vb.add_child(b)
+		if _first_button == null:
+			_first_button = b
+
+	var salv_btn := Button.new()
+	salv_btn.custom_minimum_size = Vector2(0, 46)
+	salv_btn.text = LocaleManager.t("ui.relic.salvage", "Salvage New Relic (+60 Motes & +1 Scroll)")
+	salv_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.48))
+	salv_btn.pressed.connect(func():
+		AudioManager.play_sfx("streak_bonus", -1.5, 0.04)
+		visible = false
+		relic_salvaged.emit()
+	)
+	vb.add_child(salv_btn)
+	if _first_button == null:
+		_first_button = salv_btn
+
+	_cards_row.add_child(panel)
+	_first_button.call_deferred("grab_focus")
 
 
 func _unhandled_input(event: InputEvent) -> void:

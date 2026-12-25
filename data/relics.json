@@ -79,10 +79,11 @@
       "rarity": "epic",
       "color": "#ff9e57",
       "icon": "diamond",
-      "description": "+40% all damage dealt, but -20% Maximum HP.",
+      "description": "+40% all damage dealt, but -20% Maximum HP and +15% damage taken.",
       "effects": {
         "damage_mult": 0.4,
-        "max_hp_mult": -0.2
+        "max_hp_mult": -0.2,
+        "damage_taken_mult": 0.15
       }
     },
     {
@@ -139,10 +140,11 @@
       "rarity": "epic",
       "color": "#e06cff",
       "icon": "skull",
-      "description": "While cursed: +55% damage and +22% move speed. High risk, blazing speed.",
+      "description": "While cursed: +55% damage & +22% speed, but +15% damage taken even uncursed.",
       "effects": {
         "cursed_dmg_mult": 0.55,
-        "cursed_speed_mult": 0.22
+        "cursed_speed_mult": 0.22,
+        "damage_taken_mult": 0.15
       }
     },
     {
@@ -186,9 +188,10 @@
       "rarity": "epic",
       "color": "#ff8266",
       "icon": "scythe",
-      "description": "Deals +45% execution damage to foes below 35% HP.",
+      "description": "Deals +45% execution damage below 35% HP, but -12% Maximum HP.",
       "effects": {
-        "execute_bonus_mult": 0.45
+        "execute_bonus_mult": 0.45,
+        "max_hp_mult": -0.12
       }
     }
   ]
