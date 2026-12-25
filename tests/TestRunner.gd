@@ -428,7 +428,7 @@ func _test_phase2_and_3() -> void:
 	var d2_pool: Array[String] = ["mirror_sanctum", "prism_cathedral"]
 	_assert(d2 == d2_same, "Depth 2 Conservatory generation is deterministic for identical seed")
 	_assert(d2.size() == 5 and d2[0] == "conservatory_foyer" and d2[2] == "moonlit_reliquary" and d2_pool.has(String(d2[4])), "Depth 2 has valid Conservatory structure")
-	_assert(d2[1] != d2[3] and cons_pool.has(d2[1]) and cons_pool.has(d2[3]), "Depth 2 shuffles distinct Conservatory combat rooms")
+	_assert(d2[1] != d2[3] and String(DataLoader.get_room(String(d2[1])).get("biome", "")) == "conservatory" and String(DataLoader.get_room(String(d2[3])).get("biome", "")) == "conservatory", "Depth 2 shuffles distinct Conservatory combat rooms")
 	_assert(DataLoader.rooms.size() >= 15, "At least 15 room templates defined (%d)" % DataLoader.rooms.size())
 	_assert(DataLoader.get_rooms_by_biome_and_type("glimmerwood", "combat").size() >= 5, "Glimmerwood combat pool expanded (>= 5)")
 	_assert(DataLoader.get_rooms_by_biome_and_type("conservatory", "combat").size() >= 4, "Conservatory combat pool expanded (>= 4)")
@@ -440,8 +440,9 @@ func _test_phase2_and_3() -> void:
 	_assert(trial_chest.state == ChallengeChest.State.IDLE, "ChallengeChest starts in IDLE state")
 	_assert(trial_chest.get_prompt_text().length() > 8, "ChallengeChest exposes localized prompt")
 	trial_chest._complete_win()
+	var expected_trial_motes := maxi(1, int(round(45.0 * float(GameState.get_stat_modifiers().get("mote_gain_mult", 1.0)))))
 	_assert(trial_chest.state == ChallengeChest.State.CLAIMED, "ChallengeChest transitions to CLAIMED on win")
-	_assert(GameState.run_motes == prev_motes + 45, "ChallengeChest win grants +45 run motes")
+	_assert(GameState.run_motes == prev_motes + expected_trial_motes, "ChallengeChest win grants +45 scaled run motes (%d)" % expected_trial_motes)
 	_assert(GameState.soul >= minf(GameState.MAX_SOUL, prev_soul + 40.0) - 0.1, "ChallengeChest win grants +40 Energy")
 	GameState.run_motes = prev_motes
 	GameState.soul = prev_soul
