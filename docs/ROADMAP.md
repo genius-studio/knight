@@ -9,7 +9,7 @@
 
 | 阶段 | 核心目标 | AI 可独立推进 | 依赖人类 / 外部资源 |
 |---|---|---|---|
-| **阶段 A：Demo (`v0.2.x`)** | 第一印象零占位、20–30 分钟无槽点可玩 | 补齐最后 9 张敌人立绘（等配额）+ 可选 2 张第 2/3 层地砖贴图 | 真人试玩收集 `.playtest_logs/latest.jsonl` 校准 Boss/能量/帧耗时 |
+| **阶段 A：Demo (`v0.2.x`)** | 第一印象零占位、20–30 分钟无槽点可玩 | 补齐最后 6 张敌人立绘（等配额）+ 可选 2 张第 2/3 层地砖贴图 | 真人试玩收集 `.playtest_logs/latest.jsonl` 校准 Boss/能量/帧耗时 |
 | **阶段 B：EA (`v0.5.x`)** | 支撑 5–15 小时重玩、具备商业发行门槛 | 持续打磨挑战裂隙、NPC 对话框架、音频格式切换逻辑 | 正式游戏名与商标排查、长循环编曲/外包、Apple/Win 签名证书、Steamworks 接入与低配/掌机压测 |
 | **阶段 C：1.0 (`v1.0.0`)** | 完整口碑作品与长线终局生态 | **分层衣橱服装与饰品落地**（设计见 [GDD.md](GDD.md)）、多语种框架、移动端触控调优 | Boss/主角精细多帧动画预算、开场演出/真结局叙事定稿、海外发行与本地化校对 |
 
@@ -21,17 +21,17 @@
 | 维度 | 当前数据 |
 |---|---|
 | 代码规模 | `72` 个 GDScript 文件、`19,259` 行代码、`12` 个 Shader |
-| 自动化验证 | `675 passed, 0 failed`（`tests/TestRunner.tscn`）、9 张实机预览截图、三平台 CI 导出 |
+| 自动化验证 | `698 passed, 0 failed`（`tests/TestRunner.tscn`）、9 张实机预览截图、三平台 CI 导出 |
 | 音频资产 | `51` 个程序合成 WAV（4 首 16 秒立体声 BGM 循环 + 战斗叠加轨 + HK 风格 SFX 与 4 类预警音） |
 | 关卡与流程 | `42` 个房间（3 大生态区、**6 座 Boss 竞技场 / 双 Boss 池**、**30 个高纵深无浮岛战斗房**、Boss Rush + 每日固定种子挑战 + 3 独立存档槽） |
 | 敌人矩阵 | `24` 个敌人条目（6 位正式 Boss、3 位中 Boss、15 种常规怪） |
 | 肉鸽构筑 | `12` 把武器、`40` 件遗物、`6` 条词缀、`6` 种力量卷轴、`12` 项圣所永久升级、`0–3` 飞升难度 |
-| **敌人美术现状** | **手绘立绘 `17` 个** / **着色换皮 `1` 个** / **纯矢量占位 `6` 个** |
+| **敌人美术现状** | **手绘立绘 `18` 个** / **着色换皮 `1` 个** / **纯矢量占位 `5` 个** |
 
 **敌人美术明细**：
-- **已有独立手绘立绘 (`17`)**：`bramble_stalker`, `spore_wisp`, `thorn_sentinel`, `vine_hopper`, `root_warden`, `mirror_warden`, `astral_sovereign`, `mycelium_matriarch`, `prism_seraph`, `eclipse_sol`, `eclipse_umbra`, `moss_colossus`, `void_reaver`, `hollowed_stag`, `shade_assassin`, `gale_harpy`, `crystal_weaver`
+- **已有独立手绘立绘 (`18`)**：`bramble_stalker`, `spore_wisp`, `thorn_sentinel`, `vine_hopper`, `root_warden`, `mirror_warden`, `astral_sovereign`, `mycelium_matriarch`, `prism_seraph`, `eclipse_sol`, `eclipse_umbra`, `moss_colossus`, `void_reaver`, `hollowed_stag`, `shade_assassin`, `gale_harpy`, `crystal_weaver`, `frost_lancer`
 - **着色换皮复用 (`1`)**：`ember_juggernaut`
-- **纯矢量占位 (`6`)**：`aether_jelly`, `ash_gargoyle`, `thorn_crawler`, `frost_lancer`, `plague_bomber`, `rune_sentinel`
+- **纯矢量占位 (`5`)**：`aether_jelly`, `ash_gargoyle`, `thorn_crawler`, `plague_bomber`, `rune_sentinel`
 
 ### 1.2 六大维度商业就绪度评分
 
@@ -63,11 +63,11 @@ flowchart LR
 **目标**：消除所有影响第一印象的「占位感」与体验硬伤，让陌生玩家能爽快、完整、零槽点地玩完 20–30 分钟并愿意加入愿望单。
 
 ### 3.1 美术统一（最高优先级）
-- [ ] **清零全部 17 个待生图敌人立绘（+ Sobel `_n.png` 法线图）**，已完成 **Wave 1 + Wave 2 共 8 张**，剩余 9 张：
+- [ ] **清零全部 17 个待生图敌人立绘（+ Sobel `_n.png` 法线图）**，已完成 **11 张**（含 Wave 1+2 全 8 张及 `gale_harpy`/`crystal_weaver`/`frost_lancer`），剩余 **6 张**：
   - [x] **Wave 1（新 Boss · 最影响观感）**：`char_mycelium_matriarch`, `char_prism_seraph`, `char_eclipse_sol`, `char_eclipse_umbra`（全部带 `_n.png`）
   - [x] **Wave 2（中 Boss & 常用换皮怪）**：`char_moss_colossus`, `char_void_reaver`, `char_hollowed_stag`, `char_shade_assassin`（全部带 `_n.png`）
-  - [ ] **Wave 3（高频战斗怪）**：`char_ember_juggernaut`, `char_crystal_weaver`, `char_gale_harpy`, `char_aether_jelly`
-  - [ ] **Wave 4（补齐剩余怪）**：`char_ash_gargoyle`, `char_thorn_crawler`, `char_frost_lancer`, `char_plague_bomber`, `char_rune_sentinel`
+  - [ ] **Wave 3（高频战斗怪，已完成 2/4）**：`char_gale_harpy` ✅、`char_crystal_weaver` ✅；待生成：`char_ember_juggernaut`, `char_aether_jelly`
+  - [ ] **Wave 4（补齐剩余怪，已完成 1/5）**：`char_frost_lancer` ✅；待生成：`char_ash_gargoyle`, `char_thorn_crawler`, `char_plague_bomber`, `char_rune_sentinel`
 - [x] **第 2、3 生态区专属环境色调与建筑装饰**（`RoomBuilder.gd` 着色器调色板 + 垂直彩窗石柱 / 鎏金饰边）：
   - 琉璃温室（`conservatory`）：`ori_terrain.gdshader` 蓝紫冷色调 + 垂直彩窗石柱（专属贴图可后期替换）。
   - 烬光圣殿（`ashen_spire`）：`ori_terrain.gdshader` 黑曜石鎏金暖色调 + 鎏金装饰边框（专属贴图可后期替换）。
