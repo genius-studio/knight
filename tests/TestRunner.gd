@@ -1452,3 +1452,31 @@ func _test_milestone_c_expansion() -> void:
 				desc_ok = false
 				printerr("    Missing i18n desc for %s.%s" % [cat_name, eid])
 	_assert(desc_ok, "All 40 relics, 12 weapons & 12 upgrades define localized 'desc' keys")
+
+	# Cosmetic Companion Pets (6 pets, zero combat collisions, unlock & persistence)
+	var saved_pet_m := GameState.serialize_meta()
+	GameState.deserialize_meta({})
+	_assert(GameState.PET_DEFS.size() == 6 and not GameState.is_pet_unlocked("glimmer_wisp"), "6 companion pets defined and start locked")
+	GameState.record_boss_defeat("root_warden", false)
+	_assert(GameState.is_pet_unlocked("glimmer_wisp") and GameState.active_pet_id == "glimmer_wisp", "First boss kill unlocks & auto-equips glimmer_wisp")
+	GameState.record_parkour_chest_opened(false)
+	GameState.record_parkour_chest_opened(false)
+	_assert(GameState.is_pet_unlocked("moss_shroom"), "Opening 2 parkour chests unlocks moss_shroom")
+	_assert(GameState.set_pet("", false) and GameState.active_pet_id == "", "set_pet('') hides companion cleanly")
+	_assert(GameState.set_pet("moss_shroom", false), "Can equip unlocked moss_shroom")
+	var pet_ser := GameState.serialize_meta()
+	GameState.deserialize_meta({})
+	_assert(not GameState.is_pet_unlocked("glimmer_wisp"), "Cleared meta resets pet unlocks")
+	GameState.deserialize_meta(pet_ser)
+	_assert(GameState.active_pet_id == "moss_shroom" and GameState.boss_kills == 1, "Pet unlock & equipped state round-trip cleanly")
+	var cp := CompanionPet.new()
+	add_child(cp)
+	var has_col := false
+	for ch in cp.get_children():
+		if ch is CollisionShape2D:
+			has_col = true
+	for pdef in GameState.PET_DEFS:
+		cp.set_pet_id(String(pdef["id"]))
+	_assert(not has_col, "CompanionPet has zero collision shapes (purely cosmetic)")
+	cp.queue_free()
+	GameState.deserialize_meta(saved_pet_m)

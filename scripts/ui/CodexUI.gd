@@ -26,6 +26,7 @@ func _ready() -> void:
 	_build_ui()
 	LocaleManager.locale_changed.connect(func(_l): if visible: _refresh())
 	GameState.skin_changed.connect(func(_s): if visible: _refresh())
+	GameState.pet_changed.connect(func(_p): if visible: _refresh())
 	GameState.ascension_changed.connect(func(_a): if visible: _refresh())
 
 
@@ -274,6 +275,85 @@ func _refresh() -> void:
 			_row_buttons.append(btn)
 			_row_keys.append(row_key)
 			_row_nodes.append(row)
+
+		# Cosmetic Companion Pets section (zero combat impact)
+		_add_info_line("— " + LocaleManager.t("ui.codex.pets_header", "Companion Pets (Cosmetic)") + " —", Color(0.64, 0.96, 1.0), 16)
+		var none_key := "pet_none"
+		var none_row := HBoxContainer.new()
+		none_row.add_theme_constant_override("separation", 14)
+		var none_lbl := Label.new()
+		none_lbl.text = LocaleManager.t("ui.codex.pet_none", "No Companion")
+		none_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		none_lbl.add_theme_font_size_override("font_size", 17)
+		none_row.add_child(none_lbl)
+		var none_idx := _row_buttons.size()
+		var none_btn := Button.new()
+		none_btn.custom_minimum_size = Vector2(180, 36)
+		none_btn.focus_mode = Control.FOCUS_ALL
+		if GameState.active_pet_id == "":
+			none_btn.text = LocaleManager.t("ui.codex.skin_equipped")
+			_make_muted_btn(none_btn)
+		else:
+			none_btn.text = LocaleManager.t("ui.codex.skin_equip")
+			none_btn.pressed.connect(func():
+				_selected_row_key = none_key
+				_selected_row_idx = none_idx
+				GameState.set_pet("")
+			)
+		none_row.add_child(none_btn)
+		none_btn.focus_entered.connect(func():
+			_selected_row_key = none_key
+			_selected_row_idx = none_idx
+			_ensure_row_visible(none_row)
+		)
+		_content.add_child(none_row)
+		_row_buttons.append(none_btn)
+		_row_keys.append(none_key)
+		_row_nodes.append(none_row)
+
+		for pdef in GameState.PET_DEFS:
+			var pid := String(pdef["id"])
+			var pkey := "pet_" + pid
+			var punlocked := GameState.is_pet_unlocked(pid)
+			var pactive := (GameState.active_pet_id == pid)
+			var prow := HBoxContainer.new()
+			prow.add_theme_constant_override("separation", 14)
+			var pswatch := ColorRect.new()
+			pswatch.custom_minimum_size = Vector2(28, 28)
+			pswatch.color = Color(String(pdef["color"]))
+			prow.add_child(pswatch)
+			var plbl := Label.new()
+			plbl.text = LocaleManager.t("pets." + pid, pid)
+			plbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			plbl.add_theme_font_size_override("font_size", 17)
+			prow.add_child(plbl)
+			var pidx := _row_buttons.size()
+			var pbtn := Button.new()
+			pbtn.custom_minimum_size = Vector2(180, 36)
+			pbtn.focus_mode = Control.FOCUS_ALL
+			if pactive:
+				pbtn.text = LocaleManager.t("ui.codex.skin_equipped")
+				_make_muted_btn(pbtn)
+			elif punlocked:
+				pbtn.text = LocaleManager.t("ui.codex.skin_equip")
+				pbtn.pressed.connect(func():
+					_selected_row_key = pkey
+					_selected_row_idx = pidx
+					GameState.set_pet(pid)
+				)
+			else:
+				pbtn.text = LocaleManager.t("ui.codex.pet_req_" + String(pdef["req_type"]), "Locked")
+				_make_muted_btn(pbtn)
+			prow.add_child(pbtn)
+			pbtn.focus_entered.connect(func():
+				_selected_row_key = pkey
+				_selected_row_idx = pidx
+				_ensure_row_visible(prow)
+			)
+			_content.add_child(prow)
+			_row_buttons.append(pbtn)
+			_row_keys.append(pkey)
+			_row_nodes.append(prow)
 	else:
 		for lvl in range(4):
 			var row_key := "asc_%d" % lvl

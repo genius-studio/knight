@@ -14,6 +14,8 @@ signal curse_changed(remaining: int)
 signal one_shot_protected
 signal shade_cloak_changed(ready: bool, progress: float)
 signal skin_changed(skin_id: String)
+signal pet_changed(pet_id: String)
+signal pet_unlocked(pet_id: String)
 signal ascension_changed(level: int)
 signal blueprint_found(weapon_id: String)
 signal blueprint_unlocked(weapon_id: String)
@@ -32,6 +34,15 @@ const SKIN_DEFS: Array[Dictionary] = [
 	{ "id": "amethyst_veil", "tint": "#e6d8ff", "rim": "#c890ff", "aura": "#b47aff", "req_type": "kills", "req_val": 15 },
 	{ "id": "gilded_dawn", "tint": "#fff2dc", "rim": "#ffd472", "aura": "#ffcf66", "req_type": "depth", "req_val": 2 },
 	{ "id": "crimson_eclipse", "tint": "#ffd8de", "rim": "#ff6a82", "aura": "#ff4d6d", "req_type": "streak", "req_val": 8 },
+]
+
+const PET_DEFS: Array[Dictionary] = [
+	{ "id": "glimmer_wisp", "color": "#64f8ff", "req_type": "boss_kills", "req_val": 1 },
+	{ "id": "moss_shroom", "color": "#5ef2a0", "req_type": "parkour_chests", "req_val": 2 },
+	{ "id": "prism_moth", "color": "#88c8ff", "req_type": "biome2_boss", "req_val": 1 },
+	{ "id": "mini_grimoire", "color": "#ffd46a", "req_type": "codex_relics", "req_val": 12 },
+	{ "id": "eclipse_orbs", "color": "#c988ff", "req_type": "biome3_boss", "req_val": 1 },
+	{ "id": "astral_drake", "color": "#a8e8ff", "req_type": "special_victory", "req_val": 1 },
 ]
 
 const BASE_MAX_HP := 100.0
@@ -68,6 +79,11 @@ var total_kills: int = 0
 var ascension_level: int = 0
 var max_ascension_unlocked: int = 0
 var active_skin_id: String = "moonlit_silver"
+var active_pet_id: String = ""
+var boss_kills: int = 0
+var parkour_chests_opened: int = 0
+var defeated_bosses: Dictionary = {}
+var special_victories: int = 0
 var discovered_relics: Dictionary = {}
 var discovered_weapons: Dictionary = { "luminous_nail": true }
 var found_blueprints: Dictionary = {}
@@ -253,6 +269,9 @@ func end_run(victory: bool = false) -> void:
 		best_streak = kill_streak
 	if victory:
 		unlock_next_ascension()
+		if is_boss_rush or is_daily_run:
+			special_victories += 1
+			_check_new_pet_unlocks()
 		if is_daily_run and daily_date_str != "":
 			if best_daily_date != daily_date_str or best_daily_time <= 0.0 or run_elapsed_sec < best_daily_time:
 				best_daily_date = daily_date_str
@@ -520,6 +539,81 @@ func set_skin(skin_id: String, persist: bool = true) -> bool:
 	if persist:
 		save_meta()
 	return true
+
+
+func is_pet_unlocked(pet_id: String) -> bool:
+	for p in PET_DEFS:
+		if String(p["id"]) == pet_id:
+			var req := String(p["req_type"])
+			var val := int(p["req_val"])
+			match req:
+				"boss_kills": return boss_kills >= val
+				"parkour_chests": return parkour_chests_opened >= val
+				"biome2_boss": return defeated_bosses.has("mirror_warden") or defeated_bosses.has("prism_seraph")
+				"codex_relics": return discovered_relics.size() >= val or discovered_lore.size() >= 3
+				"biome3_boss": return defeated_bosses.has("astral_sovereign") or defeated_bosses.has("eclipse_sol") or defeated_bosses.has("eclipse_umbra")
+				"special_victory": return special_victories >= val
+				_: return false
+	return false
+
+
+func set_pet(pet_id: String, persist: bool = true) -> bool:
+	if pet_id != "" and not is_pet_unlocked(pet_id):
+		return false
+	active_pet_id = pet_id
+	pet_changed.emit(active_pet_id)
+	if persist:
+		save_meta()
+	return true
+
+
+func record_boss_defeat(boss_id: String, persist: bool = true) -> void:
+	var before := _unlocked_pet_set()
+	boss_kills += 1
+	if boss_id != "":
+		defeated_bosses[boss_id] = true
+	_emit_newly_unlocked_pets(before, persist)
+
+
+func record_parkour_chest_opened(persist: bool = true) -> void:
+	var before := _unlocked_pet_set()
+	parkour_chests_opened += 1
+	_emit_newly_unlocked_pets(before, persist)
+
+
+func _unlocked_pet_set() -> Dictionary:
+	var s: Dictionary = {}
+	for p in PET_DEFS:
+		var pid := String(p["id"])
+		if is_pet_unlocked(pid):
+			s[pid] = true
+	return s
+
+
+func _check_new_pet_unlocks(persist: bool = true) -> void:
+	for p in PET_DEFS:
+		var pid := String(p["id"])
+		if is_pet_unlocked(pid) and active_pet_id == "":
+			active_pet_id = pid
+			pet_changed.emit(active_pet_id)
+			pet_unlocked.emit(pid)
+			if persist:
+				save_meta()
+			return
+
+
+func _emit_newly_unlocked_pets(before: Dictionary, persist: bool = true) -> void:
+	var any_new := false
+	for p in PET_DEFS:
+		var pid := String(p["id"])
+		if not before.has(pid) and is_pet_unlocked(pid):
+			any_new = true
+			if active_pet_id == "":
+				active_pet_id = pid
+				pet_changed.emit(active_pet_id)
+			pet_unlocked.emit(pid)
+	if any_new and persist:
+		save_meta()
 
 
 func record_discovery(category: String, id: String) -> void:
@@ -1143,6 +1237,11 @@ func serialize_meta() -> Dictionary:
 		"ascension_level": ascension_level,
 		"max_ascension_unlocked": max_ascension_unlocked,
 		"active_skin_id": active_skin_id,
+		"active_pet_id": active_pet_id,
+		"boss_kills": boss_kills,
+		"parkour_chests_opened": parkour_chests_opened,
+		"defeated_bosses": defeated_bosses.duplicate(),
+		"special_victories": special_victories,
 		"discovered_relics": discovered_relics.duplicate(),
 		"discovered_weapons": discovered_weapons.duplicate(),
 		"found_blueprints": found_blueprints.duplicate(),
@@ -1209,6 +1308,11 @@ func migrate_save_data(data: Dictionary) -> Dictionary:
 	out["max_ascension_unlocked"] = clampi(int(out.get("max_ascension_unlocked", 0)), 0, 3)
 	out["ascension_level"] = clampi(int(out.get("ascension_level", 0)), 0, int(out["max_ascension_unlocked"]))
 	out["active_skin_id"] = String(out.get("active_skin_id", "moonlit_silver"))
+	out["active_pet_id"] = String(out.get("active_pet_id", ""))
+	out["boss_kills"] = maxi(0, int(out.get("boss_kills", 0)))
+	out["parkour_chests_opened"] = maxi(0, int(out.get("parkour_chests_opened", 0)))
+	out["defeated_bosses"] = (out.get("defeated_bosses", {}) as Dictionary).duplicate() if out.get("defeated_bosses", {}) is Dictionary else {}
+	out["special_victories"] = maxi(0, int(out.get("special_victories", 0)))
 	out["discovered_relics"] = (out.get("discovered_relics", {}) as Dictionary).duplicate() if out.get("discovered_relics", {}) is Dictionary else {}
 	out["discovered_weapons"] = (out.get("discovered_weapons", { "luminous_nail": true }) as Dictionary).duplicate() if out.get("discovered_weapons", {}) is Dictionary else { "luminous_nail": true }
 	if not (out["discovered_weapons"] as Dictionary).has("luminous_nail"):
@@ -1234,6 +1338,11 @@ func deserialize_meta(data: Dictionary) -> void:
 	max_ascension_unlocked = int(m["max_ascension_unlocked"])
 	ascension_level = int(m["ascension_level"])
 	active_skin_id = String(m["active_skin_id"])
+	active_pet_id = String(m["active_pet_id"])
+	boss_kills = int(m["boss_kills"])
+	parkour_chests_opened = int(m["parkour_chests_opened"])
+	defeated_bosses = (m["defeated_bosses"] as Dictionary).duplicate()
+	special_victories = int(m["special_victories"])
 	discovered_relics = (m["discovered_relics"] as Dictionary).duplicate()
 	discovered_weapons = (m["discovered_weapons"] as Dictionary).duplicate()
 	found_blueprints = (m["found_blueprints"] as Dictionary).duplicate()

@@ -57,7 +57,8 @@
         "g": "风",
         "p": "洞",
         "v": "泉"
-      }
+      },
+      "pet_unlocked_fmt": "✦ 解锁观赏伙伴：%s"
     },
     "pause": {
       "title": "已暂停",
@@ -131,7 +132,15 @@
       "asc_select": "启用",
       "asc_active": "当前启用",
       "asc_locked": "未解锁",
-      "close": "关闭"
+      "close": "关闭",
+      "pets_header": "观赏伙伴小宠（不参战）",
+      "pet_none": "隐藏伙伴",
+      "pet_req_boss_kills": "首次击败 Boss",
+      "pet_req_parkour_chests": "开启 2 个跑酷宝箱",
+      "pet_req_biome2_boss": "击败第 2 层 Boss",
+      "pet_req_codex_relics": "12 遗物 / 3 碑文",
+      "pet_req_biome3_boss": "击败第 3 层 Boss",
+      "pet_req_special_victory": "通关连战/每日"
     },
     "scroll": {
       "title": "✦  力 量 卷 轴  ✦",
@@ -689,5 +698,13 @@
     "shielded": "精英 · 护盾",
     "voltaic": "精英 · 雷电",
     "vampiric": "精英 · 吸血"
+  },
+  "pets": {
+    "glimmer_wisp": "微光幼萤",
+    "moss_shroom": "苔藓小菇灵",
+    "prism_moth": "棱镜折纸蝶",
+    "mini_grimoire": "迷你魔导书",
+    "eclipse_orbs": "日蚀双星灵",
+    "astral_drake": "星辉小雏龙"
   }
 }

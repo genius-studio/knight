@@ -4,6 +4,7 @@ var _atmosphere: OriAtmosphere
 var _world_root: Node2D
 var _fx_container: Node2D
 var _player: Player
+var _companion_pet: CompanionPet
 var _camera: CameraRig
 
 var _hud: GameHUD
@@ -62,6 +63,11 @@ func _ready() -> void:
 	_player.z_index = 5
 	_player.fx_container = _fx_container
 	add_child(_player)
+
+	_companion_pet = CompanionPet.new()
+	_companion_pet.name = "CompanionPet"
+	_companion_pet.target = _player
+	add_child(_companion_pet)
 
 	_camera = CameraRig.new()
 	_camera.name = "CameraRig"
@@ -708,6 +714,10 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 			AudioManager.play_sfx("relic_select", -3.5, 0.05)
 		# Spawning a bonus Relic Pedestal & unlocking next Ascension after clearing a Boss!
 		if rtype == "boss":
+			if enemy != null:
+				GameState.record_boss_defeat(enemy.enemy_id)
+			if _companion_pet != null:
+				_companion_pet.celebrate()
 			_camera.trigger_slowmo(0.36, 0.22)
 			_hud.show_boss_victory()
 			_on_shockwave_requested(_player.global_position + Vector2(0, -40), 0.72)

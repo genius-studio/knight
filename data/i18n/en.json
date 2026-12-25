@@ -57,7 +57,8 @@
         "g": "G",
         "p": "P",
         "v": "V"
-      }
+      },
+      "pet_unlocked_fmt": "✦ Companion Unlocked: %s"
     },
     "pause": {
       "title": "PAUSED",
@@ -131,7 +132,15 @@
       "asc_select": "Select",
       "asc_active": "Active",
       "asc_locked": "Locked",
-      "close": "Close"
+      "close": "Close",
+      "pets_header": "Companion Pets (Cosmetic)",
+      "pet_none": "No Companion",
+      "pet_req_boss_kills": "Beat 1st Boss",
+      "pet_req_parkour_chests": "Open 2 Vaults",
+      "pet_req_biome2_boss": "Beat Act 2 Boss",
+      "pet_req_codex_relics": "12 Relics / 3 Lore",
+      "pet_req_biome3_boss": "Beat Act 3 Boss",
+      "pet_req_special_victory": "Boss Rush / Daily"
     },
     "scroll": {
       "title": "✦  P O W E R   S C R O L L  ✦",
@@ -689,5 +698,13 @@
     "shielded": "ELITE · SHIELDED",
     "voltaic": "ELITE · VOLTAIC",
     "vampiric": "ELITE · VAMPIRIC"
+  },
+  "pets": {
+    "glimmer_wisp": "Glimmer Wisp",
+    "moss_shroom": "Moss Shroom",
+    "prism_moth": "Prism Moth",
+    "mini_grimoire": "Mini Grimoire",
+    "eclipse_orbs": "Eclipse Orbs",
+    "astral_drake": "Astral Drake"
   }
 }

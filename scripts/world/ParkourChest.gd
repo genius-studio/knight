@@ -53,6 +53,7 @@ func interact(player: Player) -> void:
 	var scroll_pool: Array[String] = ["brutality", "tactics", "survival", "tempest", "precision", "vitality_surge"]
 	var pick := scroll_pool[absi(GameState.run_seed + int(global_position.x) + int(global_position.y)) % scroll_pool.size()]
 	GameState.add_scroll(pick)
+	GameState.record_parkour_chest_opened()
 	AudioManager.play_sfx("relic_select", -1.5, 0.04)
 	_spawn_burst_and_callout()
 	queue_redraw()

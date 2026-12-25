@@ -81,6 +81,9 @@ func _ready() -> void:
 	GameState.room_changed.connect(_on_room_changed)
 	GameState.boss_updated.connect(_on_boss_updated)
 	GameState.ascension_changed.connect(func(_a): _refresh_all())
+	GameState.pet_unlocked.connect(func(pid: String):
+		show_alert(LocaleManager.tf("ui.hud.pet_unlocked_fmt", [LocaleManager.t("pets." + pid, pid)], "✦ Companion Unlocked: %s"))
+	)
 	GameState.onboarding_step_completed.connect(_on_onboarding_step_completed)
 	InputDeviceTracker.device_changed.connect(func(_d):
 		_update_controls_hint()
