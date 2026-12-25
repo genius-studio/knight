@@ -269,9 +269,13 @@ func _build_midground_trees(room_type: String) -> void:
 		var tex := t1 if (i % 2 == 0) else t2
 		if tex != null:
 			var sp := Sprite2D.new()
+			sp.name = "MidTree_%d" % i
 			sp.texture = tex
-			sp.position = Vector2(tx, 540.0)
-			sp.scale = Vector2(sc * 1.25 * (-1.0 if flip else 1.0), sc * 1.25)
+			var ts := tex.get_size()
+			var s := sc * 1.25
+			sp.offset = Vector2(0.0, -ts.y * 0.5)
+			sp.position = Vector2(tx, 905.0) # Sinks 45px below floor_y=860 so roots never float
+			sp.scale = Vector2(s * (-1.0 if flip else 1.0), s)
 			sp.modulate = tree_tint
 			_mid_root.add_child(sp)
 

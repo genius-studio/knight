@@ -538,7 +538,26 @@ func _test_phase2_and_3() -> void:
 	_assert(GameState.replace_relic("gale_stride", "parry_nova") and GameState.has_relic("parry_nova") and not GameState.has_relic("gale_stride"), "replace_relic swaps an owned relic cleanly")
 	var pre_sal_motes := GameState.run_motes
 	var sal_stat := GameState.salvage_relic_reward()
-	_assert(sal_stat != "" and GameState.run_motes == pre_sal_motes + 60, "salvage_relic_reward grants +60 motes and 1 scroll")
+	_assert(GameState.run_motes == pre_sal_motes + 60 and sal_stat != "", "salvage_relic_reward grants +60 motes and 1 scroll")
+
+	# Automated tree root ground-embedding check (prevents floating midground roots!)
+	var atmo := OriAtmosphere.new()
+	atmo._mid_root = Node2D.new()
+	atmo.add_child(atmo._mid_root)
+	atmo._build_midground_trees("combat")
+	var tree_count := 0
+	var all_grounded := true
+	for ch in atmo._mid_root.get_children():
+		if ch is Sprite2D and ch.name.begins_with("MidTree_") and (ch as Sprite2D).texture != null:
+			var sp := ch as Sprite2D
+			var ts := sp.texture.get_size()
+			var bottom_y := sp.position.y + (sp.offset.y + ts.y * 0.5) * absf(sp.scale.y)
+			tree_count += 1
+			if bottom_y < 880.0:
+				all_grounded = false
+				printerr("    Midground tree bottom at y=%.1f (expected >= 880.0)" % bottom_y)
+	_assert(tree_count >= 4 and all_grounded, "All midground tree roots embedded below floor_y=860 (%d trees)" % tree_count)
+	atmo.free()
 
 	# Synergies & weapon affixes math
 	var saved_meta := GameState.serialize_meta()

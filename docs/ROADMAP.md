@@ -55,7 +55,10 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
 
 ## Phase 3 — Game Feel, Audio Depth & Accessibility (Core Systems Completed!)
 **Goal**: Raise kinesthetics and accessibility to full commercial indie release quality.
-- [ ] **Full Animation Fluidity**: Secondary hand-painted heroine poses (`wall_slide`, `hurt`, `death`, `parry_stance`, `up_slash`, `down_pogo`) once image-gen quota opens. (Hurt recoil tilt & skin tinting active.)
+- [ ] **Full Animation Fluidity**:
+  - [x] **Heroine 4-Frame Run Cycle**: `heroine_run_1` → `run_3` → `run_2` → `run_4` with Sobel `_n.png` normals and height-normalized solid motion (zero slime squash).
+  - [ ] Secondary hand-painted heroine poses (`wall_slide`, `hurt`, `death`, `parry_stance`, `up_slash`, `down_pogo`) once image-gen quota opens. (Hurt recoil tilt & skin tinting active.)
+  - **Enemy Multi-Frame Attack/Backstab Sprites (Deferred)**: Intentionally deferred to late-stage polish for budget reasons; currently using bespoke single-frame hand-painted sprites for all enemies & bosses + procedural lunge/telegraph/hit-recoil animations.
 - [x] **Adaptive Music & Foley**: Added `bgm_conservatory.wav`, phase-locked unpitched `bgm_combat_layer.wav`, equal-power BGM crossfades, pause low-pass filter, full HK SFX overhaul, and `wall_slide.wav` foley (46 WAVs total).
 - [x] **Accessibility & Controls**:
   - In-game **Key Rebinding** menu (`SettingsManager` + `PauseUI`) persisted in `user://settings.json` with live prompt updates and Reset Defaults.

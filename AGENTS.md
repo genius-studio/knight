@@ -5,6 +5,7 @@ Hand-off & engineering guide for AI agents starting a **new conversation** or cl
 ## 0. Core Engineering Principles (Always Apply)
 1. **Long-Term Optimal, Zero Legacy Baggage**: Always choose the clean, maintainable long-term design over quick compatibility shims or dead-code workarounds. When replacing a signal, API, or asset, update all callers and delete the obsolete code immediately.
 2. **Project-Local Memory for Multi-Person Collaboration**: Record all project decisions, conventions, principles, and roadmap state **inside this git repository** (`AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, tests) — never rely on machine-local memory alone so any teammate or fresh agent session can resume seamlessly.
+3. **Auto-Push Verified `main` Commits**: After verifying and committing changes locally on `main`, automatically push to `origin/main` without asking for confirmation each time. Always confirm with the user before creating or pushing a new `v*` release tag.
 
 ## 1. Project Snapshot
 - **Codename**: `knight` (final title TBD) — 2D Action Roguelite in **Godot 4.8** (GDScript, Forward+ renderer).
@@ -104,7 +105,8 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 8. **Physics Layers**: `1=World`, `2=OneWay`, `3=Player`, `4=Enemy`, `5=PlayerHitbox`, `6=EnemyHitbox`, `7=Interactable`, `8=Collectible`.
 9. **Art Pipeline Caution**: `tools/process_art.py` re-runs all raw assets if invoked directly. Call `process_heroine_pose()` directly via Python if updating only heroine poses so manually despilled sprites like `tex_moss_trim.png` aren't overwritten.
 10. **Image-Gen Quota**: Nano Banana (`image-generator`) has rate-limit cooldown windows (~5h). Generate in small waves (3–4 parallel calls) with flat `#FF00FF` background and reference image path.
-11. **Versioning (Single Source of Truth)**: Game releases use SemVer (`MAJOR.MINOR.PATCH`) in `project.godot` (`application/config/version`). Update the version assertion in `tests/TestRunner.gd`, the fallback in `GameState.gd`, and both README badges for each release. Keep `export_presets.cfg` in exact sync (enforced by `TestRunner.gd` Section `[10]`). Internal schema versions (`SAVE_VERSION`, `KEY_LAYOUT_VERSION`) evolve independently. Pushing a `v*` tag triggers CI tri-platform builds (`macOS`, `Windows`, `Linux / SteamOS`).
+11. **Enemy Multi-Frame Art Scope (Budget Decision)**: Keep bespoke single-frame painted enemy/boss sprites paired with procedural telegraph/lunge/hit-recoil animations during early and mid development to conserve generation budget. Defer multi-frame enemy attack/backstab sprite sheets to late-stage polish.
+12. **Versioning (Single Source of Truth)**: Game releases use SemVer (`MAJOR.MINOR.PATCH`) in `project.godot` (`application/config/version`). Update the version assertion in `tests/TestRunner.gd`, the fallback in `GameState.gd`, and both README badges for each release. Keep `export_presets.cfg` in exact sync (enforced by `TestRunner.gd` Section `[10]`). Internal schema versions (`SAVE_VERSION`, `KEY_LAYOUT_VERSION`) evolve independently. Pushing a `v*` tag triggers CI tri-platform builds (`macOS`, `Windows`, `Linux / SteamOS`).
 
 ---
 
