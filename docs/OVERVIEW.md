@@ -1,6 +1,7 @@
 # 现在：项目全景俯瞰 — Project Knight (`knight`)
 
 > **文档定位**：从高层俯瞰项目“现在是什么样”（不堆代码行级细节，3 分钟建立全局心智模型）。  
+> **维护约定**：任何功能/规模/目录/资产改动落地时，必须在同一次提交中同步更新本文档。  
 > **配套阅读**：过去避坑 → [LESSONS.md](LESSONS.md) · 未来规划 → [ROADMAP.md](ROADMAP.md) · 玩法设计 → [GDD.md](GDD.md)
 
 ---
@@ -29,14 +30,14 @@ flowchart LR
 | **构筑与玩法** | **12 把武器**（独立挥砍轮廓）· **40 件遗物**（含免死复生/毒云/拼刀回血等质变）· **6 词缀** · **6 卷轴** · **12 圣所永久升级** |
 | **互动与跑酷** | 弹跳菌 / 上升气流 / 周期火焰喷口 / 血祭祭坛 / 限时试炼宝箱 / **限时微光币链** / **高空跑酷宝箱** / 营地实时 DPS 木桩 |
 | **模式与体验** | 标准闯关（飞升 0–3）· **Boss Rush（6 Boss 连战）** · **每日固定种子挑战** · **3 独立存档槽** · **6 只纯观赏小宠物** · 6 步渐进式新手引导 · 显示/辅助/改键设置 |
-| **工程质量** | 中英双语严格对齐（`en` / `zh_CN`）· **689+ 自动化测试全绿** · 9 张自动实机截图 · GitHub Actions 三平台 CI 导出 |
+| **工程质量** | 中英双语严格对齐（`en` / `zh_CN`）· **698+ 自动化测试全绿** · 9 张自动实机截图 · GitHub Actions 三平台 CI 导出 |
 
 ---
 
 ## 三、模块边界（职责一目了然）
 
 - **全局服务层（`scripts/autoload/`）**：配置加载（`DataLoader`）、设置与显示/改键（`SettingsManager`）、实机遥测（`DebugLogger`）、国际化与 CJK 字体（`LocaleManager`）、设备识别（`InputDeviceTracker`）、音频与自适应音乐（`AudioManager`）、状态与 3 槽原子存档（`GameState`）。
-- **表现层（`scripts/visuals/`）**：`HeroineRig`（16 姿势主角）、`OriAtmosphere`（视差与生态色温）、`SpellFX` / `SlashFX`（着色器法术与武器轮廓）。
+- **表现层（`scripts/visuals/`）**：`HeroineRig`（16 姿势主角）、`CompanionPet`（6 只纯观赏跟随小宠物）、`OriAtmosphere`（视差与生态色温）、`SpellFX` / `SlashFX`（着色器法术与武器轮廓）。
 - **战斗与关卡层**：`scripts/player/`（打击感与物理）、`scripts/enemies/`（`EnemyBase` 攻击令牌上限 `2`、撞墙击飞、防卡死瞬移 + 23 个敌人/Boss）、`scripts/world/`（随机路径、地形搭建、跑酷与互动机关）。
 - **界面与编排层**：`scripts/ui/`（统一聚焦/滚动/取消协议，支持键鼠/手柄切换与移动端安全区）、`scripts/Main.gd`（主控与 `--capture-preview`）。
 
@@ -45,7 +46,7 @@ flowchart LR
 ## 四、目录、物理层与验证速查
 
 ### 核心目录
-- `assets/art/` — 手绘远景、地块、道具、15 个敌人手绘立绘及法线图（`heroine/` 含 16 张主角姿势帧）
+- `assets/art/` — 手绘远景、地块、道具、17 个敌人手绘立绘及法线图（`heroine/` 含 16 张主角姿势帧）
 - `assets/audio/` — 51 个程序合成 WAV（4 首 BGM 循环 + 战斗叠加轨 + HK 风格 SFX + 4 类预警音）
 - `data/` — JSON 配置（42 房 / 24 敌人 / 12 武器 / 40 遗物 / 6 词缀 / 12 升级）与 `i18n/{en,zh_CN}.json`
 - `shaders/`、`tests/`（`TestRunner.tscn`）、`tools/`（音效/美术/图标/试玩日志分析脚本）
