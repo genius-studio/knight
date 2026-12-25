@@ -715,7 +715,12 @@ func _on_boss_updated(active: bool, boss_name: String, cur: float, maximum: floa
 	_last_boss_max = maximum
 	_boss_panel.visible = active
 	if active:
-		var display_name := LocaleManager.entity_field("enemies", "mirror_warden", "name", boss_name.to_upper()) if boss_name == "mirror_warden" else (LocaleManager.entity_field("enemies", "root_warden", "name", boss_name.to_upper()) if boss_name.to_lower().contains("warden") else boss_name.to_upper())
+		var display_name := LocaleManager.entity_field("enemies", boss_name, "name", "")
+		if display_name == "":
+			if boss_name.to_lower().contains("warden"):
+				display_name = LocaleManager.entity_field("enemies", "root_warden", "name", boss_name.to_upper())
+			else:
+				display_name = boss_name.to_upper()
 		_boss_name_label.text = display_name
 		_boss_fill_panel.size.x = maxf(6.0, BOSS_MAX_W * clampf(cur / maxf(maximum, 1.0), 0.0, 1.0))
 

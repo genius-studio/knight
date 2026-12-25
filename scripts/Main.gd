@@ -813,6 +813,15 @@ func _run_preview_capture() -> void:
 	await _wait_frames(8)
 	_save_screenshot(out_dir + "/07_conservatory_mirror_boss.png")
 
+	# 8. Biome 3 — Ashen Spire Sovereign Throne & Astral Sovereign
+	GameState.depth = 3
+	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed + 93, [], 3)
+	await _load_room_index(4, false)
+	_player.global_position = Vector2(680, 860)
+	_camera.snap_to_target()
+	await _wait_frames(8)
+	_save_screenshot(out_dir + "/08_ashen_spire_sovereign.png")
+
 	print("PREVIEW_CAPTURE_COMPLETE: " + out_dir)
 	await quit_game_cleanly(0)
 

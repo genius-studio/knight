@@ -72,20 +72,17 @@ func configure_for_room(room_width: float, room_height: float, room_type: String
 	var mist_acc := Color(0.55, 0.96, 0.84, 0.14)
 
 	if biome == "ashen_spire":
-		var spire_vista := "res://assets/art/bg_ashen_spire_far.png" if FileAccess.file_exists("res://assets/art/bg_ashen_spire_far.png") else "res://assets/art/bg_boss_far.png"
+		vista_path = "res://assets/art/bg_ashen_spire_far.png"
 		match room_type:
 			"relic":
-				vista_path = spire_vista
 				mod_col = Color(0.84, 0.78, 0.68, 1.0)
 				mist_col = Color(0.92, 0.68, 0.30, 0.20)
 				mist_acc = Color(1.0, 0.86, 0.48, 0.16)
 			"boss":
-				vista_path = spire_vista
 				mod_col = Color(0.76, 0.68, 0.58, 1.0)
 				mist_col = Color(0.88, 0.50, 0.20, 0.24)
 				mist_acc = Color(1.0, 0.80, 0.36, 0.20)
 			_:
-				vista_path = spire_vista
 				mod_col = Color(0.80, 0.74, 0.66, 1.0)
 				mist_col = Color(0.86, 0.62, 0.26, 0.22)
 				mist_acc = Color(1.0, 0.82, 0.44, 0.16)

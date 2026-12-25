@@ -10,7 +10,7 @@
 ├── .github/workflows/ci.yml   # Headless Godot test runner CI
 ├── assets/
 │   ├── art/                   # Painted vistas, tiles, props, enemies & Sobel _n.png normals
-│   │   └── heroine/           # 13 active hand-painted heroine poses (+ _n.png) & 3 weapon sprites
+│   │   └── heroine/           # 16 hand-painted heroine poses (+ _n.png) & 3 weapon sprites
 │   └── audio/                 # 51 procedural WAVs (4 BGM loops + combat stem + HK SFX/foley + 4 telegraph cues)
 ├── data/
 │   ├── i18n/                  # en.json & zh_CN.json localization tables (exact key parity)

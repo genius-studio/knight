@@ -48,11 +48,7 @@ func _ready() -> void:
 	add_child(col)
 
 	_sprite = Sprite2D.new()
-	var has_bespoke := FileAccess.file_exists("res://assets/art/char_astral_sovereign.png")
-	var tex := GlowTextureFactory.make_lit_texture(
-		"res://assets/art/char_astral_sovereign.png" if has_bespoke else "res://assets/art/char_mirror_warden.png",
-		"res://assets/art/char_astral_sovereign_n.png" if has_bespoke else "res://assets/art/char_mirror_warden_n.png"
-	)
+	var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_astral_sovereign.png", "res://assets/art/char_astral_sovereign_n.png")
 	if tex != null:
 		_sprite.texture = tex
 		var ts := tex.get_size()
@@ -66,14 +62,7 @@ func _ready() -> void:
 	_mat.set_shader_parameter("rage_tint", 0.0)
 	_mat.set_shader_parameter("rage_color", Color(1.0, 0.72, 0.24, 1.0))
 	_mat.set_shader_parameter("emissive_boost", 1.04)
-	if has_bespoke:
-		_mat.set_shader_parameter("recolor_amount", 0.0)
-	else:
-		# Temporary obsidian-and-gold astral palette until bespoke char_astral_sovereign.png drops in
-		_mat.set_shader_parameter("recolor_amount", 0.88)
-		_mat.set_shader_parameter("recolor_dark", Color(0.10, 0.07, 0.05, 1.0))
-		_mat.set_shader_parameter("recolor_mid", Color(0.58, 0.40, 0.16, 1.0))
-		_mat.set_shader_parameter("recolor_bright", Color(1.0, 0.90, 0.56, 1.0))
+	_mat.set_shader_parameter("recolor_amount", 0.0)
 	_mat.set_shader_parameter("breathe_amp", 0.020)
 	_mat.set_shader_parameter("breathe_speed", 2.6)
 	_sprite.material = _mat
@@ -357,14 +346,11 @@ func _enter_recover() -> void:
 
 
 func _draw() -> void:
-	# Golden cracked astral halo behind boss helmet
-	var halo_c := Vector2(0.0, -158.0)
-	var halo_r := 64.0 + sin(_anim_time * 3.0) * 3.0
-	draw_arc(halo_c, halo_r, 0.25, PI * 1.85, 32, Color(1.0, 0.84, 0.36, 0.55 if _phase == 2 else 0.32), 3.0, true)
-	draw_arc(halo_c, halo_r + 10.0, -_anim_time * 0.9, -_anim_time * 0.9 + PI * 1.2, 24, Color(1.0, 0.94, 0.62, 0.42 if _phase == 2 else 0.20), 1.8, true)
-
-	# Phase 2 radiant astral wing arcs
+	# Phase 2 radiant astral wing arcs & spinning outer halo ring (bespoke sprite already owns the helm halo)
 	if _phase == 2:
+		var halo_c := Vector2(8.0 * (-_facing), -262.0)
+		var halo_r := 52.0 + sin(_anim_time * 3.0) * 3.0
+		draw_arc(halo_c, halo_r, -_anim_time * 1.1, -_anim_time * 1.1 + PI * 1.3, 24, Color(1.0, 0.92, 0.56, 0.52), 2.2, true)
 		var flap := sin(_anim_time * 5.2) * 0.14
 		for side in [-1.0, 1.0]:
 			var pts := PackedVector2Array([

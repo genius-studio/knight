@@ -844,9 +844,12 @@ func _test_phase4_packaging() -> void:
 	GameState.deserialize_meta(saved_osp)
 
 	print("[12] Heroine Secondary Poses & Biome 3 (Ashen Spire)")
-	for pose_stem in ["heroine_wall_slide", "heroine_hurt", "heroine_death"]:
+	for pose_stem in ["heroine_wall_slide", "heroine_hurt", "heroine_death", "heroine_parry_stance", "heroine_up_slash", "heroine_down_pogo"]:
 		_assert(FileAccess.file_exists("res://assets/art/heroine/%s.png" % pose_stem), "Heroine pose exists: %s.png" % pose_stem)
 		_assert(FileAccess.file_exists("res://assets/art/heroine/%s_n.png" % pose_stem), "Heroine normal exists: %s_n.png" % pose_stem)
+	_assert(FileAccess.file_exists("res://assets/art/bg_ashen_spire_far.png"), "Biome 3 vista exists: bg_ashen_spire_far.png")
+	_assert(FileAccess.file_exists("res://assets/art/char_astral_sovereign.png"), "Final Boss sprite exists: char_astral_sovereign.png")
+	_assert(FileAccess.file_exists("res://assets/art/char_astral_sovereign_n.png"), "Final Boss normal exists: char_astral_sovereign_n.png")
 	_assert(HeroineRig.POSE_KEYS.size() == 16, "HeroineRig reserves all 16 pose slots")
 	_assert(FileAccess.file_exists("res://assets/audio/bgm_ashen_spire.wav") and AudioManager.SFX_NAMES.has("bgm_ashen_spire"), "bgm_ashen_spire.wav exists & registered")
 	_assert(RunGenerator.MAX_ACT_DEPTH == 3, "3-Act progression caps at Depth 3")

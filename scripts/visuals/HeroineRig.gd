@@ -165,9 +165,6 @@ func _apply_pose(pose_key: String) -> void:
 	if _body_sp == null:
 		return
 	var tex: Texture2D = _pose_lit.get(pose_key, null)
-	if tex == null and (pose_key == "up_slash" or pose_key == "down_pogo" or pose_key == "parry_stance"):
-		tex = _pose_lit.get("slash", null)
-		pose_key = "slash"
 	if tex == null:
 		tex = _pose_lit.get("idle", null)
 		pose_key = "idle"

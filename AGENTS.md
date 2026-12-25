@@ -73,7 +73,7 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 
 ### Key Directories
 - `assets/art/` — painted vistas, tiles, props, enemies, and Sobel normal maps (`_n.png`).
-- `assets/art/heroine/` — 13 active hand-painted silver-haired heroine poses (+ `_n.png`, incl. `wall_slide`, `hurt`, `death`; 3 more queued: `parry_stance`, `up_slash`, `down_pogo`) and 3 weapon icons (`weapon_{nail,daggers,greatsword}.png`).
+- `assets/art/heroine/` — 16 hand-painted silver-haired heroine poses (+ `_n.png`, incl. 4-frame run + `wall_slide`, `hurt`, `death`, `parry_stance`, `up_slash`, `down_pogo`) and 3 weapon icons (`weapon_{nail,daggers,greatsword}.png`).
 - `assets/audio/` — 51 procedural WAVs (4 orchestral stereo BGM loops incl. `bgm_ashen_spire.wav` + combat stem + HK SFX/foley + 4 distinct enemy telegraph cues).
 - `data/` — JSON definitions + `data/i18n/{en,zh_CN}.json`.
 - `shaders/` — `ori_terrain`, `sprite_living`, `ground_mist`, `vignette_grade`, `shockwave`, `water_shimmer`, `spell_wisp`, `god_rays`, `slash_arc`, etc.
