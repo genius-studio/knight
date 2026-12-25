@@ -1,6 +1,6 @@
 # Project Knight (`knight`)
 
-[![Version](https://img.shields.io/badge/version-v0.1.1-5ef2ff)](#)
+[![Version](https://img.shields.io/badge/version-v0.1.2-5ef2ff)](#)
 [![Engine](https://img.shields.io/badge/Godot-4.8-478cbf)](https://godotengine.org/)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](#prebuilt-releases--unsigned-binary-note)
 [![Code License](https://img.shields.io/badge/code-MIT-green)](LICENSE)

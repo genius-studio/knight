@@ -708,7 +708,7 @@ func _test_phase4_packaging() -> void:
 		dir.remove("test_run_report.json")
 
 	var game_ver := GameState.get_game_version()
-	_assert(game_ver == "0.1.1", "Game version single source of truth is 0.1.1 (got %s)" % game_ver)
+	_assert(game_ver == "0.1.2", "Game version single source of truth is 0.1.2 (got %s)" % game_ver)
 	_assert(FileAccess.file_exists("res://export_presets.cfg"), "export_presets.cfg exists")
 	var ef := FileAccess.open("res://export_presets.cfg", FileAccess.READ)
 	var etxt := ef.get_as_text() if ef != null else ""

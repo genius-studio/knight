@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Project Knight — Vertical Slice"
-config/version="0.1.1"
+config/version="0.1.2"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://assets/art/app_icon.png"

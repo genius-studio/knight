@@ -223,7 +223,7 @@ func end_run(victory: bool = false) -> void:
 
 
 func get_game_version() -> String:
-	return String(ProjectSettings.get_setting("application/config/version", "0.1.1"))
+	return String(ProjectSettings.get_setting("application/config/version", "0.1.2"))
 
 
 func export_run_report(summary: Dictionary, path: String = "user://last_run_report.json") -> bool:
