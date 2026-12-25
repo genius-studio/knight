@@ -1,0 +1,66 @@
+# 现在：项目全景俯瞰 — Project Knight (`knight`)
+
+> **文档定位**：从高层俯瞰项目“现在是什么样”（不堆代码行级细节，3 分钟建立全局心智模型）。  
+> **配套阅读**：过去避坑 → [LESSONS.md](LESSONS.md) · 未来规划 → [RELEASE_PLAN.md](RELEASE_PLAN.md) · 玩法设计 → [GDD.md](GDD.md)
+
+---
+
+## 一、核心定位与系统闭环
+
+**Godot 4.8 打造的 2D 动作肉鸽** —— *《精灵与萤火意志 × 终焉之莉莉》唯美手绘氛围 ×《空洞骑士》紧致战斗与音效 ×《死亡细胞》高重玩肉鸽循环*。
+
+```mermaid
+flowchart LR
+    ATMO["视觉氛围与音频<br/>Ori视差 / 法线光影 / 4轨自适应BGM"] --> LOOP["核心局内循环<br/>3大生态区 • 5房随机路径 • 双Boss池"]
+    CTRL["操作与战斗内核<br/>WASD+HK手柄 / 弹反 / 下劈 / 能量法术"] --> LOOP
+    BUILD["构筑与探索系统<br/>12武器 • 40遗物 • 6卷轴 • 跑酷可选奖励"] --> LOOP
+    LOOP --> META["局外成长与模式<br/>12圣所升级 • 图鉴/皮肤 • Boss Rush / 每日挑战 / 3存档槽"]
+    META --> LOOP
+```
+
+---
+
+## 二、核心规模快照
+
+| 维度 | 当前状态 |
+|---|---|
+| **关卡与生态** | **3 大生态区**（微光林 / 琉璃温室 / 烬光圣殿）· **42 个房间**（含 **30 个**高纵深无浮岛战斗房、**6 座** Boss 竞技场） |
+| **敌人矩阵** | **24 个敌人条目**（6 正式 Boss · 3 中 Boss · 15 常规怪）；**15 个已完成独立手绘立绘**（含全部 Boss/中 Boss），剩余 9 个已预埋自动加载 |
+| **构筑与玩法** | **12 把武器**（独立挥砍轮廓）· **40 件遗物**（含免死复生/毒云/拼刀回血等质变）· **6 词缀** · **6 卷轴** · **12 圣所永久升级** |
+| **互动与跑酷** | 弹跳菌 / 上升气流 / 周期火焰喷口 / 血祭祭坛 / 限时试炼宝箱 / **限时微光币链** / **高空跑酷宝箱** / 营地实时 DPS 木桩 |
+| **模式与体验** | 标准闯关（飞升 0–3）· **Boss Rush（6 Boss 连战）** · **每日固定种子挑战** · **3 独立存档槽** · 6 步渐进式新手引导 · 显示/辅助/改键设置 |
+| **工程质量** | 中英双语严格对齐（`en` / `zh_CN`）· **689+ 自动化测试全绿** · 9 张自动实机截图 · GitHub Actions 三平台 CI 导出 |
+
+---
+
+## 三、模块边界（职责一目了然）
+
+- **全局服务层（`scripts/autoload/`）**：配置加载（`DataLoader`）、设置与显示/改键（`SettingsManager`）、实机遥测（`DebugLogger`）、国际化与 CJK 字体（`LocaleManager`）、设备识别（`InputDeviceTracker`）、音频与自适应音乐（`AudioManager`）、状态与 3 槽原子存档（`GameState`）。
+- **表现层（`scripts/visuals/`）**：`HeroineRig`（16 姿势主角）、`OriAtmosphere`（视差与生态色温）、`SpellFX` / `SlashFX`（着色器法术与武器轮廓）。
+- **战斗与关卡层**：`scripts/player/`（打击感与物理）、`scripts/enemies/`（`EnemyBase` 攻击令牌上限 `2`、撞墙击飞、防卡死瞬移 + 23 个敌人/Boss）、`scripts/world/`（随机路径、地形搭建、跑酷与互动机关）。
+- **界面与编排层**：`scripts/ui/`（统一聚焦/滚动/取消协议，支持键鼠/手柄切换与移动端安全区）、`scripts/Main.gd`（主控与 `--capture-preview`）。
+
+---
+
+## 四、目录、物理层与验证速查
+
+### 核心目录
+- `assets/art/` — 手绘远景、地块、道具、15 个敌人手绘立绘及法线图（`heroine/` 含 16 张主角姿势帧）
+- `assets/audio/` — 51 个程序合成 WAV（4 首 BGM 循环 + 战斗叠加轨 + HK 风格 SFX + 4 类预警音）
+- `data/` — JSON 配置（42 房 / 24 敌人 / 12 武器 / 40 遗物 / 6 词缀 / 12 升级）与 `i18n/{en,zh_CN}.json`
+- `shaders/`、`tests/`（`TestRunner.tscn`）、`tools/`（音效/美术/图标/试玩日志分析脚本）
+
+### 物理碰撞层
+| 层号 | 位值 | 用途 | 层号 | 位值 | 用途 |
+|---:|---:|---|---:|---:|---|
+| 1 | 1 | `World` 实心地面/高台/墙体 | 5 | 16 | `PlayerHitbox` 斩击/法术判定 |
+| 2 | 2 | `OneWay` 可下穿浮台 | 6 | 32 | `EnemyHitbox` 攻击/弹幕/火口 |
+| 3 | 4 | `Player` 主角 | 7 | 64 | `Interactable` 门/宝箱/音叉/弹跳菌/气流 |
+| 4 | 8 | `Enemy` 敌人 | 8 | 128 | `Collectible` 微光球掉落物 |
+
+### 常用验证命令
+```bash
+godot --headless --path . --editor --quit                    # 导入资产
+godot --headless --path . res://tests/TestRunner.tscn        # 全量无头测试（须 0 failed）
+godot --path . -- --capture-preview --locale=zh_CN           # 生成 9 张实机截图（须 0 泄漏）
+```

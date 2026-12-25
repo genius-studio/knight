@@ -1405,7 +1405,7 @@ func _test_milestone_c_expansion() -> void:
 	ob_hud.queue_free()
 	GameState.deserialize_meta(saved_ob)
 
-	# Parkour Optional Rewards: SpiritCoinTrail, ParkourChest, 6 rooms, CORE_OVERVIEW.md
+	# Parkour Optional Rewards: SpiritCoinTrail, ParkourChest, 6 rooms, Past/Present/Future core docs
 	var saved_pk := GameState.serialize_meta()
 	GameState.start_new_run(6060)
 	GameState.soul = 20.0
@@ -1440,4 +1440,4 @@ func _test_milestone_c_expansion() -> void:
 		if not (rm.get("coin_trails", []) as Array).is_empty() or not (rm.get("parkour_chests", []) as Array).is_empty():
 			pk_room_count += 1
 	_assert(pk_room_count >= 6, "At least 6 tall rooms host optional parkour rewards (%d)" % pk_room_count)
-	_assert(FileAccess.file_exists("res://docs/CORE_OVERVIEW.md"), "Chinese core developer overview exists: docs/CORE_OVERVIEW.md")
+	_assert(FileAccess.file_exists("res://docs/LESSONS.md") and FileAccess.file_exists("res://docs/OVERVIEW.md") and FileAccess.file_exists("res://docs/RELEASE_PLAN.md"), "Three core developer docs exist: LESSONS / OVERVIEW / RELEASE_PLAN")

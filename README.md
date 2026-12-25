@@ -99,9 +99,13 @@ In the interest of full transparency for open-source contributors and players:
 See **[CREDITS.md](CREDITS.md)** for full provenance details.
 
 ## Contributing & Documentation
-- **[docs/CORE_OVERVIEW.md](docs/CORE_OVERVIEW.md)** — Core Developer Overview (Past lessons / Present architecture / Future roadmap, zh_CN)
+Core Developer Docs (zh_CN — **Past / Present / Future**):
+- **[docs/LESSONS.md](docs/LESSONS.md)** — **Past**: Key lessons learned & permanent engineering guardrails
+- **[docs/OVERVIEW.md](docs/OVERVIEW.md)** — **Present**: High-level project overview, scale snapshot & quick reference
+- **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** — **Future**: Strategic roadmap & Demo → EA → 1.0 release checklist
+
+Design & Community:
 - **[docs/GDD.md](docs/GDD.md)** — Game Design Document (Parkour optional rewards & heroine wardrobe design, zh_CN)
-- **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** — Commercial release checklist (Demo → EA → 1.0, zh_CN)
 - **[AGENTS.md](AGENTS.md)** — AI agent hand-off guide & engineering invariants (zh_CN)
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — How to submit bugs, translations, and pull requests
 - **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** — Community guidelines

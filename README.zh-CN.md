@@ -99,9 +99,13 @@ python3 tools/generate_sfx.py
 详见 **[CREDITS.md](CREDITS.md)**。
 
 ## 核心文档索引
-- **[docs/CORE_OVERVIEW.md](docs/CORE_OVERVIEW.md)** — 核心开发者总览（过去踩坑 / 现在全景 / 未来路线图 + 目录与物理层速查）
+**给核心开发者看的三联文档（过去 / 现在 / 未来）：**
+- **[docs/LESSONS.md](docs/LESSONS.md)** — **过去**：关键经验与避坑法则（避免重复踩坑，不记流水账）
+- **[docs/OVERVIEW.md](docs/OVERVIEW.md)** — **现在**：项目全景俯瞰（架构图、规模快照、目录与物理层速查）
+- **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** — **未来**：战略路线图与 Demo → EA → 1.0 商业验收清单
+
+**玩法设计与协作规范：**
 - **[docs/GDD.md](docs/GDD.md)** — 玩法与收集设计案（跑酷可选奖励、主角服装与饰品分层设计）
-- **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** — 商业发售验收清单（Demo → EA → 1.0 + 已完成里程碑速览）
 - **[AGENTS.md](AGENTS.md)** — 协作规范、工程红线与常用命令
 
 ## 开源协议

@@ -1,6 +1,6 @@
 # 游戏设计案（GDD）— Project Knight (`knight`)
 
-> 本文档定义核心玩法体验、跑酷可选奖励体系及主角外观收集设计。项目全景见 [CORE_OVERVIEW.md](CORE_OVERVIEW.md)，商业化验收清单见 [RELEASE_PLAN.md](RELEASE_PLAN.md)。
+> 本文档定义核心玩法体验、跑酷可选奖励体系及主角外观收集设计。核心开发者三联文档：过去 → [LESSONS.md](LESSONS.md) · 现在 → [OVERVIEW.md](OVERVIEW.md) · 未来 → [RELEASE_PLAN.md](RELEASE_PLAN.md)。
 
 ---
 

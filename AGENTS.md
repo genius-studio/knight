@@ -1,6 +1,6 @@
 # AGENTS.md — Project Knight (`knight`)
 
-面向**新会话 AI Agent** 与**协作者**的项目接力指南。高层全景请先看 **[docs/CORE_OVERVIEW.md](docs/CORE_OVERVIEW.md)**。
+面向**新会话 AI Agent** 与**协作者**的项目接力指南。核心开发者三联文档：过去 **[docs/LESSONS.md](docs/LESSONS.md)** · 现在 **[docs/OVERVIEW.md](docs/OVERVIEW.md)** · 未来 **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)**。
 
 ## 0. 核心工程原则（无条件遵守）
 1. **长期最优，零历史包袱**：始终优先选择干净、可维护的长期架构，不做临时兼容补丁或死代码绕路；替换信号/接口/资产时同步清理旧代码与所有调用方。
@@ -85,7 +85,8 @@ python3 tools/generate_sfx.py
 | 展会纯新手 | **9.1 / 10** | **APPROVED** |
 | 音频与音乐制作人 | **9.1 / 10** | **APPROVED** |
 
-## 5. 文档索引（`docs/` 精简为 3 份核心文档）
-- **[docs/CORE_OVERVIEW.md](docs/CORE_OVERVIEW.md)** — 核心开发者总览（过去 / 现在 / 未来 + 目录与物理层速查）
-- **[docs/GDD.md](docs/GDD.md)** — 玩法与收集系统设计案（含跑酷可选奖励 & 主角服装/饰品设计定案）
-- **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** — Demo → EA → 1.0 商业验收清单与已完成里程碑速览
+## 5. 文档索引
+- **[docs/LESSONS.md](docs/LESSONS.md)** — 过去：关键经验与避坑法则（防踩坑，不记流水账）
+- **[docs/OVERVIEW.md](docs/OVERVIEW.md)** — 现在：项目全景俯瞰（架构图、规模快照、目录与物理层速查）
+- **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** — 未来：战略路线图、Demo → EA → 1.0 商业验收清单与里程碑速览
+- **[docs/GDD.md](docs/GDD.md)** — 玩法与收集系统设计案（跑酷可选奖励 & 主角服装/饰品设计定案）
