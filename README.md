@@ -102,7 +102,7 @@ See **[CREDITS.md](CREDITS.md)** for full provenance details.
 Core Developer Docs (zh_CN — **Past / Present / Future**):
 - **[docs/LESSONS.md](docs/LESSONS.md)** — **Past**: Key lessons learned & permanent engineering guardrails
 - **[docs/OVERVIEW.md](docs/OVERVIEW.md)** — **Present**: High-level project overview, scale snapshot & quick reference
-- **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** — **Future**: Strategic roadmap & Demo → EA → 1.0 release checklist
+- **[docs/ROADMAP.md](docs/ROADMAP.md)** — **Future**: Strategic roadmap & Demo → EA → 1.0 release checklist
 
 Design & Community:
 - **[docs/GDD.md](docs/GDD.md)** — Game Design Document (Parkour optional rewards & heroine wardrobe design, zh_CN)

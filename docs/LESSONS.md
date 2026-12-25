@@ -1,7 +1,7 @@
 # 过去：关键经验与避坑法则 — Project Knight (`knight`)
 
 > **文档定位**：核心开发者必读的**防踩坑清单**（**不记流水账**，只留未来最容易复发的高价值教训与吸收的外部最佳实践）。  
-> **配套阅读**：现在全景 → [OVERVIEW.md](OVERVIEW.md) · 未来规划 → [RELEASE_PLAN.md](RELEASE_PLAN.md) · 玩法设计 → [GDD.md](GDD.md)
+> **配套阅读**：现在全景 → [OVERVIEW.md](OVERVIEW.md) · 未来规划 → [ROADMAP.md](ROADMAP.md) · 玩法设计 → [GDD.md](GDD.md)
 
 ---
 

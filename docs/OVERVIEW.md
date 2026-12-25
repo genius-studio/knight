@@ -1,7 +1,7 @@
 # 现在：项目全景俯瞰 — Project Knight (`knight`)
 
 > **文档定位**：从高层俯瞰项目“现在是什么样”（不堆代码行级细节，3 分钟建立全局心智模型）。  
-> **配套阅读**：过去避坑 → [LESSONS.md](LESSONS.md) · 未来规划 → [RELEASE_PLAN.md](RELEASE_PLAN.md) · 玩法设计 → [GDD.md](GDD.md)
+> **配套阅读**：过去避坑 → [LESSONS.md](LESSONS.md) · 未来规划 → [ROADMAP.md](ROADMAP.md) · 玩法设计 → [GDD.md](GDD.md)
 
 ---
 
