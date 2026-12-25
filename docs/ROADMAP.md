@@ -53,10 +53,11 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 16-p
   - `char_moss_colossus`, `char_void_reaver`, `char_hollowed_stag`, `char_shade_assassin` (3 Mini-Bosses + Shade Assassin)
 - [ ] **Remaining Bespoke Enemy Art (9 queued for Wave 3/4)**:
   - `char_ember_juggernaut`, `char_crystal_weaver`, `char_gale_harpy`, `char_aether_jelly`, `char_ash_gargoyle`, `char_thorn_crawler`, `char_frost_lancer`, `char_plague_bomber`, `char_rune_sentinel` (+ `_n.png`).
-- [x] **Milestone A/B Non-Human Systems Pass (`573 passed, 0 failed`)**:
+- [x] **Milestone A/B/C Non-Human Systems Pass (`675 passed, 0 failed`)**:
   - Distinct Biome 2/3 terrain palettes & architectural trim (`RoomBuilder.gd`), Boss Intro letterbox & Boss Victory banners (`HUD.gd`), `EnemyBase` attack-token coordinator (`MAX_CONCURRENT_ATTACKERS = 2`) & Wall-Slam knockback bonus damage/stagger.
   - `PauseUI` Display tab + `SettingsManager` (`window_mode`, `vsync_enabled`, `fps_cap`, `colorblind_high_contrast`).
-  - Interactive props (`BounceFlora`, `GambleShrine`, `TrainingDummy` with live 3s DPS readout), **30 rooms** (18 tall zero-floating-island combat rooms), **9 weapons**, **28 relics**, **9 Sanctuary upgrades**, **Boss Rush Mode** (all 6 bosses), and Victory Credits in `RunEndUI`.
+  - Interactive props (`BounceFlora`, `WindUpdraft`, `FlameVent`, `GambleShrine`, `TrainingDummy` with live 3s DPS readout), **42 rooms** (30 tall zero-floating-island combat rooms, 10 per biome), **12 weapons** (all distinct `SlashFX`), **40 relics**, **12 Sanctuary upgrades**, **Boss Rush**, **Daily Seed Challenge**, **3 Save Slots**, and Victory Credits in `RunEndUI`.
+  - All 5 remaining enemy scripts (`EmberJuggernaut`, `ThornCrawler`, `FrostLancer`, `PlagueBomber`, `RuneSentinel`) wired to auto-load `assets/art/char_<id>.png` (+ `_n.png`) whenever Wave 3/4 art drops in (currently blocked by Nano Banana quota reset + 503).
 - [x] **Dual Boss Pool Expansion (6 Full Bosses, 3 Mini-Bosses, 24 Enemy Entries)**:
   - Added **3 new full Bosses + 3 dedicated Boss arenas** (dual exit portals before Room 5 so players can pick either Biome Boss, deterministic per-seed default):
     - Biome 1: `MyceliumMatriarch` (`mycelium_sanctuary`, `660 HP`, 5-way spore fan + parryable tentacle sweep + lantern bomb rain + Phase 2 homing wisps).

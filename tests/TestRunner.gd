@@ -19,6 +19,7 @@ func _ready() -> void:
 	_test_phase2_and_3()
 	_test_phase4_packaging()
 	_test_milestone_a_and_b()
+	_test_milestone_c_expansion()
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
@@ -1011,7 +1012,7 @@ func _test_phase4_packaging() -> void:
 			if (rm.get("solids", []) as Array).size() < 6 and float(rm.get("height", 1080.0)) < 1350.0:
 				sculpted_ok = false
 				printerr("    Flat room missing interior solids: %s" % String(rm.get("id", "?")))
-	_assert(sculpted_ok and non_boss_cnt == 24, "All 24 non-boss rooms contain sculpted HK solid architecture (%d)" % non_boss_cnt)
+	_assert(sculpted_ok and non_boss_cnt == 36, "All 36 non-boss rooms contain sculpted HK solid architecture (%d)" % non_boss_cnt)
 
 	print("[14] Terrain Alignment, 3 New Enemies, 6-Scroll Pool & UI Focus Robustness")
 	_assert(tall_cnt >= 5, "At least 5 high-verticality rooms (height >= 1350) defined (%d)" % tall_cnt)
@@ -1083,7 +1084,7 @@ func _test_phase4_packaging() -> void:
 			if float(rm.get("height", 1080.0)) < 1380.0 or not (rm.get("one_way", []) as Array).is_empty():
 				all_combat_tall_no_float = false
 				printerr("    Combat room failed vertical/no-float rule: %s h=%s ow=%d" % [String(rm.get("id", "?")), str(rm.get("height")), (rm.get("one_way", []) as Array).size()])
-	_assert(combat_count == 18 and all_combat_tall_no_float, "All 18 combat rooms are tall (h>=1380) with zero floating islands")
+	_assert(combat_count == 30 and all_combat_tall_no_float, "All 30 combat rooms are tall (h>=1380) with zero floating islands")
 	_assert(crystal_limits_ok, "Boss rooms have 0 crystals and all other rooms have <= 1 crystal")
 
 	# Boss & mini-boss HP boosts
@@ -1251,10 +1252,10 @@ func _test_phase4_packaging() -> void:
 
 func _test_milestone_a_and_b() -> void:
 	print("[17] Milestone A/B: 30 Rooms, Build Depth, Boss Rush, Attack Tokens, Display & Props")
-	_assert(DataLoader.rooms.size() == 30, "Exactly 30 rooms defined across 3 biomes (%d)" % DataLoader.rooms.size())
-	_assert(DataLoader.weapons.size() == 9, "Exactly 9 weapons defined (%d)" % DataLoader.weapons.size())
-	_assert(DataLoader.relics.size() == 28, "Exactly 28 relics defined (%d)" % DataLoader.relics.size())
-	_assert(DataLoader.upgrades.size() == 9, "Exactly 9 Sanctuary upgrades defined (%d)" % DataLoader.upgrades.size())
+	_assert(DataLoader.rooms.size() == 42, "Exactly 42 rooms defined across 3 biomes (%d)" % DataLoader.rooms.size())
+	_assert(DataLoader.weapons.size() == 12, "Exactly 12 weapons defined (%d)" % DataLoader.weapons.size())
+	_assert(DataLoader.relics.size() == 40, "Exactly 40 relics defined (%d)" % DataLoader.relics.size())
+	_assert(DataLoader.upgrades.size() == 12, "Exactly 12 Sanctuary upgrades defined (%d)" % DataLoader.upgrades.size())
 
 	# New weapon SlashFX archetypes instantiate cleanly
 	var new_w_ids: Array[String] = ["eclipse_scythe", "tempest_twinblades", "obsidian_hammer"]
@@ -1319,3 +1320,66 @@ func _test_milestone_a_and_b() -> void:
 	for stem in ["char_mycelium_matriarch", "char_eclipse_sol", "char_eclipse_umbra", "char_prism_seraph", "char_hollowed_stag", "char_moss_colossus", "char_shade_assassin", "char_void_reaver"]:
 		_assert(FileAccess.file_exists("res://assets/art/%s.png" % stem), "Processed sprite exists: %s.png" % stem)
 		_assert(FileAccess.file_exists("res://assets/art/%s_n.png" % stem), "Processed normal exists: %s_n.png" % stem)
+
+
+func _test_milestone_c_expansion() -> void:
+	print("[18] 42 Rooms, 12 Weapons, 40 Relics, 12 Upgrades, Wind/Flame Props, Daily Seed & Save Slots")
+	# 3 new weapons + distinct SlashFX archetypes instantiate cleanly
+	var extra_w: Array[String] = ["astral_spear", "sun_chakram", "void_sawblade"]
+	for wid in extra_w:
+		_assert(not DataLoader.get_weapon(wid).is_empty(), "Expanded weapon loaded: " + wid)
+		var sfx := SlashFX.new()
+		sfx.setup(1.0, "side", 2, false, wid, Color.CYAN)
+		sfx.free()
+
+	# WindUpdraft & FlameVent props instantiate cleanly
+	var wu := WindUpdraft.new()
+	wu.setup(110.0, 420.0, -780.0)
+	add_child(wu)
+	_assert(wu.updraft_height == 420.0, "WindUpdraft configures cleanly")
+	wu.queue_free()
+
+	var fv := FlameVent.new()
+	fv.setup(16.0, 190.0, 3.0)
+	add_child(fv)
+	fv._physics_process(0.05)
+	_assert(fv.is_erupting(), "FlameVent enters ERUPT state cleanly at phase offset")
+	fv.queue_free()
+
+	# New upgrades & Phoenix Plume single-use revive
+	var saved_m := GameState.serialize_meta()
+	var saved_s := SettingsManager.serialize()
+	GameState.deserialize_meta({ "upgrade_ranks": { "boss_slayer": 2, "starting_gold": 2, "second_wind": 1 } })
+	GameState.start_new_run(5150)
+	_assert(GameState.run_motes == 50, "starting_gold rank 2 starts run with +50 Run Motes")
+	_assert(is_equal_approx(float(GameState.get_stat_modifiers()["boss_dmg_mult"]), 1.20), "boss_slayer rank 2 grants +20%% boss damage")
+	GameState.add_relic("phoenix_feather")
+	GameState.hp = 15.0 # below 25% OSP threshold so Phoenix triggers directly
+	GameState._osp_ready = false
+	var died_px := GameState.take_damage(40.0, "test_lethal")
+	_assert(not died_px and GameState.phoenix_revive_used and GameState.hp >= 40.0, "Phoenix Plume revives once from lethal hit at 45%% HP")
+	GameState._osp_ready = false
+	GameState.hp = 15.0
+	var died_px2 := GameState.take_damage(40.0, "test_lethal2")
+	_assert(died_px2 and is_equal_approx(GameState.hp, 0.0), "Phoenix Plume cannot revive twice in the same run")
+
+	# Daily Seed determinism
+	var d1 := GameState.get_daily_seed_info()
+	var d2 := GameState.get_daily_seed_info()
+	_assert(String(d1["date"]).length() == 10 and int(d1["seed"]) == int(d2["seed"]) and int(d1["seed"]) > 0, "Daily seed info is deterministic & formatted YYYY-MM-DD")
+
+	# Multi-slot save path separation & switch_save_slot round-trip (uses slot 3 temp, then cleans up)
+	_assert(GameState.get_save_path(1) == "user://save_data.json" and GameState.get_save_path(2) == "user://save_data_slot2.json" and GameState.get_save_path(3) == "user://save_data_slot3.json", "Save slot paths are strictly isolated")
+	var orig_slot := SettingsManager.active_save_slot
+	SettingsManager.active_save_slot = 3
+	GameState.deserialize_meta({ "bank_motes": 321 })
+	GameState.save_meta(GameState.get_save_path(3))
+	GameState.deserialize_meta({})
+	GameState.load_meta(GameState.get_save_path(3))
+	_assert(GameState.bank_motes == 321, "Save slot 3 round-trips bank_motes independently")
+	var dir := DirAccess.open("user://")
+	if dir != null and FileAccess.file_exists("user://save_data_slot3.json"):
+		dir.remove("save_data_slot3.json")
+	SettingsManager.deserialize(saved_s)
+	SettingsManager.active_save_slot = orig_slot
+	GameState.deserialize_meta(saved_m)

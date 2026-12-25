@@ -32,6 +32,8 @@ var _fade_rect: ColorRect
 var _transitioning: bool = false
 var _start_btn: Button
 var _boss_rush_btn: Button
+var _daily_btn: Button
+var _slot_btn: Button
 var _codex_title_btn: Button
 var _title_lbl: Label
 var _title_sub: Label
@@ -246,13 +248,13 @@ func _build_title_overlay() -> void:
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	center.offset_top = 68
-	center.offset_bottom = 490
+	center.offset_top = 32
+	center.offset_bottom = 450
 	_title_layer.add_child(center)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 12)
+	vb.add_theme_constant_override("separation", 8)
 	center.add_child(vb)
 
 	var serif := LocaleManager.get_ui_font(true)
@@ -295,7 +297,7 @@ func _build_title_overlay() -> void:
 	var btn_box := CenterContainer.new()
 	vb.add_child(btn_box)
 	var btns := VBoxContainer.new()
-	btns.add_theme_constant_override("separation", 12)
+	btns.add_theme_constant_override("separation", 7)
 	btn_box.add_child(btns)
 
 	var btn_normal := StyleBoxFlat.new()
@@ -334,11 +336,15 @@ func _build_title_overlay() -> void:
 	)
 	btns.add_child(_start_btn)
 
+	var mode_row := HBoxContainer.new()
+	mode_row.add_theme_constant_override("separation", 8)
+	btns.add_child(mode_row)
+
 	_boss_rush_btn = Button.new()
-	_boss_rush_btn.text = LocaleManager.t("ui.title.boss_rush_btn", "Boss Rush (6 Bosses)")
-	_boss_rush_btn.custom_minimum_size = Vector2(284, 42)
+	_boss_rush_btn.text = LocaleManager.t("ui.title.boss_rush_btn", "Boss Rush")
+	_boss_rush_btn.custom_minimum_size = Vector2(138, 40)
 	_boss_rush_btn.add_theme_font_override("font", LocaleManager.get_ui_font(false))
-	_boss_rush_btn.add_theme_font_size_override("font_size", 16)
+	_boss_rush_btn.add_theme_font_size_override("font_size", 14)
 	_boss_rush_btn.add_theme_color_override("font_color", Color(1.0, 0.72, 0.56))
 	_boss_rush_btn.add_theme_stylebox_override("normal", btn_normal)
 	_boss_rush_btn.add_theme_stylebox_override("hover", btn_focus)
@@ -347,7 +353,39 @@ func _build_title_overlay() -> void:
 		AudioManager.play_sfx("ui_confirm", -2.0, 0.05)
 		_start_boss_rush()
 	)
-	btns.add_child(_boss_rush_btn)
+	mode_row.add_child(_boss_rush_btn)
+
+	_daily_btn = Button.new()
+	_daily_btn.text = LocaleManager.t("ui.title.daily_btn", "Daily Seed")
+	_daily_btn.custom_minimum_size = Vector2(138, 40)
+	_daily_btn.add_theme_font_override("font", LocaleManager.get_ui_font(false))
+	_daily_btn.add_theme_font_size_override("font_size", 14)
+	_daily_btn.add_theme_color_override("font_color", Color(0.56, 0.96, 0.88))
+	_daily_btn.add_theme_stylebox_override("normal", btn_normal)
+	_daily_btn.add_theme_stylebox_override("hover", btn_focus)
+	_daily_btn.add_theme_stylebox_override("focus", btn_focus)
+	_daily_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_confirm", -2.0, 0.05)
+		_start_daily_run()
+	)
+	mode_row.add_child(_daily_btn)
+
+	_slot_btn = Button.new()
+	_slot_btn.text = LocaleManager.tf("ui.title.slot_btn_fmt", [SettingsManager.active_save_slot], "Save Slot %d / 3")
+	_slot_btn.custom_minimum_size = Vector2(284, 34)
+	_slot_btn.add_theme_font_override("font", LocaleManager.get_ui_font(false))
+	_slot_btn.add_theme_font_size_override("font_size", 13)
+	_slot_btn.add_theme_color_override("font_color", Color(0.78, 0.88, 0.94))
+	_slot_btn.add_theme_stylebox_override("normal", btn_normal)
+	_slot_btn.add_theme_stylebox_override("hover", btn_focus)
+	_slot_btn.add_theme_stylebox_override("focus", btn_focus)
+	_slot_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_move", -3.0, 0.04)
+		var next_slot := (SettingsManager.active_save_slot % 3) + 1
+		GameState.switch_save_slot(next_slot)
+		_slot_btn.text = LocaleManager.tf("ui.title.slot_btn_fmt", [SettingsManager.active_save_slot], "Save Slot %d / 3")
+	)
+	btns.add_child(_slot_btn)
 
 	_codex_title_btn = Button.new()
 	_codex_title_btn.text = LocaleManager.t("ui.title.codex_btn", "Archive & Codex")
@@ -382,7 +420,7 @@ func _build_title_overlay() -> void:
 
 	_quit_btn = Button.new()
 	_quit_btn.text = LocaleManager.t("ui.title.quit", "Quit")
-	_quit_btn.custom_minimum_size = Vector2(284, 44)
+	_quit_btn.custom_minimum_size = Vector2(284, 38)
 	_quit_btn.add_theme_font_override("font", serif)
 	_quit_btn.add_theme_font_size_override("font_size", 17)
 	_quit_btn.add_theme_color_override("font_color", Color(0.84, 0.88, 0.84))
@@ -422,7 +460,11 @@ func _refresh_title_locale() -> void:
 	if _start_btn != null:
 		_start_btn.text = LocaleManager.t("ui.title.begin", "Begin Journey")
 	if _boss_rush_btn != null:
-		_boss_rush_btn.text = LocaleManager.t("ui.title.boss_rush_btn", "Boss Rush (6 Bosses)")
+		_boss_rush_btn.text = LocaleManager.t("ui.title.boss_rush_btn", "Boss Rush")
+	if _daily_btn != null:
+		_daily_btn.text = LocaleManager.t("ui.title.daily_btn", "Daily Seed")
+	if _slot_btn != null:
+		_slot_btn.text = LocaleManager.tf("ui.title.slot_btn_fmt", [SettingsManager.active_save_slot], "Save Slot %d / 3")
 	if _codex_title_btn != null:
 		_codex_title_btn.text = LocaleManager.t("ui.title.codex_btn", "Archive & Codex")
 	if _lang_btn != null:
@@ -482,6 +524,35 @@ func _start_boss_rush() -> void:
 	GameState.run_rooms = RunGenerator.generate_boss_rush()
 	_load_room_index(0, false)
 	DebugLogger.log_event("boss_rush_start", {})
+
+
+func _start_daily_run() -> void:
+	var info := GameState.get_daily_seed_info()
+	get_tree().paused = false
+	_camera.clear_hitstop()
+	_pause_ui.visible = false
+	_codex_ui.visible = false
+	AudioManager.set_bgm_paused_filter(false)
+	_run_end_ui.visible = false
+	_relic_ui.visible = false
+	_upgrade_ui.visible = false
+	_scroll_ui.visible = false
+	_merchant_ui.visible = false
+	_confirm_ui.visible = false
+	_pending_curse_chest = null
+	_merchant_ui.reset_stock()
+	_hud.set_prompt_suppressed(false)
+	_in_title = false
+	_title_layer.visible = false
+	_hud.set_hud_visible(true)
+	_touch_ui.set_gameplay_active(true)
+	GameState.start_new_run(int(info["seed"]))
+	GameState.is_daily_run = true
+	GameState.daily_date_str = String(info["date"])
+	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
+	_load_room_index(0, false)
+	_player.controls_enabled = true
+	DebugLogger.log_event("daily_run_start", info)
 
 
 func _load_room_index(idx: int, with_fade: bool = true) -> void:

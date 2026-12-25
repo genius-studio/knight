@@ -30,7 +30,11 @@ func _ready() -> void:
 	add_child(col)
 
 	_sprite = Sprite2D.new()
-	var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_thorn_sentinel.png", "res://assets/art/char_thorn_sentinel_n.png")
+	var has_bespoke := ResourceLoader.exists("res://assets/art/char_ember_juggernaut.png")
+	var tex := GlowTextureFactory.make_lit_texture(
+		"res://assets/art/char_ember_juggernaut.png" if has_bespoke else "res://assets/art/char_thorn_sentinel.png",
+		"res://assets/art/char_ember_juggernaut_n.png" if has_bespoke else "res://assets/art/char_thorn_sentinel_n.png"
+	)
 	if tex != null:
 		_sprite.texture = tex
 		var ts := tex.get_size()
@@ -42,7 +46,7 @@ func _ready() -> void:
 	_mat.shader = load("res://shaders/sprite_living.gdshader")
 	_mat.set_shader_parameter("rim_color", Color(1.0, 0.56, 0.20, 1.0))
 	_mat.set_shader_parameter("rim_strength", 0.62)
-	_mat.set_shader_parameter("recolor_amount", 0.85)
+	_mat.set_shader_parameter("recolor_amount", 0.0 if has_bespoke else 0.85)
 	_mat.set_shader_parameter("recolor_dark", Color(0.14, 0.05, 0.04, 1.0))
 	_mat.set_shader_parameter("recolor_mid", Color(0.68, 0.24, 0.10, 1.0))
 	_mat.set_shader_parameter("recolor_bright", Color(1.0, 0.82, 0.36, 1.0))

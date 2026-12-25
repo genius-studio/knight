@@ -120,6 +120,22 @@ func setup(
 				_radius_x *= 1.12
 				_radius_y *= 1.32
 				_edge_color = _edge_color.lerp(Color(1.0, 0.72, 0.26, 0.98), 0.52)
+			"astral_spear":
+				_duration = 0.16
+				_radius_x *= 1.46
+				_radius_y *= 1.18
+				_edge_color = _edge_color.lerp(Color(0.48, 0.92, 1.0, 0.96), 0.45)
+			"sun_chakram":
+				_duration = 0.15
+				_radius_x *= 1.18
+				_radius_y *= 1.18
+				_edge_color = _edge_color.lerp(Color(1.0, 0.85, 0.34, 0.98), 0.50)
+			"void_sawblade":
+				_duration = 0.22
+				_thickness *= 1.36
+				_radius_x *= 1.20
+				_radius_y *= 1.20
+				_edge_color = _edge_color.lerp(Color(0.72, 0.42, 1.0, 0.98), 0.52)
 			"thorn_halberd":
 				_duration = 0.17
 				_radius_x *= 1.38
@@ -302,6 +318,55 @@ func _draw() -> void:
 					gpos + Vector2(0, gr),
 					gpos + Vector2(-gr * 0.65, 0),
 				]), Color(0.96, 0.98, 1.0, fade))
+
+		"eclipse_scythe":
+			# Wide sweeping crimson-obsidian scythe arc with dual-edge gleam
+			_draw_crescent(_radius_x * 1.12, _radius_y * 1.08, _start_angle, _end_angle, _thickness * 0.95, p, fade, _edge_color, _core_color)
+			_draw_crescent(_radius_x * 0.90, _radius_y * 0.88, _start_angle, _end_angle, _thickness * 0.42, p, fade * 0.9, Color(0.18, 0.08, 0.14, fade), Color(1.0, 0.42, 0.52, fade))
+
+		"tempest_twinblades":
+			# Rapid triple-ribbon wind-emerald cross slash
+			var off_t := Vector2(-_facing * 10.0, -8.0) if _slash_type == "side" else Vector2(-10.0, 0.0)
+			draw_set_transform(off_t, 0.32 * _facing, Vector2.ONE)
+			_draw_crescent(_radius_x, _radius_y * 0.82, _start_angle, _end_angle, _thickness * 0.82, p, fade, _edge_color, _core_color)
+			draw_set_transform(-off_t, -0.32 * _facing, Vector2.ONE)
+			_draw_crescent(_radius_x * 0.92, _radius_y * 0.76, _end_angle, _start_angle, _thickness * 0.72, p, fade * 0.94, Color(0.56, 1.0, 0.86, fade), _core_color)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		"obsidian_hammer":
+			# Heavy molten slam wedge + expanding radial shock arc
+			var c_h := _aim_dir() * lerpf(44.0, 96.0, 1.0 - pow(1.0 - p, 2.5))
+			var rh := lerpf(32.0, 88.0 if _is_finisher else 72.0, 1.0 - pow(1.0 - p, 2.2))
+			draw_arc(c_h, rh, 0.0, TAU, 28, Color(1.0, 0.62, 0.18, fade * 0.90), lerpf(16.0, 4.0, p), true)
+			draw_circle(c_h, rh * 0.45, Color(1.0, 0.88, 0.52, fade * 0.55))
+
+		"astral_spear":
+			# Long piercing sapphire star-lance thrust
+			var dir_s := _aim_dir()
+			var perp_s := Vector2(-dir_s.y, dir_s.x)
+			var reach_s := lerpf(104.0, 196.0 if _is_finisher else 172.0, 1.0 - pow(1.0 - p, 2.2))
+			var bw := lerpf(20.0, 5.0, p)
+			draw_colored_polygon(PackedVector2Array([dir_s * 14.0 + perp_s * bw, dir_s * reach_s, dir_s * 14.0 - perp_s * bw]), Color(_edge_color.r, _edge_color.g, 1.0, fade * 0.86))
+			draw_line(dir_s * 8.0, dir_s * (reach_s * 1.06), Color(0.95, 1.0, 1.0, fade), lerpf(8.0, 2.2, p), true)
+
+		"sun_chakram":
+			# Spinning golden ring blade
+			var c_c := _aim_dir() * lerpf(36.0, 76.0, p)
+			var rc := lerpf(36.0, 62.0 if _is_finisher else 54.0, 1.0 - pow(1.0 - p, 2.0))
+			draw_arc(c_c, rc, p * 6.0, p * 6.0 + TAU * 0.82, 24, Color(1.0, 0.86, 0.30, fade * 0.96), lerpf(11.0, 4.0, p), true)
+			draw_arc(c_c, rc * 0.78, -p * 4.0, -p * 4.0 + TAU * 0.75, 20, Color(1.0, 0.98, 0.78, fade), lerpf(5.0, 2.0, p), true)
+
+		"void_sawblade":
+			# Jagged violet spinning saw-arc
+			var c_v := _aim_dir() * lerpf(30.0, 68.0, p)
+			var rv := lerpf(40.0, 68.0 if _is_finisher else 58.0, p)
+			draw_arc(c_v, rv, p * 8.0, p * 8.0 + TAU, 24, Color(0.76, 0.42, 1.0, fade * 0.92), lerpf(12.0, 4.0, p), true)
+			for i in range(8):
+				var sa := float(i) * (TAU / 8.0) + p * 7.5
+				var tip_v := c_v + Vector2(cos(sa), sin(sa)) * (rv + 16.0)
+				var b1 := c_v + Vector2(cos(sa - 0.16), sin(sa - 0.16)) * (rv - 4.0)
+				var b2 := c_v + Vector2(cos(sa + 0.16), sin(sa + 0.16)) * (rv - 4.0)
+				draw_colored_polygon(PackedVector2Array([b1, tip_v, b2]), Color(0.92, 0.72, 1.0, fade * 0.90))
 
 		_:
 			# Luminous Nail: crisp classic silver-cyan crescent blade sweep

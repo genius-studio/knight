@@ -209,6 +209,20 @@ static func build_room(
 			pad.bounce_velocity = float(bf["velocity"])
 		world_root.add_child(pad)
 
+	# Rising Wind Updraft columns (sustained vertical traversal)
+	for wu in room_data.get("wind_updrafts", []):
+		var updraft := WindUpdraft.new()
+		updraft.setup(float(wu.get("w", 110.0)), float(wu.get("h", 420.0)), float(wu.get("lift", -760.0)))
+		updraft.position = Vector2(float(wu["x"]), float(wu["y"]))
+		world_root.add_child(updraft)
+
+	# Periodic Flame Vent traps (telegraphed vertical hazards)
+	for fv in room_data.get("flame_vents", []):
+		var vent := FlameVent.new()
+		vent.setup(float(fv.get("damage", 16.0)), float(fv.get("h", 190.0)), float(fv.get("phase", 0.0)))
+		vent.position = Vector2(float(fv["x"]), float(fv["y"]))
+		world_root.add_child(vent)
+
 	# Blood / Gamble Shrine (optional HP-for-Epic-Relic shrine)
 	if room_data.has("gamble_shrine"):
 		var gs: Array = room_data["gamble_shrine"]

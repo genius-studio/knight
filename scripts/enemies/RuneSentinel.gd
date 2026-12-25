@@ -15,6 +15,9 @@ var _move_speed: float = 65.0
 var _attack_damage: float = 16.0
 var _telegraph_time: float = 0.68
 var _attack_cooldown: float = 2.65
+var _sprite: Sprite2D = null
+var _base_scale: Vector2 = Vector2.ONE
+var _mat: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -27,6 +30,23 @@ func _ready() -> void:
 	col.shape = shape
 	col.position = Vector2(0, -36)
 	add_child(col)
+
+	if ResourceLoader.exists("res://assets/art/char_rune_sentinel.png"):
+		_sprite = Sprite2D.new()
+		var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_rune_sentinel.png", "res://assets/art/char_rune_sentinel_n.png")
+		if tex != null:
+			_sprite.texture = tex
+			var ts := tex.get_size()
+			var s := 108.0 / maxf(ts.y, 1.0)
+			_base_scale = Vector2(s, s)
+			_sprite.scale = _base_scale
+			_sprite.position = Vector2(0, -36)
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/sprite_living.gdshader")
+		_mat.set_shader_parameter("rim_color", Color(1.0, 0.56, 0.62, 1.0))
+		_mat.set_shader_parameter("rim_strength", 0.58)
+		_sprite.material = _mat
+		add_child(_sprite)
 
 
 func apply_config(config: Dictionary, depth: int) -> void:
@@ -122,6 +142,13 @@ func _draw() -> void:
 
 	if _state == State.LOCK and _telegraph_alpha > 0.08:
 		draw_line(c, c + _aim_dir * 520.0, Color(1.0, 0.42, 0.58, _telegraph_alpha * 0.58), 2.4)
+	if _sprite != null:
+		apply_hit_visuals(_sprite, _base_scale, Vector2(0.0, -36.0 + sin(_anim_t * 2.5) * 4.0))
+		if _mat != null:
+			_mat.set_shader_parameter("flash_amount", _flash_timer)
+			_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)
+		_draw_health_bar(-102.0, 52.0)
+		return
 
 	# Rotating gilded rune ring + carved obelisk diamond
 	draw_arc(c, 34.0, _anim_t * 1.4, _anim_t * 1.4 + PI * 1.6, 26, gold, 2.4, true)

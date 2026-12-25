@@ -14,6 +14,9 @@ var _roll_speed: float = 540.0
 var _attack_damage: float = 16.0
 var _telegraph_time: float = 0.44
 var _attack_cooldown: float = 1.95
+var _sprite: Sprite2D = null
+var _base_scale: Vector2 = Vector2.ONE
+var _mat: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -26,6 +29,23 @@ func _ready() -> void:
 	col.shape = shape
 	col.position = Vector2(0, -24)
 	add_child(col)
+
+	if ResourceLoader.exists("res://assets/art/char_thorn_crawler.png"):
+		_sprite = Sprite2D.new()
+		var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_thorn_crawler.png", "res://assets/art/char_thorn_crawler_n.png")
+		if tex != null:
+			_sprite.texture = tex
+			var ts := tex.get_size()
+			var s := 88.0 / maxf(ts.y, 1.0)
+			_base_scale = Vector2(s, s)
+			_sprite.scale = _base_scale
+			_sprite.position = Vector2(0, -26)
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/sprite_living.gdshader")
+		_mat.set_shader_parameter("rim_color", Color(0.76, 0.94, 0.48, 1.0))
+		_mat.set_shader_parameter("rim_strength", 0.50)
+		_sprite.material = _mat
+		add_child(_sprite)
 
 
 func apply_config(config: Dictionary, depth: int) -> void:
@@ -120,6 +140,17 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var c := Vector2(0.0, -22.0)
+	if _sprite != null:
+		_sprite.flip_h = (_facing < 0.0)
+		_sprite.rotation = _spin_ang if (_state == State.ROLL or _state == State.TELEGRAPH) else 0.0
+		apply_hit_visuals(_sprite, _base_scale, Vector2(0.0, -26.0))
+		if _mat != null:
+			_mat.set_shader_parameter("flash_amount", _flash_timer)
+			_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)
+		if is_parryable_attack():
+			_draw_telegraph_ring(c, 30.0)
+		_draw_health_bar(-72.0, 50.0)
+		return
 	var flash := _flash_timer
 	var shell_col := Color(0.24, 0.36, 0.22, 0.98).lerp(Color.WHITE, flash * 0.85)
 	var rim_col := Color(0.76, 0.92, 0.48, 0.92)

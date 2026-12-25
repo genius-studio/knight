@@ -51,6 +51,9 @@ const BLUEPRINT_COSTS: Dictionary = {
 	"eclipse_scythe": 80,
 	"tempest_twinblades": 70,
 	"obsidian_hammer": 85,
+	"astral_spear": 80,
+	"sun_chakram": 75,
+	"void_sawblade": 90,
 }
 
 # Persistent meta data
@@ -69,10 +72,15 @@ var found_blueprints: Dictionary = {}
 var unlocked_blueprints: Dictionary = {}
 var discovered_enemies: Dictionary = {}
 var discovered_lore: Dictionary = {}
+var best_daily_date: String = ""
+var best_daily_time: float = 0.0
 
 # Active run state
 var in_run: bool = false
 var is_boss_rush: bool = false
+var is_daily_run: bool = false
+var daily_date_str: String = ""
+var phoenix_revive_used: bool = false
 var room_shield_active: bool = false
 var run_seed: int = 0
 var depth: int = 1
@@ -169,11 +177,14 @@ func mark_combat_activity(duration: float = 3.0) -> void:
 
 func start_new_run(seed_value: int = 0) -> void:
 	is_boss_rush = false
+	is_daily_run = false
+	daily_date_str = ""
+	phoenix_revive_used = false
 	room_shield_active = false
 	run_seed = (int(Time.get_unix_time_from_system()) & 0x7FFFFFFF) if seed_value == 0 else seed_value
 	depth = 1
 	room_index = 0
-	run_motes = 0
+	run_motes = int(upgrade_ranks.get("starting_gold", 0)) * 25
 	run_kills = 0
 	rooms_cleared = 0
 	run_bonus_flasks = 0
@@ -237,6 +248,10 @@ func end_run(victory: bool = false) -> void:
 		best_streak = kill_streak
 	if victory:
 		unlock_next_ascension()
+		if is_daily_run and daily_date_str != "":
+			if best_daily_date != daily_date_str or best_daily_time <= 0.0 or run_elapsed_sec < best_daily_time:
+				best_daily_date = daily_date_str
+				best_daily_time = run_elapsed_sec
 	save_meta()
 	var summary := {
 		"timestamp_unix": int(Time.get_unix_time_from_system()),
@@ -652,6 +667,16 @@ func take_damage(amount: float, source: String = "unknown") -> bool:
 
 	var actual := minf(hp, scaled_dmg)
 	hp = maxf(0.0, hp - scaled_dmg)
+	if hp <= 0.0 and not phoenix_revive_used and bool(get_stat_modifiers().get("phoenix_revive", false)):
+		phoenix_revive_used = true
+		hp = maxf(1.0, roundf(max_hp * 0.45))
+		rally_hp = 0.0
+		_osp_ready = true
+		hp_changed.emit(hp, max_hp)
+		rally_changed.emit(rally_hp, max_hp)
+		one_shot_protected.emit()
+		DebugLogger.log_event("phoenix_revive", { "hp_after": hp, "room_id": current_room_id })
+		return false
 	rally_hp = minf(max_hp - hp, rally_hp + actual * rally_ratio)
 	rally_timer = RALLY_WINDOW_SEC + float(s_lvl) * 0.25 + float(scrolls.get("vitality_surge", 0)) * 0.45
 	kill_streak = 0
@@ -669,7 +694,8 @@ func use_flask() -> bool:
 	if flasks <= 0 or hp >= max_hp:
 		return false
 	flasks -= 1
-	heal(max_hp * 0.45 * float(get_ascension_modifiers()["flask_heal_mult"]))
+	var flask_bonus := 1.0 + float(int(upgrade_ranks.get("second_wind", 0))) * 0.15
+	heal(max_hp * 0.45 * flask_bonus * float(get_ascension_modifiers()["flask_heal_mult"]))
 	flasks_changed.emit(flasks, max_flasks)
 	return true
 
@@ -757,6 +783,7 @@ func get_stat_modifiers() -> Dictionary:
 	var favor_rank := int(upgrade_ranks.get("merchant_favor", 0))
 	var will_rank := int(upgrade_ranks.get("iron_will", 0))
 	var magnet_rank := int(upgrade_ranks.get("mote_magnet", 0))
+	var boss_slayer_rank := int(upgrade_ranks.get("boss_slayer", 0))
 
 	var b_lvl := int(scrolls.get("brutality", 0))
 	var t_lvl := int(scrolls.get("tactics", 0))
@@ -818,6 +845,12 @@ func get_stat_modifiers() -> Dictionary:
 	var dash_ignite_dps := 0.0
 	var echo_strike_every := 0
 	var max_flasks_delta := 0
+	var parry_heal := 0.0
+	var shadow_dash_soul_gain := 0.0
+	var rally_recovery_bonus := 0.0
+	var rally_window_bonus_rel := 0.0
+	var venom_nova_damage := 0.0
+	var phoenix_revive := false
 	var affix_breaks_shields := false
 	var affix_soul_on_hit := 0.0
 	var affix_rally_bonus := 0.0
@@ -881,6 +914,13 @@ func get_stat_modifiers() -> Dictionary:
 		if int(fx.get("echo_strike_every", 0)) > 0:
 			echo_strike_every = int(fx.get("echo_strike_every", 0))
 		max_flasks_delta += int(fx.get("max_flasks_delta", 0))
+		parry_heal += float(fx.get("parry_heal", 0.0))
+		shadow_dash_soul_gain += float(fx.get("shadow_dash_soul_gain", 0.0))
+		rally_recovery_bonus += float(fx.get("rally_recovery_bonus", 0.0))
+		rally_window_bonus_rel += float(fx.get("rally_window_bonus", 0.0))
+		venom_nova_damage += float(fx.get("venom_nova_damage", 0.0))
+		if bool(fx.get("phoenix_revive", false)):
+			phoenix_revive = true
 
 	var w := get_active_weapon()
 	var aff := get_active_affix()
@@ -937,8 +977,13 @@ func get_stat_modifiers() -> Dictionary:
 		"damage_taken_mult": clampf(dmg_taken_mult, 0.5, 2.0),
 		"melee_scroll_mult": melee_scroll_mult,
 		"spell_scroll_mult": spell_scroll_mult * (1.0 + relic_spell_dmg_mult),
-		"rally_recovery_mult": 1.0 + float(s_lvl) * 0.18 + float(will_rank) * 0.18 + affix_rally_bonus,
-		"rally_window_bonus": float(v_lvl) * 0.45 + float(will_rank) * 0.6,
+		"rally_recovery_mult": 1.0 + float(s_lvl) * 0.18 + float(will_rank) * 0.18 + affix_rally_bonus + rally_recovery_bonus,
+		"rally_window_bonus": float(v_lvl) * 0.45 + float(will_rank) * 0.6 + rally_window_bonus_rel,
+		"boss_dmg_mult": 1.0 + float(boss_slayer_rank) * 0.10,
+		"parry_heal": parry_heal,
+		"shadow_dash_soul_gain": shadow_dash_soul_gain,
+		"venom_nova_damage": venom_nova_damage,
+		"phoenix_revive": phoenix_revive,
 		"parry_stagger_dur": 1.6 + float(s_lvl) * 0.30 + float(p_lvl) * 0.25,
 		"parry_soul_gain": 26.0 + float(s_lvl) * 4.0,
 		"parry_nova_damage": parry_nova_dmg * edge_mult * dmg_mult * best_scroll_mult,
@@ -1076,7 +1121,31 @@ func serialize_meta() -> Dictionary:
 		"unlocked_blueprints": unlocked_blueprints.duplicate(),
 		"discovered_enemies": discovered_enemies.duplicate(),
 		"discovered_lore": discovered_lore.duplicate(),
+		"best_daily_date": best_daily_date,
+		"best_daily_time": best_daily_time,
 	}
+
+
+static func get_daily_seed_info() -> Dictionary:
+	var dt := Time.get_date_dict_from_system(false)
+	var date_str := "%04d-%02d-%02d" % [int(dt["year"]), int(dt["month"]), int(dt["day"])]
+	var seed_val := absi(int(dt["year"]) * 10000 + int(dt["month"]) * 100 + int(dt["day"]) * 37 + 1337)
+	return { "date": date_str, "seed": seed_val }
+
+
+static func get_save_path(slot: int = -1) -> String:
+	var s := SettingsManager.active_save_slot if slot <= 0 else clampi(slot, 1, 3)
+	return SAVE_PATH if s == 1 else ("user://save_data_slot%d.json" % s)
+
+
+func switch_save_slot(slot: int) -> void:
+	var target := clampi(slot, 1, 3)
+	save_meta(get_save_path(SettingsManager.active_save_slot))
+	SettingsManager.active_save_slot = target
+	SettingsManager.save_settings()
+	deserialize_meta({})
+	load_meta(get_save_path(target))
+	_emit_all_stats()
 
 
 func migrate_save_data(data: Dictionary) -> Dictionary:
@@ -1099,6 +1168,8 @@ func migrate_save_data(data: Dictionary) -> Dictionary:
 	out["unlocked_blueprints"] = (out.get("unlocked_blueprints", {}) as Dictionary).duplicate() if out.get("unlocked_blueprints", {}) is Dictionary else {}
 	out["discovered_enemies"] = (out.get("discovered_enemies", {}) as Dictionary).duplicate() if out.get("discovered_enemies", {}) is Dictionary else {}
 	out["discovered_lore"] = (out.get("discovered_lore", {}) as Dictionary).duplicate() if out.get("discovered_lore", {}) is Dictionary else {}
+	out["best_daily_date"] = String(out.get("best_daily_date", ""))
+	out["best_daily_time"] = maxf(0.0, float(out.get("best_daily_time", 0.0)))
 	return out
 
 
@@ -1119,9 +1190,13 @@ func deserialize_meta(data: Dictionary) -> void:
 	unlocked_blueprints = (m["unlocked_blueprints"] as Dictionary).duplicate()
 	discovered_enemies = (m["discovered_enemies"] as Dictionary).duplicate()
 	discovered_lore = (m["discovered_lore"] as Dictionary).duplicate()
+	best_daily_date = String(m["best_daily_date"])
+	best_daily_time = float(m["best_daily_time"])
 
 
-func save_meta(path: String = SAVE_PATH) -> bool:
+func save_meta(path: String = "") -> bool:
+	if path == "":
+		path = get_save_path()
 	var tmp_path := path + ".tmp"
 	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if file == null:
@@ -1137,7 +1212,9 @@ func save_meta(path: String = SAVE_PATH) -> bool:
 	return false
 
 
-func load_meta(path: String = SAVE_PATH) -> bool:
+func load_meta(path: String = "") -> bool:
+	if path == "":
+		path = get_save_path()
 	if not FileAccess.file_exists(path):
 		return false
 	var file := FileAccess.open(path, FileAccess.READ)

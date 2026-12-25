@@ -337,6 +337,154 @@
         "soul_bonus_on_hit": 6.0,
         "damage_taken_mult": 0.18
       }
+    },
+    {
+      "id": "thunder_pogo",
+      "name": "Thunder Sole",
+      "rarity": "rare",
+      "color": "#7ce8ff",
+      "icon": "bolt",
+      "description": "Down Strikes deal +28% damage and restore +8 Energy.",
+      "effects": {
+        "pogo_bonus_mult": 0.28,
+        "pogo_energy_gain": 8.0
+      }
+    },
+    {
+      "id": "vampiric_frenzy",
+      "name": "Sanguine Pulse",
+      "rarity": "rare",
+      "color": "#ff5c77",
+      "icon": "heart",
+      "description": "+4 HP healed per kill and +20% bleed DPS, but -10% Max HP.",
+      "effects": {
+        "kill_heal": 4.0,
+        "bleed_dps": 4.0,
+        "bleed_duration": 3.0,
+        "max_hp_mult": -0.10
+      }
+    },
+    {
+      "id": "aegis_counter",
+      "name": "Aegis Sigil",
+      "rarity": "rare",
+      "color": "#ffe27a",
+      "icon": "shield",
+      "description": "Parrying restores +10 HP and boosts Rally recovery.",
+      "effects": {
+        "parry_heal": 10.0,
+        "rally_window_bonus": 0.8
+      }
+    },
+    {
+      "id": "glass_cannon_sigil",
+      "name": "Shattered Crest",
+      "rarity": "epic",
+      "color": "#ff8866",
+      "icon": "blade",
+      "description": "+40% all damage, but +28% damage taken.",
+      "effects": {
+        "damage_mult": 0.40,
+        "damage_taken_mult": 0.28
+      }
+    },
+    {
+      "id": "blink_reservoir",
+      "name": "Shadow Vessel",
+      "rarity": "uncommon",
+      "color": "#9b7cff",
+      "icon": "dash",
+      "description": "Shadow Dash restores +12 Energy and lowers dash cooldown by 12%.",
+      "effects": {
+        "shadow_dash_soul_gain": 12.0,
+        "dash_cooldown_mult": -0.12
+      }
+    },
+    {
+      "id": "berserk_band",
+      "name": "Crimson Vow",
+      "rarity": "rare",
+      "color": "#ff4d6d",
+      "icon": "flame",
+      "description": "+26% damage while below 50% HP and +25% Rally recovery.",
+      "effects": {
+        "low_hp_dmg_mult": 0.26,
+        "rally_recovery_bonus": 0.25
+      }
+    },
+    {
+      "id": "venom_nova",
+      "name": "Blight Seed",
+      "rarity": "rare",
+      "color": "#5ef27a",
+      "icon": "poison",
+      "description": "Slain foes erupt in a toxic cloud (32 dmg + poison).",
+      "effects": {
+        "venom_nova_damage": 32.0,
+        "poison_dps": 5.0,
+        "poison_duration": 3.0
+      }
+    },
+    {
+      "id": "solar_mantle",
+      "name": "Solar Mantle",
+      "rarity": "uncommon",
+      "color": "#ffd26a",
+      "icon": "crown",
+      "description": "+18% spell damage and grants +1.2s damage ward after casting.",
+      "effects": {
+        "spell_dmg_mult": 0.18,
+        "spell_ward_duration": 1.2
+      }
+    },
+    {
+      "id": "cursed_chalice",
+      "name": "Cursed Chalice",
+      "rarity": "epic",
+      "color": "#d46bff",
+      "icon": "skull",
+      "description": "+1 Max Healing Potion & +35% cursed damage, but -15% Max HP.",
+      "effects": {
+        "max_flasks_delta": 1,
+        "cursed_dmg_mult": 0.35,
+        "max_hp_mult": -0.15
+      }
+    },
+    {
+      "id": "twin_spirit",
+      "name": "Twin Conduit",
+      "rarity": "epic",
+      "color": "#64f8ff",
+      "icon": "bolt",
+      "description": "Energy Wave chains to +2 extra foes and refunds +8 Energy.",
+      "effects": {
+        "lance_chain_count": 2,
+        "spell_soul_refund": 8.0
+      }
+    },
+    {
+      "id": "stone_anchor",
+      "name": "Basalt Anchor",
+      "rarity": "uncommon",
+      "color": "#9aa8b4",
+      "icon": "shield",
+      "description": "+25% Max HP and +35% Wall-Slam damage, but -6% move speed.",
+      "effects": {
+        "max_hp_mult": 0.25,
+        "wall_slam_mult": 0.35,
+        "move_speed_mult": -0.06
+      }
+    },
+    {
+      "id": "phoenix_feather",
+      "name": "Phoenix Plume",
+      "rarity": "legendary",
+      "color": "#ffae42",
+      "icon": "flame",
+      "description": "Once per run, lethal damage instead revives you at 45% HP.",
+      "effects": {
+        "phoenix_revive": true
+      }
     }
   ]
 }

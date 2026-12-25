@@ -89,6 +89,36 @@
       "cost_step": 90,
       "stat_per_rank": 1,
       "color": "#c9aaff"
+    },
+    {
+      "id": "boss_slayer",
+      "name": "Giant's Bane",
+      "description": "+10% damage against Bosses & Mini-Bosses per rank.",
+      "max_rank": 3,
+      "base_cost": 55,
+      "cost_step": 50,
+      "stat_per_rank": 0.10,
+      "color": "#ff6a6a"
+    },
+    {
+      "id": "second_wind",
+      "name": "Mender's Draft",
+      "description": "+15% Healing Potion restoration per rank.",
+      "max_rank": 2,
+      "base_cost": 50,
+      "cost_step": 45,
+      "stat_per_rank": 0.15,
+      "color": "#7dff9a"
+    },
+    {
+      "id": "starting_gold",
+      "name": "Wayfarer's Purse",
+      "description": "Start every run with +25 Run Motes per rank.",
+      "max_rank": 3,
+      "base_cost": 40,
+      "cost_step": 35,
+      "stat_per_rank": 25,
+      "color": "#ffe27a"
     }
   ]
 }

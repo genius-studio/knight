@@ -12,6 +12,9 @@ var _lunge_speed: float = 690.0
 var _attack_damage: float = 17.0
 var _telegraph_time: float = 0.44
 var _attack_cooldown: float = 1.65
+var _sprite: Sprite2D = null
+var _base_scale: Vector2 = Vector2.ONE
+var _mat: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -24,6 +27,23 @@ func _ready() -> void:
 	col.shape = shape
 	col.position = Vector2(0, -40)
 	add_child(col)
+
+	if ResourceLoader.exists("res://assets/art/char_frost_lancer.png"):
+		_sprite = Sprite2D.new()
+		var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_frost_lancer.png", "res://assets/art/char_frost_lancer_n.png")
+		if tex != null:
+			_sprite.texture = tex
+			var ts := tex.get_size()
+			var s := 106.0 / maxf(ts.y, 1.0)
+			_base_scale = Vector2(s, s)
+			_sprite.scale = _base_scale
+			_sprite.offset = Vector2(0, -ts.y * 0.48)
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/sprite_living.gdshader")
+		_mat.set_shader_parameter("rim_color", Color(0.62, 0.94, 1.0, 1.0))
+		_mat.set_shader_parameter("rim_strength", 0.56)
+		_sprite.material = _mat
+		add_child(_sprite)
 
 
 func apply_config(config: Dictionary, depth: int) -> void:
@@ -124,6 +144,18 @@ func _draw() -> void:
 	var ice := Color(0.58, 0.92, 1.0, 0.96).lerp(Color.WHITE, flash * 0.85)
 	var coat := Color(0.14, 0.28, 0.44, 0.98).lerp(Color.WHITE, flash * 0.8)
 	var f := _facing
+	if _sprite != null:
+		_sprite.flip_h = (_facing < 0.0)
+		apply_hit_visuals(_sprite, _base_scale)
+		if _mat != null:
+			_mat.set_shader_parameter("flash_amount", _flash_timer)
+			_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)
+		if _state == State.TELEGRAPH and _telegraph_alpha > 0.1:
+			draw_line(c + Vector2(f * 54.0, 2.0), c + Vector2(f * 180.0, 2.0), Color(0.76, 0.98, 1.0, _telegraph_alpha * 0.72), 2.5)
+		if is_parryable_attack():
+			_draw_telegraph_ring(c + Vector2(f * 42.0, 2.0), 28.0)
+		_draw_health_bar(-108.0, 52.0)
+		return
 
 	# Slender frost-knight silhouette + long ice lance
 	var body := PackedVector2Array([c + Vector2(-12, -26), c + Vector2(12, -26), c + Vector2(16, 36), c + Vector2(-16, 36)])

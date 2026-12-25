@@ -101,7 +101,11 @@ func _build_ui() -> void:
 
 func _render() -> void:
 	_title_lbl.text = LocaleManager.t("ui.run_end.victory" if _last_victory else "ui.run_end.defeat")
-	var mode_tag := LocaleManager.t("ui.run_end.mode_boss_rush", "Boss Rush") if GameState.is_boss_rush else LocaleManager.t("ui.run_end.mode_standard", "Standard Run")
+	var mode_tag := LocaleManager.t("ui.run_end.mode_standard", "Standard Run")
+	if GameState.is_boss_rush:
+		mode_tag = LocaleManager.t("ui.run_end.mode_boss_rush", "Boss Rush")
+	elif GameState.is_daily_run:
+		mode_tag = LocaleManager.tf("ui.run_end.mode_daily_fmt", [GameState.daily_date_str], "Daily Challenge • %s")
 	var base_stats := LocaleManager.tf("ui.run_end.stats_fmt", [
 		int(_last_summary.get("depth", 1)),
 		int(_last_summary.get("rooms_cleared", 0)),

@@ -36,7 +36,9 @@
       "language_btn": "语言：简体中文",
       "quit": "退出游戏",
       "controller_hint": "支持键盘及 Xbox / PlayStation / Switch 手柄",
-      "boss_rush_btn": "首领连战（6 大 Boss）"
+      "boss_rush_btn": "首领连战",
+      "daily_btn": "每日挑战",
+      "slot_btn_fmt": "存档槽位 %d / 3"
     },
     "hud": {
       "bank": "圣所存储",
@@ -188,7 +190,8 @@
       "return_title": "返回标题界面",
       "mode_standard": "标准冒险",
       "mode_boss_rush": "首领连战",
-      "credits": "Project Knight  •  基于 Godot 4.8 制作\n感谢你的游玩！"
+      "credits": "Project Knight  •  基于 Godot 4.8 制作\n感谢你的游玩！",
+      "mode_daily_fmt": "每日挑战 • %s"
     },
     "prompts": {
       "claim_relic": "领取灵光遗物",
@@ -376,6 +379,54 @@
     "ascetic_crown": {
       "name": "苦修冠冕",
       "desc": "伤害 +30%、命中回气 +6，但承受伤害 +18%。"
+    },
+    "thunder_pogo": {
+      "name": "雷鸣踏羽",
+      "description": "下劈攻击伤害 +28%，命中额外回复 +8 能量。"
+    },
+    "vampiric_frenzy": {
+      "name": "绯红脉动",
+      "description": "击杀回复 +4 生命并附加流血，但最大生命 -10%。"
+    },
+    "aegis_counter": {
+      "name": "圣盾之印",
+      "description": "成功拼刀回复 +10 生命，并延长橙血挽回窗口。"
+    },
+    "glass_cannon_sigil": {
+      "name": "碎刃徽记",
+      "description": "全伤害 +40%，但承受伤害 +28%。"
+    },
+    "blink_reservoir": {
+      "name": "影潮容器",
+      "description": "暗影穿行额外回复 +12 能量，冲刺冷却 -12%。"
+    },
+    "berserk_band": {
+      "name": "赤誓护腕",
+      "description": "生命低于 50% 时伤害 +26%，橙血挽回效果 +25%。"
+    },
+    "venom_nova": {
+      "name": "疫瘴之种",
+      "description": "击杀敌人会引发毒云爆发（32 伤害 + 中毒）。"
+    },
+    "solar_mantle": {
+      "name": "耀阳披风",
+      "description": "法术伤害 +18%，施法后获得 1.2 秒护体微光。"
+    },
+    "cursed_chalice": {
+      "name": "咒怨圣杯",
+      "description": "治疗药瓶上限 +1 且诅咒期间伤害 +35%，但最大生命 -15%。"
+    },
+    "twin_spirit": {
+      "name": "双生灵枢",
+      "description": "能量波额外连锁 +2 个目标，并返还 +8 能量。"
+    },
+    "stone_anchor": {
+      "name": "玄武之锚",
+      "description": "最大生命 +25% 且撞墙伤害 +35%，但移速 -6%。"
+    },
+    "phoenix_feather": {
+      "name": "不死凰羽",
+      "description": "每局一次，受到致命伤时立即以 45% 生命复生。"
     }
   },
   "weapons": {
@@ -423,6 +474,21 @@
       "name": "黑曜巨锤",
       "style": "重击 • 破盾击飞",
       "desc": "沉重玄武岩战锤，可瞬间碎盾并将敌人狠狠砸向岩壁。"
+    },
+    "astral_spear": {
+      "name": "星穹长枪",
+      "style": "穿刺 • 凌空暴击",
+      "description": "星辉铸造的修长枪刃，拥有极远攻击距离、精准暴击与顺滑的下劈连跳。"
+    },
+    "sun_chakram": {
+      "name": "烈阳战环",
+      "style": "疾速 • 破盾",
+      "description": "炽烈旋转的黄金战环，可无视正面防御并迅速积蓄能量。"
+    },
+    "void_sawblade": {
+      "name": "虚空锯刃",
+      "style": "撕裂 • 重流血",
+      "description": "锯齿纵横的深渊重刃，轻松撕碎护盾并造成强烈流血。"
     }
   },
   "upgrades": {
@@ -461,6 +527,18 @@
     "relic_fortune": {
       "name": "遗物先兆",
       "desc": "每次开局随机获赠一枚初始灵光遗物。"
+    },
+    "boss_slayer": {
+      "name": "巨兽克星",
+      "description": "每级对首领与精英头目伤害 +10%。"
+    },
+    "second_wind": {
+      "name": "愈灵药酿",
+      "description": "每级提升治疗药瓶回复量 +15%。"
+    },
+    "starting_gold": {
+      "name": "旅者行囊",
+      "description": "每级开局额外携带 +25 局内微光。"
     }
   },
   "rooms": {
@@ -493,7 +571,19 @@
     "prism_chasm": "棱镜裂谷",
     "obsidian_stairs": "黑曜天阶",
     "cinder_vault": "余烬秘库",
-    "sovereign_bridge": "王座长桥"
+    "sovereign_bridge": "王座长桥",
+    "dewdrop_ravine": "露珠峡谷",
+    "root_catacomb": "盘根墓穴",
+    "fern_precipice": "幽蕨绝壁",
+    "hollow_aqueduct": "空洞水道",
+    "shard_gallery": "碎晶长廊",
+    "refracted_well": "折射之井",
+    "crystal_cloister": "琉璃回廊",
+    "mirror_terrace": "镜光露台",
+    "basalt_belfry": "玄武钟楼",
+    "ember_crucible": "余烬熔炉",
+    "gilded_chasm": "鎏金裂隙",
+    "astral_citadel": "星穹堡垒"
   },
   "enemies": {
     "root_warden": {

@@ -299,11 +299,14 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 	final_dmg += shatter_bonus
 	var kb_res := _knockback_resistance()
 	var is_backstab := false
+	var mods_hit := GameState.get_stat_modifiers()
+	if _knockback_resistance() <= 0.25:
+		final_dmg *= float(mods_hit.get("boss_dmg_mult", 1.0))
 	if hit_info.has("attacker_x") and ("_facing" in self) and kb_res >= 0.3:
 		var enemy_facing := float(get("_facing"))
 		if (float(hit_info["attacker_x"]) - global_position.x) * enemy_facing < -18.0:
 			is_backstab = true
-			final_dmg *= float(GameState.get_stat_modifiers().get("backstab_bonus_mult", 1.15))
+			final_dmg *= float(mods_hit.get("backstab_bonus_mult", 1.15))
 	_aggro_memory_timer = 4.0
 	if _elite_shield > 0.0:
 		var absorbed := minf(_elite_shield, final_dmg)
@@ -558,6 +561,13 @@ func _die() -> void:
 		elif _last_hit_heavy:
 			player_ref.camera_rig.add_zoom_kick(0.028)
 	_spawn_death_burst()
+	var die_mods := GameState.get_stat_modifiers()
+	var vnova := float(die_mods.get("venom_nova_damage", 0.0))
+	if vnova > 0.0 and get_tree() != null:
+		_spawn_hit_sparks(global_position + Vector2(0, -32), Color(0.36, 1.0, 0.52))
+		for other in get_tree().get_nodes_in_group("enemies"):
+			if other != self and is_instance_valid(other) and other is Node2D and global_position.distance_to((other as Node2D).global_position) <= 185.0 and other.has_method("take_damage"):
+				other.take_damage(vnova, Vector2.ZERO, false, { "poison_dps": maxf(5.0, float(die_mods.get("poison_dps", 5.0))), "poison_duration": 3.0 })
 	_spawn_motes(mote_drop)
 	GameState.record_discovery("enemies", enemy_id)
 	DebugLogger.log_event("enemy_defeated", {

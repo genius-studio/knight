@@ -15,7 +15,7 @@ Hand-off & engineering guide for AI agents starting a **new conversation** or cl
 - **Three Reference Pillars**:
   1. **Visuals, Atmosphere & Adaptive Music**: *Ori and the Will of the Wisps* × *Ender Lilies* (16-pose hand-painted silver-haired heroine, parallax painted vistas, Sobel normal maps, shader spectral spells, 4 seamless 16s stereo orchestral BGM loops + combat stem).
   2. **Combat, Movement & SFX**: *Hollow Knight*-inspired physics (coyote time, jump buffer, Double Jump, Wall Jump, Dash vs Shadow Dash `1.5s` CD, 4-way blade + recoil + Down Strike, Parry Clang + stagger, Charge Attacks, Energy bar w/ out-of-combat auto-regen + Energy Wave / Rising Blast / Ground Slam, Hold to Heal vs Healing Potion). Always use **plain, universal player-facing terminology** — never HK-specific jargon (`骨钉`/`灵魂`/`帝王之翼`/`蛾翼冲刺`/`SOUL`/`Nail`).
-  3. **Roguelite Structure**: *Dead Cells* (seeded 5-room runs across 30 rooms & 6 Boss arenas, Boss Rush mode, 9 weapons, 28 relics, orange Rally HP, compounding 6-scroll pool, Flawless Kill Streak milestones, Cursed Chests, Spirit Merchant, 9 permanent Sanctuary Altar upgrades).
+  3. **Roguelite Structure**: *Dead Cells* (seeded 5-room runs across 42 rooms & 6 Boss arenas, Boss Rush & Daily Seed modes, 3 Save Slots, 12 weapons, 40 relics, orange Rally HP, compounding 6-scroll pool, Flawless Kill Streak milestones, Cursed Chests, Spirit Merchant, 12 permanent Sanctuary Altar upgrades).
 - **Repository**: Open-source GitHub repository (`main` branch; code: `MIT`, assets: `CC BY-NC-SA 4.0`; see your local `.git/config` for remote URL).
 
 ---
@@ -81,7 +81,7 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 - `scripts/visuals/` — `HeroineRig.gd`, `OriAtmosphere.gd`, `SpellFX.gd`, `SlashFX.gd`, `GlowTextureFactory.gd`.
 - `scripts/player/` — `Player.gd`, `CameraRig.gd`.
 - `scripts/enemies/` — `EnemyBase.gd`, `BrambleStalker.gd`, `SporeWisp.gd`, `ThornSentinel.gd`, `VineHopper.gd`, `HollowedStag.gd`, `MossColossus.gd`, `VoidReaver.gd`, `ShadeAssassin.gd`, `CrystalWeaver.gd`, `EmberJuggernaut.gd`, `GaleHarpy.gd`, `AetherJelly.gd`, `AshGargoyle.gd`, `ThornCrawler.gd`, `FrostLancer.gd`, `PlagueBomber.gd`, `RuneSentinel.gd`, `RootWarden.gd`, `MyceliumMatriarch.gd`, `MirrorWarden.gd`, `PrismSeraph.gd`, `AstralSovereign.gd`, `EclipseTwin.gd`, `EnemyProjectile.gd`.
-- `scripts/world/` — `RunGenerator.gd`, `RoomBuilder.gd`, `ExitPortal.gd`, `RelicPedestal.gd`, `ScrollPedestal.gd`, `CursedChest.gd`, `SpiritMerchant.gd`, `WeaponRack.gd`, `SanctuaryAltar.gd`, `DestructibleCrystal.gd`, `SpiritMote.gd`, `WorldSignpost.gd`, `BounceFlora.gd`, `GambleShrine.gd`, `TrainingDummy.gd`.
+- `scripts/world/` — `RunGenerator.gd`, `RoomBuilder.gd`, `ExitPortal.gd`, `RelicPedestal.gd`, `ScrollPedestal.gd`, `CursedChest.gd`, `SpiritMerchant.gd`, `WeaponRack.gd`, `SanctuaryAltar.gd`, `DestructibleCrystal.gd`, `SpiritMote.gd`, `WorldSignpost.gd`, `BounceFlora.gd`, `WindUpdraft.gd`, `FlameVent.gd`, `GambleShrine.gd`, `TrainingDummy.gd`.
 - `scripts/ui/` — `HUD.gd`, `PauseUI.gd`, `ScrollChoiceUI.gd`, `RelicChoiceUI.gd`, `MerchantUI.gd`, `UpgradeUI.gd`, `RunEndUI.gd`.
 - `tests/TestRunner.tscn` + `tests/TestRunner.gd` — headless verification suite.
 - `docs/` — `GDD.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `RELEASE_PLAN.md`.

@@ -14,12 +14,12 @@
 │   └── audio/                 # 51 procedural WAVs (4 BGM loops + combat stem + HK SFX/foley + 4 telegraph cues)
 ├── data/
 │   ├── i18n/                  # en.json & zh_CN.json localization tables (exact key parity)
-│   ├── relics.json            # 28 build-defining & rule-changing relics
-│   ├── weapons.json           # 9 melee weapons
+│   ├── relics.json            # 40 build-defining & rule-changing relics
+│   ├── weapons.json           # 12 melee weapons
 │   ├── affixes.json           # 6 Dead Cells-style weapon affixes
-│   ├── upgrades.json          # 9 permanent Sanctuary meta-upgrades
+│   ├── upgrades.json          # 12 permanent Sanctuary meta-upgrades
 │   ├── enemies.json           # 24 entries (6 Bosses across 3 biomes, 3 Mini-Bosses, 15 regular archetypes)
-│   └── rooms.json             # 30 rooms across 3 biomes (6 boss arenas, 18 tall zero-float combat rooms)
+│   └── rooms.json             # 42 rooms across 3 biomes (6 boss arenas, 30 tall zero-float combat rooms)
 ├── docs/
 │   ├── GDD.md
 │   ├── ARCHITECTURE.md

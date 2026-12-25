@@ -668,6 +668,9 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 	else:
 		# Normal Mothwing Dash: fast positioning burst WITHOUT phasing through attacks!
 		_is_shade_dashing = false
+		var sd_soul := float(mods.get("shadow_dash_soul_gain", 0.0))
+		if sd_soul > 0.0:
+			GameState.add_soul(sd_soul)
 		AudioManager.play_sfx("dash", -4.0, 0.06)
 		_spawn_ring_burst(global_position + Vector2(0, -38), Color(0.45, 0.98, 1.0, 0.85), 38.0)
 
@@ -1011,6 +1014,9 @@ func _trigger_parry(enemy: Node2D) -> void:
 		_rig.trigger_parry()
 	GameState.add_soul(float(mods["parry_soul_gain"]))
 	GameState.recover_rally(24.0 * float(mods["rally_recovery_mult"]))
+	var parry_heal := float(mods.get("parry_heal", 0.0))
+	if parry_heal > 0.0:
+		GameState.heal(parry_heal)
 	if bool(mods.get("parry_reset_dash", false)):
 		_dash_cooldown = 0.0
 	if float(mods.get("parry_speed_dur", 0.0)) > 0.0:

@@ -11,6 +11,9 @@ var _move_speed: float = 110.0
 var _attack_damage: float = 15.0
 var _telegraph_time: float = 0.62
 var _attack_cooldown: float = 2.55
+var _sprite: Sprite2D = null
+var _base_scale: Vector2 = Vector2.ONE
+var _mat: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -23,6 +26,23 @@ func _ready() -> void:
 	col.shape = shape
 	col.position = Vector2(0, -36)
 	add_child(col)
+
+	if ResourceLoader.exists("res://assets/art/char_plague_bomber.png"):
+		_sprite = Sprite2D.new()
+		var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_plague_bomber.png", "res://assets/art/char_plague_bomber_n.png")
+		if tex != null:
+			_sprite.texture = tex
+			var ts := tex.get_size()
+			var s := 102.0 / maxf(ts.y, 1.0)
+			_base_scale = Vector2(s, s)
+			_sprite.scale = _base_scale
+			_sprite.offset = Vector2(0, -ts.y * 0.48)
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/sprite_living.gdshader")
+		_mat.set_shader_parameter("rim_color", Color(0.56, 1.0, 0.40, 1.0))
+		_mat.set_shader_parameter("rim_strength", 0.52)
+		_sprite.material = _mat
+		add_child(_sprite)
 
 
 func apply_config(config: Dictionary, depth: int) -> void:
@@ -124,6 +144,16 @@ func _draw() -> void:
 	var flash := _flash_timer
 	var cloak := Color(0.18, 0.24, 0.16, 0.98).lerp(Color.WHITE, flash * 0.85)
 	var lime := Color(0.54, 1.0, 0.38, 0.95)
+	if _sprite != null:
+		_sprite.flip_h = (_facing < 0.0)
+		apply_hit_visuals(_sprite, _base_scale)
+		if _mat != null:
+			_mat.set_shader_parameter("flash_amount", _flash_timer)
+			_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)
+		if _telegraph_alpha > 0.05:
+			draw_arc(c + Vector2(_facing * 16.0, -14.0), 14.0 + _telegraph_alpha * 10.0, 0.0, TAU, 20, lime, 2.2, true)
+		_draw_health_bar(-102.0, 50.0)
+		return
 	# Hooded alchemist silhouette holding glowing toxin flask
 	var hood := PackedVector2Array([c + Vector2(-18, 32), c + Vector2(-14, -22), c + Vector2(0, -34), c + Vector2(14, -22), c + Vector2(18, 32)])
 	draw_colored_polygon(hood, cloak)

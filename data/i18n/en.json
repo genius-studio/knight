@@ -36,7 +36,9 @@
       "language_btn": "Language: English",
       "quit": "Quit",
       "controller_hint": "Keyboard + Xbox / PlayStation / Switch Controllers Supported",
-      "boss_rush_btn": "Boss Rush (6 Bosses)"
+      "boss_rush_btn": "Boss Rush",
+      "daily_btn": "Daily Seed",
+      "slot_btn_fmt": "Save Slot %d / 3"
     },
     "hud": {
       "bank": "Bank",
@@ -188,7 +190,8 @@
       "return_title": "Return to Title",
       "mode_standard": "Standard Run",
       "mode_boss_rush": "Boss Rush Mode",
-      "credits": "Project Knight  •  Created with Godot 4.8\nThank you for playing!"
+      "credits": "Project Knight  •  Created with Godot 4.8\nThank you for playing!",
+      "mode_daily_fmt": "Daily Challenge • %s"
     },
     "prompts": {
       "claim_relic": "Claim Spirit Relic",
@@ -376,6 +379,54 @@
     "ascetic_crown": {
       "name": "Ascetic Crown",
       "desc": "+30% damage & +6 Energy on hit, but +18% damage taken."
+    },
+    "thunder_pogo": {
+      "name": "Thunder Sole",
+      "description": "Down Strikes deal +28% damage and restore +8 Energy."
+    },
+    "vampiric_frenzy": {
+      "name": "Sanguine Pulse",
+      "description": "+4 HP healed per kill and +20% bleed DPS, but -10% Max HP."
+    },
+    "aegis_counter": {
+      "name": "Aegis Sigil",
+      "description": "Parrying restores +10 HP and boosts Rally recovery."
+    },
+    "glass_cannon_sigil": {
+      "name": "Shattered Crest",
+      "description": "+40% all damage, but +28% damage taken."
+    },
+    "blink_reservoir": {
+      "name": "Shadow Vessel",
+      "description": "Shadow Dash restores +12 Energy and lowers dash cooldown by 12%."
+    },
+    "berserk_band": {
+      "name": "Crimson Vow",
+      "description": "+26% damage while below 50% HP and +25% Rally recovery."
+    },
+    "venom_nova": {
+      "name": "Blight Seed",
+      "description": "Slain foes erupt in a toxic cloud (32 dmg + poison)."
+    },
+    "solar_mantle": {
+      "name": "Solar Mantle",
+      "description": "+18% spell damage and grants +1.2s damage ward after casting."
+    },
+    "cursed_chalice": {
+      "name": "Cursed Chalice",
+      "description": "+1 Max Healing Potion & +35% cursed damage, but -15% Max HP."
+    },
+    "twin_spirit": {
+      "name": "Twin Conduit",
+      "description": "Energy Wave chains to +2 extra foes and refunds +8 Energy."
+    },
+    "stone_anchor": {
+      "name": "Basalt Anchor",
+      "description": "+25% Max HP and +35% Wall-Slam damage, but -6% move speed."
+    },
+    "phoenix_feather": {
+      "name": "Phoenix Plume",
+      "description": "Once per run, lethal damage instead revives you at 45% HP."
     }
   },
   "weapons": {
@@ -423,6 +474,21 @@
       "name": "Obsidian Hammer",
       "style": "Crushing • Shieldbreak",
       "desc": "Colossal basalt maul that shatters shields and slams foes into walls."
+    },
+    "astral_spear": {
+      "name": "Astral Spear",
+      "style": "Piercing • Air Crit",
+      "description": "Star-forged lance built for towering reach, precise crits, and effortless pogo chains."
+    },
+    "sun_chakram": {
+      "name": "Sun Chakram",
+      "style": "Rapid • Shield Pierce",
+      "description": "Blazing golden ring that whips through guards and builds rapid Energy bursts."
+    },
+    "void_sawblade": {
+      "name": "Void Sawblade",
+      "style": "Shred • Heavy Bleed",
+      "description": "Serrated abyssal blade that carves armor apart and leaves grievous bleeding wounds."
     }
   },
   "upgrades": {
@@ -461,6 +527,18 @@
     "relic_fortune": {
       "name": "Relic Fortune",
       "desc": "Begin every run with a random starter Spirit Relic."
+    },
+    "boss_slayer": {
+      "name": "Giant's Bane",
+      "description": "+10% damage against Bosses & Mini-Bosses per rank."
+    },
+    "second_wind": {
+      "name": "Mender's Draft",
+      "description": "+15% Healing Potion restoration per rank."
+    },
+    "starting_gold": {
+      "name": "Wayfarer's Purse",
+      "description": "Start every run with +25 Run Motes per rank."
     }
   },
   "rooms": {
@@ -493,7 +571,19 @@
     "prism_chasm": "Prism Chasm",
     "obsidian_stairs": "Obsidian Stairs",
     "cinder_vault": "Cinder Vault",
-    "sovereign_bridge": "Sovereign Bridge"
+    "sovereign_bridge": "Sovereign Bridge",
+    "dewdrop_ravine": "Dewdrop Ravine",
+    "root_catacomb": "Root Catacomb",
+    "fern_precipice": "Fern Precipice",
+    "hollow_aqueduct": "Hollow Aqueduct",
+    "shard_gallery": "Shard Gallery",
+    "refracted_well": "Refracted Well",
+    "crystal_cloister": "Crystal Cloister",
+    "mirror_terrace": "Mirror Terrace",
+    "basalt_belfry": "Basalt Belfry",
+    "ember_crucible": "Ember Crucible",
+    "gilded_chasm": "Gilded Chasm",
+    "astral_citadel": "Astral Citadel"
   },
   "enemies": {
     "root_warden": {

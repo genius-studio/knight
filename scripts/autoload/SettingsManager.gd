@@ -23,6 +23,7 @@ var window_mode: String = "windowed"
 var vsync_enabled: bool = true
 var fps_cap: int = 0
 var colorblind_high_contrast: bool = false
+var active_save_slot: int = 1
 var key_bindings: Dictionary = {}
 var _default_keys: Dictionary = {}
 var _default_key_events: Dictionary = {}
@@ -250,6 +251,7 @@ func serialize() -> Dictionary:
 		"vsync_enabled": vsync_enabled,
 		"fps_cap": fps_cap,
 		"colorblind_high_contrast": colorblind_high_contrast,
+		"active_save_slot": active_save_slot,
 		"key_bindings": key_bindings.duplicate(),
 	}
 
@@ -272,6 +274,7 @@ func deserialize(data: Dictionary) -> void:
 	var fc := int(data.get("fps_cap", 0))
 	fps_cap = fc if (fc in [0, 60, 120]) else 0
 	colorblind_high_contrast = bool(data.get("colorblind_high_contrast", false))
+	active_save_slot = clampi(int(data.get("active_save_slot", 1)), 1, 3)
 	var kb: Variant = data.get("key_bindings", {})
 	if int(data.get("key_layout_version", 1)) < KEY_LAYOUT_VERSION:
 		key_bindings = {}
