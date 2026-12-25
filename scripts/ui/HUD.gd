@@ -19,6 +19,10 @@ var _streak_pill: PanelContainer
 var _streak_label: Label
 var _curse_banner: PanelContainer
 var _curse_label: Label
+var _onboarding_pill: PanelContainer
+var _onboarding_lbl: Label
+var _onboarding_style: StyleBoxFlat
+var _onboarding_hide_tween: Tween = null
 var _room_label: Label
 var _boss_panel: VBoxContainer
 var _boss_name_label: Label
@@ -77,9 +81,11 @@ func _ready() -> void:
 	GameState.room_changed.connect(_on_room_changed)
 	GameState.boss_updated.connect(_on_boss_updated)
 	GameState.ascension_changed.connect(func(_a): _refresh_all())
+	GameState.onboarding_step_completed.connect(_on_onboarding_step_completed)
 	InputDeviceTracker.device_changed.connect(func(_d):
 		_update_controls_hint()
 		_on_weapon_changed(GameState.get_active_weapon())
+		_refresh_onboarding_pill()
 	)
 	LocaleManager.locale_changed.connect(func(_l): _refresh_all())
 	get_viewport().size_changed.connect(func():
@@ -334,6 +340,21 @@ func _build_ui() -> void:
 	_curse_banner.add_child(_curse_label)
 	top_right.add_child(_curse_banner)
 
+	_onboarding_pill = PanelContainer.new()
+	_onboarding_pill.visible = false
+	_onboarding_style = _make_glass_style(Color(0.03, 0.11, 0.18, 0.86), Color(0.46, 0.94, 0.92, 0.82), 10, 2)
+	_onboarding_style.content_margin_left = 14
+	_onboarding_style.content_margin_right = 14
+	_onboarding_style.content_margin_top = 6
+	_onboarding_style.content_margin_bottom = 6
+	_onboarding_pill.add_theme_stylebox_override("panel", _onboarding_style)
+	_onboarding_lbl = Label.new()
+	_onboarding_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_onboarding_lbl.add_theme_font_size_override("font_size", 14)
+	_onboarding_lbl.add_theme_color_override("font_color", Color(0.90, 1.0, 0.96))
+	_onboarding_pill.add_child(_onboarding_lbl)
+	top_right.add_child(_onboarding_pill)
+
 	# Top-center room breadcrumb + boss bar
 	var top_center := VBoxContainer.new()
 	top_center.set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -542,6 +563,59 @@ func _refresh_all() -> void:
 		])
 	if _last_boss_active:
 		_on_boss_updated(true, _last_boss_name, _last_boss_hp, _last_boss_max)
+	_refresh_onboarding_pill()
+
+
+func _refresh_onboarding_pill() -> void:
+	if _onboarding_pill == null or _onboarding_lbl == null:
+		return
+	var is_preview := OS.get_cmdline_user_args().has("--capture-preview")
+	var next_step := GameState.get_next_onboarding_step()
+	if is_preview or _last_boss_active or next_step == "":
+		_onboarding_pill.visible = false
+		return
+	var t := InputDeviceTracker
+	var key_str := ""
+	match next_step:
+		"jump": key_str = t.get_prompt("jump")
+		"attack": key_str = t.get_prompt("attack")
+		"pogo": key_str = t.get_prompt("pogo")
+		"dash": key_str = t.get_prompt("dash")
+		"spell": key_str = t.get_prompt("skill")
+		"heal": key_str = t.get_prompt("heal")
+	var step_text := LocaleManager.tf("ui.onboarding.step_" + next_step, [key_str], next_step)
+	var done_count := mini(GameState.ONBOARDING_STEPS.size(), GameState.onboarding_done.size() + 1)
+	_onboarding_lbl.text = LocaleManager.tf("ui.onboarding.badge_fmt", [done_count, GameState.ONBOARDING_STEPS.size(), step_text], "Guide %d/%d  •  %s" % [done_count, GameState.ONBOARDING_STEPS.size(), step_text])
+	_onboarding_pill.modulate.a = 1.0
+	if _onboarding_style != null:
+		_onboarding_style.border_color = Color(0.46, 0.94, 0.92, 0.82)
+	_onboarding_pill.visible = true
+
+
+func _on_onboarding_step_completed(_step_id: String) -> void:
+	if _onboarding_pill == null or _onboarding_lbl == null:
+		return
+	if OS.get_cmdline_user_args().has("--capture-preview"):
+		return
+	if _onboarding_hide_tween != null and _onboarding_hide_tween.is_valid():
+		_onboarding_hide_tween.kill()
+	if GameState.is_onboarding_complete():
+		_onboarding_lbl.text = LocaleManager.t("ui.onboarding.complete", "✦ Basic Controls Mastered!")
+		if _onboarding_style != null:
+			_onboarding_style.border_color = Color(0.48, 1.0, 0.68, 0.95)
+		_onboarding_pill.modulate.a = 1.0
+		_onboarding_pill.visible = true
+		_onboarding_hide_tween = _onboarding_pill.create_tween()
+		_onboarding_hide_tween.tween_interval(2.4)
+		_onboarding_hide_tween.tween_property(_onboarding_pill, "modulate:a", 0.0, 0.5)
+		_onboarding_hide_tween.tween_callback(func(): _onboarding_pill.visible = false)
+	else:
+		_refresh_onboarding_pill()
+		if _onboarding_style != null:
+			_onboarding_style.border_color = Color(0.48, 1.0, 0.68, 0.95)
+			var tw := _onboarding_pill.create_tween()
+			tw.tween_interval(0.35)
+			tw.tween_property(_onboarding_style, "border_color", Color(0.46, 0.94, 0.92, 0.82), 0.25)
 	_update_controls_hint()
 
 
@@ -738,6 +812,7 @@ func _on_boss_updated(active: bool, boss_name: String, cur: float, maximum: floa
 				display_name = boss_name.to_upper()
 		_boss_name_label.text = display_name
 		_boss_fill_panel.size.x = maxf(6.0, BOSS_MAX_W * clampf(cur / maxf(maximum, 1.0), 0.0, 1.0))
+	_refresh_onboarding_pill()
 
 
 func show_boss_intro(boss_id: String) -> void:

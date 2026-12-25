@@ -348,6 +348,7 @@ func _physics_process(delta: float) -> void:
 					GameState.mark_combat_activity()
 					if GameState.spend_soul(GameState.SPELL_SOUL_COST):
 						GameState.heal(36.0)
+						GameState.mark_onboarding_step("heal")
 						AudioManager.play_sfx("focus_complete", -2.0, 0.04)
 						DebugLogger.log_event("player_heal", { "kind": "focus", "hp_after": roundf(GameState.hp) })
 						_rumble(0.35, 0.30, 0.10)
@@ -358,10 +359,13 @@ func _physics_process(delta: float) -> void:
 		elif Input.is_action_just_released("heal"):
 			# Zero deadzone: if Focus did not complete and HP < max, pop Healing Potion cleanly!
 			if GameState.hp < GameState.max_hp and GameState.use_flask():
+				GameState.mark_onboarding_step("heal")
 				AudioManager.play_sfx("heal_flask", -2.0, 0.04)
 				DebugLogger.log_event("player_heal", { "kind": "flask", "hp_after": roundf(GameState.hp) })
 				_rumble(0.28, 0.20, 0.08)
 				_spawn_heal_burst()
+			elif GameState.current_room_id == "sanctuary_start":
+				GameState.mark_onboarding_step("heal")
 			_heal_hold_time = 0.0
 			_is_focusing = false
 			_focus_hum_played = false
@@ -520,6 +524,7 @@ func _physics_process(delta: float) -> void:
 				_coyote_timer = 0.0
 				_jump_buffer = 0.0
 				_jumps_left = 1 + int(mods["extra_jumps"])
+				GameState.mark_onboarding_step("jump")
 				_rig.trigger_jump_squash()
 				AudioManager.play_sfx("jump", -5.5, 0.06)
 				_spawn_dust_burst(global_position, 6)
@@ -531,6 +536,7 @@ func _physics_process(delta: float) -> void:
 				_wall_jump_lock = 0.13
 				_jump_buffer = 0.0
 				_jumps_left = 1 + int(mods["extra_jumps"])
+				GameState.mark_onboarding_step("jump")
 				_rig.trigger_jump_squash()
 				AudioManager.play_sfx("jump", -5.0, 0.08)
 				_spawn_dust_burst(global_position + Vector2(_wall_slide_dir * 12.0, -24.0), 6)
@@ -541,6 +547,7 @@ func _physics_process(delta: float) -> void:
 				_jump_cut_active = false
 				_jumps_left -= 1
 				_jump_buffer = 0.0
+				GameState.mark_onboarding_step("jump")
 				_rig.trigger_monarch_wings(is_triple)
 				AudioManager.play_sfx("double_jump", -4.5, 0.05)
 				var wings := SpellFX.MonarchWingsFX.new()
@@ -649,6 +656,7 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 	_is_dashing = true
 	_dash_timer = DASH_DURATION
 	_dash_cooldown = float(mods["dash_cooldown"])
+	GameState.mark_onboarding_step("dash")
 	_dash_dir = signf(move_x) if absf(move_x) > 0.15 else facing
 	facing = _dash_dir
 	if not is_on_floor():
@@ -746,6 +754,8 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 		offset = Vector2(0.0, -104.0)
 		hit_radius = 76.0 * range_mult
 		dmg = float(combo_dmgs[0]) * 1.08
+
+	GameState.mark_onboarding_step("pogo" if slash_type == "down" else "attack")
 
 	_attack_cooldown = float(mods["weapon_cooldown"]) * (1.22 if is_finisher and not is_great else 1.0)
 	_swing_facing_lock = 0.075
@@ -1088,6 +1098,7 @@ func _apply_spell_ward(mods: Dictionary) -> void:
 
 func _cast_vengeful_spirit(mods: Dictionary) -> void:
 	GameState.mark_combat_activity()
+	GameState.mark_onboarding_step("spell")
 	_attack_cooldown = 0.28
 	_spell_stall_timer = 0.16
 	velocity.x = -facing * 180.0
@@ -1117,6 +1128,7 @@ func _cast_vengeful_spirit(mods: Dictionary) -> void:
 
 func _cast_howling_wraiths(mods: Dictionary) -> void:
 	GameState.mark_combat_activity()
+	GameState.mark_onboarding_step("spell")
 	_attack_cooldown = 0.36
 	_spell_stall_timer = 0.16
 	velocity.y = 0.0
@@ -1137,6 +1149,7 @@ func _cast_howling_wraiths(mods: Dictionary) -> void:
 
 func _cast_desolate_dive(mods: Dictionary = {}) -> void:
 	GameState.mark_combat_activity()
+	GameState.mark_onboarding_step("spell")
 	_is_dashing = false
 	_is_shade_dashing = false
 	_nail_art_charged = false

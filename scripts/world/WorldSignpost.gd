@@ -48,7 +48,8 @@ func _process(_delta: float) -> void:
 		_player_ref = get_tree().get_first_node_in_group("player") as Node2D
 	if _player_ref != null:
 		var d := absf(_player_ref.global_position.x - global_position.x)
-		modulate.a = clampf(1.0 - (d - 160.0) / 220.0, 0.0, 1.0)
+		var vet_scale := 0.50 if GameState.is_onboarding_complete() else 1.0
+		modulate.a = clampf(1.0 - (d - 160.0) / 220.0, 0.0, 1.0) * vet_scale
 	else:
 		modulate.a = 0.9
 

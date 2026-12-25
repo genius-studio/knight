@@ -233,6 +233,16 @@
       "title": "BLOOD ALTAR",
       "body": "Sacrifice 25% current HP for an Epic Relic (or +65 Spirit Motes if slots are full)?",
       "accept": "Sacrifice HP"
+    },
+    "onboarding": {
+      "badge_fmt": "Guide %d/%d  ✦  %s",
+      "step_jump": "Press [%s] to Jump & Double Jump",
+      "step_attack": "Press [%s] to Slash (try the Dummy!)",
+      "step_pogo": "Mid-air [%s] for Down Strike bounce",
+      "step_dash": "Press [%s] to Dash quickly",
+      "step_spell": "Press [%s] to cast an Energy Spell",
+      "step_heal": "Tap [%s] for Potion or hold to Focus",
+      "complete": "✦ Basic Controls Mastered!"
     }
   },
   "skins": {

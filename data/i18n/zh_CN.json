@@ -233,6 +233,16 @@
       "title": "献血祭坛",
       "body": "牺牲当前 25% 生命值，换取一枚史诗遗物（栏满则改为 +65 微光）？",
       "accept": "献祭生命"
+    },
+    "onboarding": {
+      "badge_fmt": "新手引导 %d/%d  ✦  %s",
+      "step_jump": "按 [%s] 跳跃 / 空中二段跳",
+      "step_attack": "按 [%s] 挥剑攻击（可试打木桩）",
+      "step_pogo": "空中按 [%s] 下劈弹跳",
+      "step_dash": "按 [%s] 快速冲刺闪避",
+      "step_spell": "按 [%s] 释放能量法术",
+      "step_heal": "轻按 [%s] 喝药瓶 / 长按凝神回血",
+      "complete": "✦ 基础操作已全部掌握！"
     }
   },
   "skins": {

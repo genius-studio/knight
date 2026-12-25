@@ -18,12 +18,14 @@ signal ascension_changed(level: int)
 signal blueprint_found(weapon_id: String)
 signal blueprint_unlocked(weapon_id: String)
 signal codex_updated
+signal onboarding_step_completed(step_id: String)
 signal room_changed(depth: int, room_index: int, total_rooms: int, room_name: String, room_type: String)
 signal boss_updated(active: bool, boss_name: String, current: float, maximum: float)
 signal run_ended(victory: bool, summary: Dictionary)
 
 const SAVE_PATH := "user://save_data.json"
 const SAVE_VERSION := 1
+const ONBOARDING_STEPS: Array[String] = ["jump", "attack", "pogo", "dash", "spell", "heal"]
 
 const SKIN_DEFS: Array[Dictionary] = [
 	{ "id": "moonlit_silver", "tint": "#ffffff", "rim": "#8cf5ff", "aura": "#72f5ff", "req_type": "default", "req_val": 0 },
@@ -72,6 +74,7 @@ var found_blueprints: Dictionary = {}
 var unlocked_blueprints: Dictionary = {}
 var discovered_enemies: Dictionary = {}
 var discovered_lore: Dictionary = {}
+var onboarding_done: Dictionary = {}
 var best_daily_date: String = ""
 var best_daily_time: float = 0.0
 
@@ -1121,9 +1124,30 @@ func serialize_meta() -> Dictionary:
 		"unlocked_blueprints": unlocked_blueprints.duplicate(),
 		"discovered_enemies": discovered_enemies.duplicate(),
 		"discovered_lore": discovered_lore.duplicate(),
+		"onboarding_done": onboarding_done.duplicate(),
 		"best_daily_date": best_daily_date,
 		"best_daily_time": best_daily_time,
 	}
+
+
+func mark_onboarding_step(step_id: String) -> void:
+	if not ONBOARDING_STEPS.has(step_id) or onboarding_done.has(step_id):
+		return
+	onboarding_done[step_id] = true
+	onboarding_step_completed.emit(step_id)
+	if is_onboarding_complete():
+		save_meta()
+
+
+func is_onboarding_complete() -> bool:
+	return onboarding_done.size() >= ONBOARDING_STEPS.size()
+
+
+func get_next_onboarding_step() -> String:
+	for s in ONBOARDING_STEPS:
+		if not onboarding_done.has(s):
+			return s
+	return ""
 
 
 static func get_daily_seed_info() -> Dictionary:
@@ -1168,6 +1192,7 @@ func migrate_save_data(data: Dictionary) -> Dictionary:
 	out["unlocked_blueprints"] = (out.get("unlocked_blueprints", {}) as Dictionary).duplicate() if out.get("unlocked_blueprints", {}) is Dictionary else {}
 	out["discovered_enemies"] = (out.get("discovered_enemies", {}) as Dictionary).duplicate() if out.get("discovered_enemies", {}) is Dictionary else {}
 	out["discovered_lore"] = (out.get("discovered_lore", {}) as Dictionary).duplicate() if out.get("discovered_lore", {}) is Dictionary else {}
+	out["onboarding_done"] = (out.get("onboarding_done", {}) as Dictionary).duplicate() if out.get("onboarding_done", {}) is Dictionary else {}
 	out["best_daily_date"] = String(out.get("best_daily_date", ""))
 	out["best_daily_time"] = maxf(0.0, float(out.get("best_daily_time", 0.0)))
 	return out
@@ -1190,6 +1215,7 @@ func deserialize_meta(data: Dictionary) -> void:
 	unlocked_blueprints = (m["unlocked_blueprints"] as Dictionary).duplicate()
 	discovered_enemies = (m["discovered_enemies"] as Dictionary).duplicate()
 	discovered_lore = (m["discovered_lore"] as Dictionary).duplicate()
+	onboarding_done = (m["onboarding_done"] as Dictionary).duplicate()
 	best_daily_date = String(m["best_daily_date"])
 	best_daily_time = float(m["best_daily_time"])
 
