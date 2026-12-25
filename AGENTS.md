@@ -84,7 +84,7 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 - `scripts/world/` — `RunGenerator.gd`, `RoomBuilder.gd`, `ExitPortal.gd`, `RelicPedestal.gd`, `ScrollPedestal.gd`, `CursedChest.gd`, `SpiritMerchant.gd`, `WeaponRack.gd`, `SanctuaryAltar.gd`, `DestructibleCrystal.gd`, `SpiritMote.gd`, `WorldSignpost.gd`.
 - `scripts/ui/` — `HUD.gd`, `PauseUI.gd`, `ScrollChoiceUI.gd`, `RelicChoiceUI.gd`, `MerchantUI.gd`, `UpgradeUI.gd`, `RunEndUI.gd`.
 - `tests/TestRunner.tscn` + `tests/TestRunner.gd` — headless verification suite.
-- `docs/` — `GDD.md`, `ARCHITECTURE.md`, `ROADMAP.md`.
+- `docs/` — `GDD.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `RELEASE_PLAN.md`.
 
 ---
 
@@ -127,4 +127,4 @@ Before marking major milestones done, verify via `TestRunner.tscn`, `--capture-p
 | TGS Booth Newcomer | **9.1 / 10** (6.8 → 8.4 → 8.6 → 9.1) | **APPROVED** |
 | Audio & Music Producer | **9.1 / 10** (5.4 → 8.6 → 7.6 → 9.1) | **APPROVED** |
 
-See **[docs/ROADMAP.md](docs/ROADMAP.md)** for the full next-phase development plan.
+See **[docs/ROADMAP.md](docs/ROADMAP.md)** for feature iteration history and **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** for the commercial launch roadmap (**Demo → Early Access → 1.0**).

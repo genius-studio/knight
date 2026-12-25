@@ -1,6 +1,6 @@
 # Roadmap — Project Knight (`knight`)
 
-Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-pose hand-painted silver-haired heroine, adaptive orchestral BGM, 1:1 Hollow Knight feel & Monarch Wings VFX, `WASD + J/K/L/H/U/N/F` keyboard layout, Dead Cells roguelite loop, cross-platform export presets & CI). All 5 critics **APPROVED** (**Visual 8.3 · Action 8.8 · Roguelite 8.7 · Newcomer 9.1 · Audio 9.1**, avg **8.8/10**).
+Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 16-pose hand-painted silver-haired heroine, adaptive orchestral BGM, 1:1 Hollow Knight feel & Monarch Wings VFX, `WASD + J/K/L/H/U/N/F` keyboard layout, Dead Cells roguelite loop, cross-platform export presets & CI). For the full commercial gap assessment & **Demo → Early Access → 1.0** shipping plan, see **[RELEASE_PLAN.md](RELEASE_PLAN.md)**. All 5 critics **APPROVED** (**Visual 8.3 · Action 8.8 · Roguelite 8.7 · Newcomer 9.1 · Audio 9.1**, avg **8.8/10**).
 
 ---
 
