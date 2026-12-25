@@ -7,12 +7,12 @@ const POSE_KEYS: Array[String] = [
 ]
 const POSE_HEIGHT_MULT := {
 	"idle": 1.00,
-	"run_1": 1.02,
-	"run_2": 1.02,
-	"jump": 1.24,
-	"fall": 1.04,
-	"slash": 0.94,
-	"dash": 0.86,
+	"run_1": 1.00,
+	"run_2": 1.00,
+	"jump": 1.06,
+	"fall": 1.02,
+	"slash": 1.00,
+	"dash": 0.96,
 	"focus": 1.00,
 }
 
@@ -199,21 +199,21 @@ func get_sprite_texture() -> Texture2D:
 
 
 func trigger_jump_squash() -> void:
-	visual_scale = Vector2(0.80, 1.24)
-	_scale_vel = Vector2(-1.4, 2.2)
+	visual_scale = Vector2(0.94, 1.06)
+	_scale_vel = Vector2(-0.4, 0.6)
 
 
 func trigger_land_squash(impact_ratio: float = 0.6) -> void:
 	var t := clampf(impact_ratio, 0.25, 1.0)
-	visual_scale = Vector2(lerpf(1.16, 1.36, t), lerpf(0.84, 0.66, t))
-	_scale_vel = Vector2(2.0, -2.4) * t
+	visual_scale = Vector2(lerpf(1.03, 1.08, t), lerpf(0.97, 0.92, t))
+	_scale_vel = Vector2(0.5, -0.6) * t
 
 
 func trigger_monarch_wings(is_triple: bool = false) -> void:
 	_wing_lift_timer = 0.16
 	_wing_lift_is_triple = is_triple
-	visual_scale = Vector2(0.78, 1.26) if is_triple else Vector2(0.83, 1.21)
-	_scale_vel = Vector2(-1.5, 2.4) if is_triple else Vector2(-1.1, 1.8)
+	visual_scale = Vector2(0.94, 1.06)
+	_scale_vel = Vector2(-0.4, 0.7)
 
 
 func trigger_swing(dir_idx: int, is_heavy: bool = false) -> void:
@@ -221,41 +221,41 @@ func trigger_swing(dir_idx: int, is_heavy: bool = false) -> void:
 	blade_swing_dir = dir_idx
 	_swing_is_heavy = is_heavy
 	if dir_idx == 3:
-		_punch_offset = Vector2(0.0, -11.0 if is_heavy else -8.0)
-		visual_scale = Vector2(0.84, 1.24)
-		_scale_vel = Vector2(-0.8, 1.6)
+		_punch_offset = Vector2(0.0, -9.0 if is_heavy else -6.0)
+		visual_scale = Vector2(0.95, 1.06)
+		_scale_vel = Vector2(-0.3, 0.5)
 	elif dir_idx == 4:
-		_punch_offset = Vector2(0.0, 10.0 if is_heavy else 7.0)
-		visual_scale = Vector2(1.16, 0.84)
-		_scale_vel = Vector2(1.0, -1.2)
+		_punch_offset = Vector2(0.0, 9.0 if is_heavy else 6.0)
+		visual_scale = Vector2(1.05, 0.95)
+		_scale_vel = Vector2(0.4, -0.5)
 	else:
-		_punch_offset = Vector2(facing * (15.0 if is_heavy else 9.0), 0.0)
-		visual_scale = Vector2(1.24 if is_heavy else 1.15, 0.82 if is_heavy else 0.89)
-		_scale_vel = Vector2(1.6 if is_heavy else 0.9, -1.1)
+		_punch_offset = Vector2(facing * (12.0 if is_heavy else 7.0), 0.0)
+		visual_scale = Vector2(1.05, 0.96)
+		_scale_vel = Vector2(0.5, -0.4)
 
 
 func trigger_hurt(kb: Vector2, is_heavy: bool) -> void:
 	hurt_flash = 1.0
 	_jiggle_ms_end = Time.get_ticks_msec() + (115 if is_heavy else 65)
 	_jiggle_frames = 7 if is_heavy else 4
-	_jiggle_amp = 7.0 if is_heavy else 3.8
+	_jiggle_amp = 6.0 if is_heavy else 3.2
 	_jiggle_dir = kb.normalized() if kb.length_squared() > 0.01 else Vector2(-facing, 0.0)
-	_punch_offset = _jiggle_dir * (12.0 if is_heavy else 6.0)
-	visual_scale = Vector2(0.72, 1.30) if is_heavy else Vector2(0.84, 1.18)
-	_scale_vel = Vector2(-1.6, 2.2) if is_heavy else Vector2(-0.9, 1.2)
+	_punch_offset = _jiggle_dir * (10.0 if is_heavy else 5.0)
+	visual_scale = Vector2(0.92, 1.08) if is_heavy else Vector2(0.95, 1.05)
+	_scale_vel = Vector2(-0.6, 0.8) if is_heavy else Vector2(-0.4, 0.5)
 
 
 func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: bool, wall_sliding: bool, dashing: bool, invuln: float) -> void:
 	if p_facing != _prev_facing and absf(p_facing) > 0.5:
 		_prev_facing = p_facing
-		# Elastic volume-preserving turnaround squeeze instead of a flat mirror flip
-		visual_scale = Vector2(0.58, 1.12)
-		_scale_vel = Vector2(5.2, -1.2)
+		# Subtle crisp turnaround squeeze instead of a rubbery squish
+		visual_scale = Vector2(0.90, 1.03)
+		_scale_vel = Vector2(1.6, -0.3)
 	facing = p_facing
 	is_grounded = grounded
 	is_wall_sliding = wall_sliding
 	is_dashing = dashing
-	is_running = grounded and absf(velocity.x) > 25.0
+	is_running = grounded and absf(velocity.x) > 35.0
 	idle_time += delta
 
 	if is_running:
@@ -263,22 +263,13 @@ func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: 
 	else:
 		run_cycle = lerpf(run_cycle, 0.0, minf(1.0, delta * 9.0))
 
-	# Second-order damped spring squash & stretch responding to velocity phase
-	var target_scale := Vector2.ONE
-	if is_dashing:
-		target_scale = Vector2(1.26, 0.78)
-	elif not grounded:
-		if velocity.y < -280.0:
-			target_scale = Vector2(0.88, 1.15)
-		elif absf(velocity.y) < 145.0:
-			target_scale = Vector2(1.06, 0.94)
-		elif velocity.y > 460.0:
-			target_scale = Vector2(0.85, 1.18)
+	# Clean solid sprite motion (minimal dash lean only, zero jelly stretching while running/jumping)
+	var target_scale := Vector2(1.06, 0.94) if is_dashing else Vector2.ONE
 	var spring_dt := minf(delta, 0.05)
-	var force := (target_scale - visual_scale) * 260.0 - _scale_vel * 16.5
+	var force := (target_scale - visual_scale) * 260.0 - _scale_vel * 18.0
 	_scale_vel += force * spring_dt
 	visual_scale += _scale_vel * spring_dt
-	visual_scale = visual_scale.clamp(Vector2(0.52, 0.58), Vector2(1.42, 1.42))
+	visual_scale = visual_scale.clamp(Vector2(0.88, 0.90), Vector2(1.12, 1.10))
 	_punch_offset = _punch_offset.lerp(Vector2.ZERO, minf(1.0, delta * 18.0))
 
 	var target_lean := clampf(velocity.x / 445.0, -1.0, 1.0) * 0.11
@@ -324,7 +315,7 @@ func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: 
 	if target_pose != _active_pose:
 		_apply_pose(target_pose)
 
-	var bob := absf(sin(run_cycle)) * 5.2 if is_running else (sin(idle_time * 3.0) * 1.6 + (4.5 if is_focusing else 0.0))
+	var bob := sin(run_cycle * 2.0) * 1.8 if is_running else (sin(idle_time * 3.0) * 1.5 + (4.0 if is_focusing else 0.0))
 	var wing_lift := (-sin((_wing_lift_timer / 0.16) * PI) * 5.5) if _wing_lift_timer > 0.0 else 0.0
 	var jiggle := Vector2.ZERO
 	var now_ms := Time.get_ticks_msec()

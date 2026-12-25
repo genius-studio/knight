@@ -830,6 +830,9 @@ func _evaluate_active_slash() -> void:
 				hit_enemy = true
 				if slash_type == "down":
 					pogo_hit = true
+				elif not is_on_floor():
+					# Crisp brief aerial hang for smooth multi-hit juggle combos!
+					velocity.y = minf(velocity.y, -115.0)
 				# Energy gain on melee hit + mark combat activity + Survival-scaled Rally recovery
 				GameState.mark_combat_activity()
 				GameState.add_soul((13.0 if not is_crit else 18.0) + float(mods["soul_bonus_on_hit"]))

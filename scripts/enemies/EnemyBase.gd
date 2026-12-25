@@ -39,6 +39,7 @@ var _hit_jiggle_dir: Vector2 = Vector2.RIGHT
 var _last_hit_heavy: bool = false
 var _telegraph_alpha: float = 0.0
 var _telegraph_color: Color = Color(1.0, 0.56, 0.22, 1.0)
+var _aggro_memory_timer: float = 0.0
 var _dead: bool = false
 var _hp_bar_alpha: float = 0.0
 var _damage_cooldown: float = 0.0
@@ -123,6 +124,8 @@ func _process_base_timers(delta: float) -> void:
 		_hitstun_timer = maxf(0.0, _hitstun_timer - delta)
 	if _damage_cooldown > 0.0:
 		_damage_cooldown = maxf(0.0, _damage_cooldown - delta)
+	if _aggro_memory_timer > 0.0:
+		_aggro_memory_timer = maxf(0.0, _aggro_memory_timer - delta)
 	if elite_affix == "voltaic" and not _dead and player_ref != null and is_instance_valid(player_ref):
 		_volt_timer -= delta
 		if _volt_timer <= 0.0:
@@ -146,7 +149,7 @@ func _process_base_timers(delta: float) -> void:
 	var sforce := (Vector2.ONE - _hit_scale) * 240.0 - _hit_scale_vel * 15.0
 	_hit_scale_vel += sforce * sdt
 	_hit_scale += _hit_scale_vel * sdt
-	_hit_scale = _hit_scale.clamp(Vector2(0.58, 0.58), Vector2(1.48, 1.48))
+	_hit_scale = _hit_scale.clamp(Vector2(0.84, 0.84), Vector2(1.18, 1.18))
 	_hit_tilt = lerpf(_hit_tilt, 0.0, minf(1.0, delta * 14.0))
 
 
@@ -226,6 +229,7 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 		_bleed_dps = maxf(_bleed_dps, float(hit_info.get("bleed_dps", 0.0)))
 
 	final_dmg += shatter_bonus
+	_aggro_memory_timer = 4.0
 	if _elite_shield > 0.0:
 		var absorbed := minf(_elite_shield, final_dmg)
 		_elite_shield -= absorbed
@@ -252,25 +256,33 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 	else:
 		velocity += knockback * kb_res
 
-	# Directional squash & recoil tilt + real-time hitstop jiggle
-	if hit_power == "up":
-		_hit_scale = Vector2(0.74, 1.32)
-		_hit_scale_vel = Vector2(-1.0, 2.2)
-		_hit_tilt = signf(hit_dir.x) * 0.10
-	elif hit_power == "down":
-		_hit_scale = Vector2(1.36, 0.68)
-		_hit_scale_vel = Vector2(1.8, -2.0)
+	# Directional squash & recoil tilt + real-time hitstop jiggle (disabled for giant Bosses!)
+	if kb_res <= 0.18:
+		_hit_scale = Vector2.ONE
+		_hit_scale_vel = Vector2.ZERO
 		_hit_tilt = 0.0
+		_hit_jiggle_amp = 3.5 if is_heavy_hit else 2.0
+	elif hit_power == "up":
+		_hit_scale = Vector2(0.88, 1.12)
+		_hit_scale_vel = Vector2(-0.5, 0.9)
+		_hit_tilt = signf(hit_dir.x) * 0.08
+		_hit_jiggle_amp = 6.0 if is_heavy_hit else 3.8
+	elif hit_power == "down":
+		_hit_scale = Vector2(1.12, 0.88)
+		_hit_scale_vel = Vector2(0.8, -0.9)
+		_hit_tilt = 0.0
+		_hit_jiggle_amp = 6.0 if is_heavy_hit else 3.8
 	elif is_heavy_hit:
-		_hit_scale = Vector2(0.70, 1.32)
-		_hit_scale_vel = Vector2(-1.6, 2.0)
-		_hit_tilt = signf(hit_dir.x) * 0.26
-	else:
-		_hit_scale = Vector2(0.80, 1.22)
-		_hit_scale_vel = Vector2(-0.9, 1.3)
+		_hit_scale = Vector2(0.86, 1.14)
+		_hit_scale_vel = Vector2(-0.8, 1.0)
 		_hit_tilt = signf(hit_dir.x) * 0.16
+		_hit_jiggle_amp = 6.5
+	else:
+		_hit_scale = Vector2(0.92, 1.08)
+		_hit_scale_vel = Vector2(-0.4, 0.6)
+		_hit_tilt = signf(hit_dir.x) * 0.10
+		_hit_jiggle_amp = 3.8
 	_hit_jiggle_dir = hit_dir
-	_hit_jiggle_amp = 8.0 if is_heavy_hit else 4.5
 	_hit_jiggle_end_ms = Time.get_ticks_msec() + (95 if is_heavy_hit else 55)
 	_hit_jiggle_frames = 6 if is_heavy_hit else 4
 	_last_hit_heavy = is_heavy_hit
@@ -284,6 +296,26 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 
 func _knockback_resistance() -> float:
 	return 1.0
+
+
+func can_detect_player(front_range: float, back_range: float = 125.0, max_dy: float = 165.0) -> bool:
+	if player_ref == null or not is_instance_valid(player_ref):
+		return false
+	var dist := global_position.distance_to(player_ref.global_position)
+	if _aggro_memory_timer > 0.0:
+		return dist <= front_range * 1.25
+	var dx := player_ref.global_position.x - global_position.x
+	var dy := absf(player_ref.global_position.y - global_position.y)
+	var f := float(get("_facing")) if "_facing" in self else 1.0
+	var in_front := (dx * f) >= -16.0
+	if in_front:
+		if dist <= front_range and dy <= max_dy:
+			_aggro_memory_timer = 3.0
+			return true
+	elif dist <= back_range and dy <= 95.0:
+		_aggro_memory_timer = 3.0
+		return true
+	return false
 
 
 func _check_contact_damage(range_px: float) -> void:
@@ -344,6 +376,13 @@ func _draw_telegraph_ring(center: Vector2, radius: float) -> void:
 	var col := Color(_telegraph_color.r, _telegraph_color.g, _telegraph_color.b, _telegraph_alpha * 0.9)
 	draw_arc(center, radius * (0.8 + 0.35 * (1.0 - _telegraph_alpha)), 0.0, TAU, 24, col, 3.0, true)
 	draw_circle(center, 7.0 * _telegraph_alpha, Color(1.3, 0.95, 0.5, _telegraph_alpha))
+	if is_parryable_attack():
+		var gp := center + Vector2(0, -radius * 0.45)
+		var gcol := Color(1.0, 0.96, 0.56, 0.98)
+		draw_colored_polygon(PackedVector2Array([
+			gp + Vector2(0, -13), gp + Vector2(4, -3), gp + Vector2(13, 0), gp + Vector2(4, 3),
+			gp + Vector2(0, 13), gp + Vector2(-4, 3), gp + Vector2(-13, 0), gp + Vector2(-4, -3),
+		]), gcol)
 
 
 func _die() -> void:

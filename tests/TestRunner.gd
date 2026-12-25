@@ -499,6 +499,28 @@ func _test_phase2_and_3() -> void:
 	proj.free()
 	boss_dummy.free()
 
+	# Wave 2 P1 fixes: Boss hit scale immunity & directional enemy aggro cone
+	var boss_rig := RootWarden.new()
+	boss_rig.apply_config({ "id": "root_warden", "hp": 500.0 }, 1)
+	boss_rig.take_damage(40.0, Vector2(400.0, -100.0), true, { "hit_power": "heavy" })
+	_assert(boss_rig._hit_scale == Vector2.ONE, "Bosses do not suffer spring squash deformation on hit")
+	boss_rig.free()
+
+	var stalker := BrambleStalker.new()
+	stalker.global_position = Vector2(500.0, 860.0)
+	stalker._facing = 1.0
+	var p_probe := Player.new()
+	stalker.player_ref = p_probe
+	p_probe.global_position = Vector2(240.0, 750.0) # behind & above
+	_assert(not stalker.can_detect_player(400.0), "Enemy ignores player far behind/above outside rear cone")
+	p_probe.global_position = Vector2(420.0, 860.0) # close behind (80px)
+	_assert(stalker.can_detect_player(400.0), "Enemy detects player very close behind")
+	stalker._aggro_memory_timer = 0.0
+	p_probe.global_position = Vector2(800.0, 860.0) # 300px in front
+	_assert(stalker.can_detect_player(400.0), "Enemy detects player inside forward cone")
+	stalker.free()
+	p_probe.free()
+
 	# Synergies & weapon affixes math
 	var saved_meta := GameState.serialize_meta()
 	GameState.start_new_run(777)

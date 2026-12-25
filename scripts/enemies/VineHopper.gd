@@ -83,9 +83,10 @@ func _physics_process(delta: float) -> void:
 				_telegraph_alpha = maxf(0.0, _telegraph_alpha - delta * 6.0)
 				velocity.x = move_toward(velocity.x, 0.0, 800.0 * delta)
 				_state_timer -= delta
-				if absf(dx) > 16.0:
+				var sees := can_detect_player(_detect_range)
+				if sees and absf(dx) > 16.0:
 					_facing = signf(dx)
-				if dist < _detect_range and _state_timer <= 0.0:
+				if sees and _state_timer <= 0.0:
 					_state = State.CROUCH
 					_state_timer = _telegraph_time
 					AudioManager.play_sfx("enemy_telegraph", -6.0, 0.14)
