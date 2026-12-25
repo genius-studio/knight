@@ -246,6 +246,8 @@ func _test_exhibition_systems() -> void:
 		"res://assets/art/heroine/heroine_idle.png",
 		"res://assets/art/heroine/heroine_run_1.png",
 		"res://assets/art/heroine/heroine_run_2.png",
+		"res://assets/art/heroine/heroine_run_3.png",
+		"res://assets/art/heroine/heroine_run_4.png",
 		"res://assets/art/heroine/heroine_jump.png",
 		"res://assets/art/heroine/heroine_fall.png",
 		"res://assets/art/heroine/heroine_slash.png",

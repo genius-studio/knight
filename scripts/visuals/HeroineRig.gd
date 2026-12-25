@@ -3,12 +3,15 @@ extends Node2D
 
 const BASE_HEIGHT := 122.0
 const POSE_KEYS: Array[String] = [
-	"idle", "run_1", "run_2", "jump", "fall", "slash", "dash", "focus"
+	"idle", "run_1", "run_2", "run_3", "run_4", "jump", "fall", "slash", "dash", "focus"
 ]
+const RUN_FRAMES: Array[String] = ["run_1", "run_3", "run_2", "run_4"]
 const POSE_HEIGHT_MULT := {
 	"idle": 1.00,
 	"run_1": 1.00,
 	"run_2": 1.00,
+	"run_3": 1.00,
+	"run_4": 1.00,
 	"jump": 1.06,
 	"fall": 1.02,
 	"slash": 1.00,
@@ -310,7 +313,10 @@ func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: 
 	elif not grounded:
 		target_pose = "jump" if velocity.y < 35.0 else "fall"
 	elif is_running:
-		target_pose = "run_1" if sin(run_cycle) >= 0.0 else "run_2"
+		var run_idx := int(floor(run_cycle * 0.85)) % RUN_FRAMES.size()
+		if run_idx < 0:
+			run_idx += RUN_FRAMES.size()
+		target_pose = RUN_FRAMES[run_idx]
 
 	if target_pose != _active_pose:
 		_apply_pose(target_pose)
