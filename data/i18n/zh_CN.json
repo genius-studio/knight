@@ -24,6 +24,7 @@
       "room_fmt": "第 %d 层  •  房间 %d/%d  —  %s",
       "flawless": "无伤连击 ×%d",
       "cursed": "诅咒中 • 还需击杀 %d",
+      "osp_triggered": "绝境护体！(1 HP)",
       "ascension_fmt": "飞升 %d",
       "controls_bar": "[%s] %s 移动 • %s 跳跃 • %s 斩击 • %s 下劈 • %s 冲刺 • %s 法术 • %s 治疗 • %s 交互 • %s 暂停",
       "device_keyboard": "键盘",

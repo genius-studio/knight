@@ -6,6 +6,7 @@ Hand-off & engineering guide for AI agents starting a **new conversation** or cl
 1. **Long-Term Optimal, Zero Legacy Baggage**: Always choose the clean, maintainable long-term design over quick compatibility shims or dead-code workarounds. When replacing a signal, API, or asset, update all callers and delete the obsolete code immediately.
 2. **Project-Local Memory for Multi-Person Collaboration**: Record all project decisions, conventions, principles, and roadmap state **inside this git repository** (`AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, tests) — never rely on machine-local memory alone so any teammate or fresh agent session can resume seamlessly.
 3. **Auto-Push Verified `main` Commits**: After verifying and committing changes locally on `main`, automatically push to `origin/main` without asking for confirmation each time. Always confirm with the user before creating or pushing a new `v*` release tag.
+4. **Structured Multiple-Choice Prompts (`ask_question`) for Decisions**: Whenever a design ambiguity, trade-off, or open decision needs user input, always present clear multiple-choice options via `ask_question` rather than open-ended prose questions.
 
 ## 1. Project Snapshot
 - **Codename**: `knight` (final title TBD) — 2D Action Roguelite in **Godot 4.8** (GDScript, Forward+ renderer).
@@ -49,7 +50,7 @@ godot --path . -- --capture-preview --locale=zh_CN
 # Launch playable window
 godot --path .
 
-# Regenerate procedural orchestral BGM + HK SFX (46 WAVs)
+# Regenerate procedural orchestral BGM + HK SFX (50 WAVs)
 python3 tools/generate_sfx.py
 
 # Process raw #FF00FF chroma-key art & heroine poses -> PNG + Sobel _n.png normals
@@ -73,7 +74,7 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 ### Key Directories
 - `assets/art/` — painted vistas, tiles, props, enemies, and Sobel normal maps (`_n.png`).
 - `assets/art/heroine/` — 8 hand-painted silver-haired heroine poses (`heroine_{idle,run_1,run_2,jump,fall,slash,dash,focus}.png` + `_n.png`) and 3 weapon icons (`weapon_{nail,daggers,greatsword}.png`).
-- `assets/audio/` — 46 procedural stereo WAVs (orchestral BGM loops + HK SFX/foley).
+- `assets/audio/` — 50 procedural WAVs (orchestral stereo BGM loops + HK SFX/foley + 4 distinct enemy telegraph cues).
 - `data/` — JSON definitions + `data/i18n/{en,zh_CN}.json`.
 - `shaders/` — `ori_terrain`, `sprite_living`, `ground_mist`, `vignette_grade`, `shockwave`, `water_shimmer`, `spell_wisp`, `god_rays`, `slash_arc`, etc.
 - `scripts/visuals/` — `HeroineRig.gd`, `OriAtmosphere.gd`, `SpellFX.gd`, `SlashFX.gd`, `GlowTextureFactory.gd`.
@@ -99,6 +100,10 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 7. **Combat Invariants**:
    - Keyboard default layout is strictly `WASD` + `J` (Attack) / `K` (Jump) / `L` (Dash/Shade Cloak) / `H` (Spell) / `U` (Heal/Focus) / `N` (Down-Pogo) / `F` (Interact) — no `Space`/`Shift`/`Z`/`X`/`C`/`Q`/`E` bindings. Gamepad `interact` is `LT` (`L2` / `ZL`, separate from `move_up` and `skill`).
    - Normal Mothwing Dash has NO attack i-frames; **Shade Cloak (`1.5s` CD)** owns phasing i-frames.
+   - **Dash-Cancel** (`Player._start_dash`): dashing during attack recovery cancels `_swing_facing_lock`, `_recoil_timer`, and `_active_slash`, trimming `_attack_cooldown` to `<= 0.06s`.
+   - **Ledge / Step Nudge** (`Player._try_ledge_nudge`): airborne side impacts within `16px` of a ledge top smoothly nudge up onto the surface without breaking Mantis Claw wall-sliding.
+   - **One-Shot Protection (OSP)** (`GameState.take_damage`): non-cursed lethal hits taken at `hp >= 25%` clamp to `1.0 HP` with golden ring/flash feedback and `1.65s` i-frames; re-arms once healed back to `>= 25%`. Cursed hits always bypass OSP.
+   - **Auditory Telegraphing**: enemies use 4 distinct wind-up SFX (`telegraph_melee`, `telegraph_heavy`, `telegraph_ranged`, `telegraph_boss`) instead of a single generic cue.
    - Down-pogo (`slash_type == "down"`) must never be hijacked by Parry.
    - Enemies (`BrambleStalker`, `RootWarden`, `ThornSentinel`, `VineHopper`) gate their FSM on `_stagger_timer > 0.0`.
    - Pause guard in `Main.gd` must block pausing while `_relic_ui`, `_upgrade_ui`, `_scroll_ui`, `_merchant_ui`, or `_run_end_ui` is visible.

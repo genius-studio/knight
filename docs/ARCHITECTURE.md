@@ -11,7 +11,7 @@
 ├── assets/
 │   ├── art/                   # Painted vistas, tiles, props, enemies & Sobel _n.png normals
 │   │   └── heroine/           # 8 hand-painted heroine poses (+ _n.png) & 3 weapon sprites
-│   └── audio/                 # 45 procedural WAVs (4 BGM loops + combat stem + HK SFX/foley)
+│   └── audio/                 # 50 procedural WAVs (4 BGM loops + combat stem + HK SFX/foley + 4 telegraph cues)
 ├── data/
 │   ├── i18n/                  # en.json & zh_CN.json localization tables (exact key parity)
 │   ├── relics.json            # 16 build-defining & synergy relics
@@ -98,6 +98,17 @@
 - **`InputDeviceTracker`**: Monitors `_input()` to distinguish `KEYBOARD`, `XBOX`, `PLAYSTATION`, and `SWITCH`; emits `device_changed` and maps actions to localized device prompts.
 - **`AudioManager`**: Loads WAVs safely, manages `BGM`/`SFX` buses + Master limiter, crossfades 3 adaptive loops, and applies smooth `duck_bgm()` & pickup throttling.
 - **`GameState`**: Owns current run telemetry, HP / Rally HP / SOUL / Flasks / Scrolls / Curse / Flawless Streak, computed stat modifiers (`get_stat_modifiers()`), and atomic persistent meta save (`user://save_data.json`).
+
+## Design & Engineering Lessons Absorbed (Ori × Hollow Knight × Dead Cells)
+| Pillar & Source | Key Principle | Implementation in `knight` |
+|---|---|---|
+| **Ori** (Moon Studios GDC) | **Value & Sharpness Separation**: keep distant vistas desaturated/hazy and midground foliage subdued so the bright heroine, enemies, and hazards pop immediately. | `OriAtmosphere.gd` (`_far_sprite.modulate`, atmospheric haze veil, midground `tree_tint`) |
+| **Ori** (Moon Studios GDC) | **Diegetic Light Navigation & Graybox-First Spacing**: guide players with light shafts/flora; validate jump reachability & platform bounds in data before art dressing. | `OriAtmosphere.gd` god rays + `TestRunner.gd` Section `[3]` graybox spacing validator |
+| **Hollow Knight** (Team Cherry) | **Tight Physics & Dual-Purpose Pogo**: crisp 3-stage gravity curve, coyote time, jump buffer, and pogo turning danger into mobility. | `Player.gd` (`GRAVITY_RISE/APEX/FALL`, `POGO_BOUNCE_VELOCITY`) |
+| **Hollow Knight** (Team Cherry) | **Risk/Reward Healing & Auditory Telegraphing**: standing channel heal creates boss-window tension; distinct wind-up SFX per attack class let players react by ear through particle clutter. | `Player.gd` Focus heal + `AudioManager.gd` & enemies (`telegraph_{melee,heavy,ranged,boss}.wav`) |
+| **Dead Cells** (Motion Twin GDC) | **Hybrid Procedural Chunks**: handcrafted rooms with deterministic graph shuffling and branching routes preserve tight platforming while varying runs. | `data/rooms.json` + `RunGenerator.gd` + `ExitPortal.gd` |
+| **Dead Cells** (Motion Twin GDC) | **Micro-Cheats (Dash-Cancel & Ledge-Nudge)**: allow dash to cancel attack recovery; gently nudge airborne ledge clips (`<= 16px`) up onto ledges instead of snagging. | `Player.gd` (`_start_dash`, `_try_ledge_nudge`) |
+| **Dead Cells** (Motion Twin GDC) | **One-Shot Protection (OSP) & Telemetry Loop**: non-cursed lethal hits from `>= 25%` HP clamp to `1 HP` with brief invulnerability; export per-run damage/room/parry/dash-cancel telemetry for data-driven tuning. | `GameState.gd` (`take_damage`, `export_run_report`) + `HUD.gd` (`hud.osp_triggered`) |
 
 ## Verification Workflow
 1. **Headless Unit, Reachability & i18n Tests**: `godot --headless --path . res://tests/TestRunner.tscn`

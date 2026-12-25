@@ -11,6 +11,7 @@ signal scrolls_changed(scrolls: Dictionary)
 signal weapon_changed(weapon_data: Dictionary)
 signal streak_changed(streak: int)
 signal curse_changed(remaining: int)
+signal one_shot_protected
 signal shade_cloak_changed(ready: bool, progress: float)
 signal skin_changed(skin_id: String)
 signal ascension_changed(level: int)
@@ -41,6 +42,7 @@ const WEAPON_TIER_DMG_MULT: Array[float] = [1.0, 1.18, 1.38, 1.62]
 const BASE_MOVE_SPEED := 460.0
 const BASE_DASH_COOLDOWN := 0.58
 const RALLY_WINDOW_SEC := 3.5
+const OSP_HP_THRESHOLD := 0.25
 const STARTER_WEAPONS: Array[String] = ["luminous_nail", "crescent_twins", "moonlight_blade"]
 const BLUEPRINT_COSTS: Dictionary = {
 	"thorn_halberd": 55,
@@ -102,6 +104,13 @@ var run_motes: int = 0
 var run_kills: int = 0
 var rooms_cleared: int = 0
 var run_bonus_flasks: int = 0
+var _osp_ready: bool = true
+var run_damage_taken: float = 0.0
+var damage_taken_by_room: Dictionary = {}
+var last_damage_source: String = ""
+var run_osp_triggers: int = 0
+var run_dash_cancels: int = 0
+var run_parries: int = 0
 var relics: Array = []
 var relic_ids: Dictionary = {}
 
@@ -156,6 +165,13 @@ func start_new_run(seed_value: int = 0) -> void:
 	run_kills = 0
 	rooms_cleared = 0
 	run_bonus_flasks = 0
+	_osp_ready = true
+	run_damage_taken = 0.0
+	damage_taken_by_room.clear()
+	last_damage_source = ""
+	run_osp_triggers = 0
+	run_dash_cancels = 0
+	run_parries = 0
 	kill_streak = 0
 	curse_remaining = 0
 	rally_hp = 0.0
@@ -242,6 +258,13 @@ func export_run_report(summary: Dictionary, path: String = "user://last_run_repo
 		"relic_ids": summary.get("relic_ids", relic_ids.keys()),
 		"ascension_level": int(summary.get("ascension_level", ascension_level)),
 		"victory": bool(summary.get("victory", false)),
+		"death_room": "" if bool(summary.get("victory", false)) else current_room_id,
+		"last_damage_source": last_damage_source,
+		"run_damage_taken": run_damage_taken,
+		"damage_taken_by_room": damage_taken_by_room.duplicate(),
+		"osp_triggers": run_osp_triggers,
+		"dash_cancels": run_dash_cancels,
+		"parries": run_parries,
 	}
 	var tmp_path := path + ".tmp"
 	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
@@ -513,6 +536,8 @@ func spend_soul(amount: float = SPELL_SOUL_COST) -> bool:
 func heal(amount: float) -> void:
 	hp = clampf(hp + amount, 0.0, max_hp)
 	rally_hp = maxf(0.0, rally_hp - amount)
+	if hp >= max_hp * OSP_HP_THRESHOLD:
+		_osp_ready = true
 	hp_changed.emit(hp, max_hp)
 	rally_changed.emit(rally_hp, max_hp)
 
@@ -523,12 +548,15 @@ func recover_rally(amount: float) -> float:
 	var gain := minf(rally_hp, amount)
 	rally_hp -= gain
 	hp = clampf(hp + gain, 0.0, max_hp)
+	if hp >= max_hp * OSP_HP_THRESHOLD:
+		_osp_ready = true
 	hp_changed.emit(hp, max_hp)
 	rally_changed.emit(rally_hp, max_hp)
 	return gain
 
 
-func take_damage(amount: float) -> bool:
+func take_damage(amount: float, source: String = "unknown") -> bool:
+	last_damage_source = source
 	if curse_remaining > 0:
 		hp = 0.0
 		rally_hp = 0.0
@@ -542,10 +570,30 @@ func take_damage(amount: float) -> bool:
 
 	var taken_mult := float(get_stat_modifiers().get("damage_taken_mult", 1.0))
 	var scaled_dmg := amount * taken_mult
-	var actual := minf(hp, scaled_dmg)
-	hp = maxf(0.0, hp - scaled_dmg)
+	run_damage_taken += scaled_dmg
+	if current_room_id != "":
+		damage_taken_by_room[current_room_id] = float(damage_taken_by_room.get(current_room_id, 0.0)) + scaled_dmg
+
 	var s_lvl := int(scrolls.get("survival", 0))
 	var rally_ratio := minf(0.96, 0.85 + float(s_lvl) * 0.03)
+
+	# One-Shot Protection (Dead Cells-inspired): non-cursed lethal hit from >= 25% HP clamps to 1 HP once
+	if _osp_ready and hp >= max_hp * OSP_HP_THRESHOLD and (hp - scaled_dmg) <= 0.0:
+		var pre_hp := hp
+		hp = 1.0
+		_osp_ready = false
+		run_osp_triggers += 1
+		rally_hp = minf(max_hp - hp, rally_hp + maxf(0.0, pre_hp - 1.0) * rally_ratio)
+		rally_timer = RALLY_WINDOW_SEC + float(s_lvl) * 0.25
+		kill_streak = 0
+		streak_changed.emit(kill_streak)
+		hp_changed.emit(hp, max_hp)
+		rally_changed.emit(rally_hp, max_hp)
+		one_shot_protected.emit()
+		return false
+
+	var actual := minf(hp, scaled_dmg)
+	hp = maxf(0.0, hp - scaled_dmg)
 	rally_hp = minf(max_hp - hp, rally_hp + actual * rally_ratio)
 	rally_timer = RALLY_WINDOW_SEC + float(s_lvl) * 0.25
 	kill_streak = 0

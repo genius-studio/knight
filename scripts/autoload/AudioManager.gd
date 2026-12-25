@@ -31,7 +31,7 @@ const SFX_NAMES := [
 	"dash", "shade_cloak", "slam_impact",
 	"spirit_lance", "spell_howling_wraiths", "spell_desolate_dive", "dive_windup",
 	"focus_channel", "focus_complete",
-	"enemy_telegraph", "enemy_death", "player_hurt", "nail_charge_ready",
+	"enemy_telegraph", "telegraph_melee", "telegraph_heavy", "telegraph_ranged", "telegraph_boss", "enemy_death", "player_hurt", "nail_charge_ready",
 	"mote_pickup", "relic_select", "scroll_pickup", "curse_accept",
 	"weapon_equip", "streak_bonus", "heal_flask",
 	"ui_move", "ui_confirm", "boss_roar",

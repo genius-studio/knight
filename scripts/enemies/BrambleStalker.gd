@@ -100,7 +100,7 @@ func _physics_process(delta: float) -> void:
 				if dist < _attack_range and _cd_timer <= 0.0 and absf(player_ref.global_position.y - global_position.y) < 120.0:
 					_state = State.TELEGRAPH
 					_state_timer = _telegraph_time
-					AudioManager.play_sfx("enemy_telegraph", -6.0, 0.08)
+					AudioManager.play_sfx("telegraph_melee", -5.5, 0.08)
 				else:
 					velocity.x = lerpf(velocity.x, _facing * _move_speed * 1.25 * spd_f, minf(1.0, delta * 8.0))
 			else:

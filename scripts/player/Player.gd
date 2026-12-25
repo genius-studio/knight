@@ -129,6 +129,7 @@ func _ready() -> void:
 
 	InputDeviceTracker.device_changed.connect(_on_device_changed)
 	LocaleManager.locale_changed.connect(func(_l): _update_interact_prompt())
+	GameState.one_shot_protected.connect(_on_one_shot_protected)
 	GameState.weapon_changed.connect(func(w: Dictionary):
 		if _rig != null:
 			_rig.set_weapon_data(w)
@@ -554,6 +555,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if velocity.y < -120.0 and is_on_ceiling():
 		_try_corner_correction()
+	elif not is_on_floor() and not _is_dashing and not _is_diving and is_on_wall() and absf(move_x) > 0.15 and velocity.y >= -220.0 and velocity.y <= 320.0:
+		_try_ledge_nudge(move_x)
 	if _active_slash_timer > 0.0:
 		_active_slash_timer = maxf(0.0, _active_slash_timer - delta)
 		_evaluate_active_slash()
@@ -572,6 +575,21 @@ func _try_corner_correction() -> void:
 				return
 
 
+func _try_ledge_nudge(move_x: float) -> void:
+	# Dead Cells-inspired forgiving ledge step-up (<= 16px) so near-miss jumps glide cleanly onto platforms
+	var step_heights: Array[float] = [6.0, 12.0, 16.0]
+	var push_dir := signf(move_x)
+	for dy in step_heights:
+		if not test_move(global_transform, Vector2(0.0, -dy)):
+			var shifted := global_transform
+			shifted.origin.y -= dy
+			if not test_move(shifted, Vector2(push_dir * 8.0, 0.0)):
+				global_position.y -= dy
+				global_position.x += push_dir * 4.0
+				velocity.y = minf(velocity.y, 0.0)
+				return
+
+
 func _sync_rig(delta: float, wall_sliding: bool) -> void:
 	_rig.is_shade_dashing = _is_shade_dashing
 	_rig.is_focusing = _is_focusing
@@ -581,6 +599,14 @@ func _sync_rig(delta: float, wall_sliding: bool) -> void:
 
 
 func _start_dash(move_x: float, mods: Dictionary) -> void:
+	# Dead Cells-style Dash-Cancel: dashing during attack recovery cancels lock & shortens cooldown
+	if _attack_cooldown > 0.0 or _swing_facing_lock > 0.0 or _active_slash_timer > 0.0:
+		_swing_facing_lock = 0.0
+		_recoil_timer = 0.0
+		_active_slash_timer = 0.0
+		_active_slash.clear()
+		_attack_cooldown = minf(_attack_cooldown, 0.06)
+		GameState.run_dash_cancels += 1
 	_is_dashing = true
 	_dash_timer = DASH_DURATION
 	_dash_cooldown = float(mods["dash_cooldown"])
@@ -910,6 +936,7 @@ func _evaluate_active_slash() -> void:
 func _trigger_parry(enemy: Node2D) -> void:
 	var mods := GameState.get_stat_modifiers()
 	GameState.mark_combat_activity()
+	GameState.run_parries += 1
 	_invuln_timer = maxf(_invuln_timer, 0.30)
 	GameState.add_soul(float(mods["parry_soul_gain"]))
 	GameState.recover_rally(24.0 * float(mods["rally_recovery_mult"]))
@@ -1140,6 +1167,14 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 		_spawn_ring_burst(global_position + Vector2(0, -36), Color(0.7, 1.0, 1.0, 0.95), 98.0)
 		visible = false
 		player_died.emit()
+
+
+func _on_one_shot_protected() -> void:
+	_invuln_timer = maxf(_invuln_timer, 1.65)
+	_spawn_ring_burst(global_position + Vector2(0, -36), Color(1.0, 0.86, 0.36, 0.96), 92.0)
+	_spawn_ring_burst(global_position + Vector2(0, -36), Color(0.55, 0.98, 1.0, 0.85), 62.0)
+	impact_flash_requested.emit(0.30, Color(1.0, 0.86, 0.36))
+	AudioManager.play_sfx("parry_clang", -2.5, 0.02)
 
 
 func _add_fx(node: Node) -> void:

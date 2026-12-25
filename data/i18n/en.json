@@ -24,6 +24,7 @@
       "room_fmt": "Depth %d  •  Room %d/%d  —  %s",
       "flawless": "FLAWLESS ×%d",
       "cursed": "CURSED • %d KILLS LEFT",
+      "osp_triggered": "LAST STAND! (1 HP)",
       "ascension_fmt": "ASC %d",
       "controls_bar": "[%s] %s Move • %s Jump • %s Strike • %s Down Strike • %s Dash • %s Spell • %s Heal • %s Use • %s Pause",
       "device_keyboard": "Keyboard",

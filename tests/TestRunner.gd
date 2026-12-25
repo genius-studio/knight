@@ -72,9 +72,11 @@ func _test_run_generator() -> void:
 
 
 func _test_room_reachability() -> void:
-	print("[3] Room Platform Reachability Checks")
+	print("[3] Room Platform Reachability & Graybox Spacing Checks")
 	const MAX_VERT_STEP := 220.0
 	const MAX_HORIZ_GAP := 320.0
+	const MIN_PLATFORM_W := 80.0
+	const MAX_LOWER_DROP := 460.0
 
 	for room in DataLoader.rooms:
 		var rid := String(room["id"])
@@ -82,17 +84,28 @@ func _test_room_reachability() -> void:
 		var floor_y := float(room["floor_y"])
 		var plats: Array = []
 		plats.append({ "x1": 0.0, "x2": rw, "y": floor_y })
+		var bounds_ok := true
 		for o in room.get("one_way", []):
-			plats.append({ "x1": float(o["x"]), "x2": float(o["x"]) + float(o["w"]), "y": float(o["y"]) })
+			var ox := float(o["x"])
+			var ow := float(o["w"])
+			if ow < MIN_PLATFORM_W or ox < -20.0 or ox + ow > rw + 20.0:
+				bounds_ok = false
+				printerr("    Invalid platform bounds/width in %s: x=%s w=%s rw=%s" % [rid, str(ox), str(ow), str(rw)])
+			plats.append({ "x1": ox, "x2": ox + ow, "y": float(o["y"]) })
+		_assert(bounds_ok, "Graybox platform widths/bounds valid in room: %s" % rid)
 
 		var reachable := true
 		for p in plats:
 			if float(p["y"]) >= floor_y - 1.0:
 				continue
 			var can_reach := false
+			var nearest_lower := 99999.0
 			for other in plats:
 				var dy := float(other["y"]) - float(p["y"])
-				if dy <= 0.0 or dy > MAX_VERT_STEP:
+				if dy <= 0.0:
+					continue
+				nearest_lower = minf(nearest_lower, dy)
+				if dy > MAX_VERT_STEP:
 					continue
 				var gap := 0.0
 				if float(p["x2"]) < float(other["x1"]):
@@ -102,9 +115,9 @@ func _test_room_reachability() -> void:
 				if gap <= MAX_HORIZ_GAP:
 					can_reach = true
 					break
-			if not can_reach:
+			if nearest_lower > MAX_LOWER_DROP or not can_reach:
 				reachable = false
-				printerr("    Unreachable platform in %s at y=%s" % [rid, str(p["y"])])
+				printerr("    Unreachable platform in %s at y=%s (nearest_lower=%s)" % [rid, str(p["y"]), str(nearest_lower)])
 		_assert(reachable, "All platforms reachable in room: %s" % rid)
 
 
@@ -791,3 +804,41 @@ func _test_phase4_packaging() -> void:
 	_assert(not touch_ui.visible, "TouchControlsUI stays hidden on desktop")
 	touch_ui.queue_free()
 	_assert(InputDeviceTracker.DEVICE_TOUCH == "TOUCH" and InputDeviceTracker.get_prompt("attack") != "", "InputDeviceTracker reserves TOUCH device")
+
+	# Ori x Hollow Knight x Dead Cells absorption checks
+	print("[11] Ori/HK/Dead Cells Absorption Checks")
+	var tele_cues: Array[String] = ["telegraph_melee", "telegraph_heavy", "telegraph_ranged", "telegraph_boss"]
+	for cue in tele_cues:
+		_assert(FileAccess.file_exists("res://assets/audio/%s.wav" % cue), "Telegraph audio exists: %s.wav" % cue)
+		_assert(AudioManager.SFX_NAMES.has(cue), "AudioManager registers telegraph cue: %s" % cue)
+
+	var saved_osp := GameState.serialize_meta()
+	GameState.start_new_run(98765)
+	GameState.current_room_id = "briar_gauntlet"
+	GameState.max_hp = 100.0
+	GameState.hp = 100.0
+	var died_osp := GameState.take_damage(150.0, "test_boss")
+	_assert(not died_osp and is_equal_approx(GameState.hp, 1.0) and GameState.run_osp_triggers == 1, "OSP clamps lethal hit at >=25%% HP to 1.0 HP")
+	var died_follow := GameState.take_damage(10.0, "test_boss")
+	_assert(died_follow and is_equal_approx(GameState.hp, 0.0), "Follow-up hit at 1.0 HP kills cleanly when OSP spent")
+	GameState.heal(40.0)
+	var died_rearm := GameState.take_damage(150.0, "test_rearm")
+	_assert(not died_rearm and is_equal_approx(GameState.hp, 1.0) and GameState.run_osp_triggers == 2, "Healing >=25%% HP re-arms OSP")
+	GameState.heal(60.0)
+	GameState.apply_curse(2)
+	var died_curse := GameState.take_damage(10.0, "test_curse")
+	_assert(died_curse and is_equal_approx(GameState.hp, 0.0), "Cursed hit bypasses OSP and kills immediately")
+
+	GameState.run_dash_cancels = 3
+	GameState.run_parries = 2
+	var rep_path := "user://test_run_report.json"
+	_assert(GameState.export_run_report({ "victory": false }, rep_path), "export_run_report succeeded")
+	var rep_f := FileAccess.open(rep_path, FileAccess.READ)
+	var rtxt := rep_f.get_as_text() if rep_f != null else ""
+	if rep_f != null:
+		rep_f.close()
+	_assert(rtxt.contains("damage_taken_by_room") and rtxt.contains("osp_triggers") and rtxt.contains("dash_cancels") and rtxt.contains("parries"), "Run report exports extended telemetry fields")
+	var rdir := DirAccess.open("user://")
+	if rdir != null and FileAccess.file_exists(rep_path):
+		rdir.remove("test_run_report.json")
+	GameState.deserialize_meta(saved_osp)

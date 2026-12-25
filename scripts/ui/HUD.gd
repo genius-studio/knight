@@ -38,6 +38,9 @@ var _lore_panel: PanelContainer
 var _lore_title_lbl: Label
 var _lore_body_lbl: Label
 var _lore_tween: Tween = null
+var _alert_panel: PanelContainer
+var _alert_label: Label
+var _alert_tween: Tween = null
 var _ascension_lbl: Label
 var _controls_label: Label
 var _last_depth: int = 1
@@ -69,6 +72,7 @@ func _ready() -> void:
 	GameState.weapon_changed.connect(_on_weapon_changed)
 	GameState.streak_changed.connect(_on_streak_changed)
 	GameState.curse_changed.connect(_on_curse_changed)
+	GameState.one_shot_protected.connect(_on_one_shot_protected)
 	GameState.shade_cloak_changed.connect(_on_shade_changed)
 	GameState.room_changed.connect(_on_room_changed)
 	GameState.boss_updated.connect(_on_boss_updated)
@@ -442,6 +446,31 @@ func _build_ui() -> void:
 	_lore_body_lbl.add_theme_color_override("font_color", Color(0.88, 0.94, 0.96))
 	lvb.add_child(_lore_body_lbl)
 
+	# Centered golden-amber combat alert banner (e.g. One-Shot Protection)
+	var alert_wrap := CenterContainer.new()
+	alert_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	alert_wrap.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	alert_wrap.offset_top = 152
+	alert_wrap.offset_bottom = 204
+	root.add_child(alert_wrap)
+	_alert_panel = PanelContainer.new()
+	_alert_panel.visible = false
+	_alert_panel.modulate.a = 0.0
+	_alert_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ast := _make_glass_style(Color(0.10, 0.06, 0.015, 0.92), Color(1.0, 0.84, 0.34, 0.96), 8, 2)
+	ast.content_margin_left = 26
+	ast.content_margin_right = 26
+	ast.content_margin_top = 8
+	ast.content_margin_bottom = 8
+	_alert_panel.add_theme_stylebox_override("panel", ast)
+	alert_wrap.add_child(_alert_panel)
+	_alert_label = Label.new()
+	_alert_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_alert_label.add_theme_font_override("font", LocaleManager.get_ui_font(true))
+	_alert_label.add_theme_font_size_override("font_size", 22)
+	_alert_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
+	_alert_panel.add_child(_alert_label)
+
 	# Bottom-left relic badges
 	_relics_box = HBoxContainer.new()
 	_relics_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -574,6 +603,24 @@ func show_lore(lore_id: String) -> void:
 	_lore_tween.tween_interval(5.5)
 	_lore_tween.tween_property(_lore_panel, "modulate:a", 0.0, 0.55)
 	_lore_tween.tween_callback(func(): _lore_panel.visible = false)
+
+
+func _on_one_shot_protected() -> void:
+	show_alert(LocaleManager.t("ui.hud.osp_triggered", "LAST STAND! (1 HP)"))
+
+
+func show_alert(text: String) -> void:
+	if _alert_panel == null or _alert_label == null:
+		return
+	_alert_label.text = text
+	_alert_panel.visible = true
+	if _alert_tween != null and _alert_tween.is_valid():
+		_alert_tween.kill()
+	_alert_tween = create_tween()
+	_alert_tween.tween_property(_alert_panel, "modulate:a", 1.0, 0.10)
+	_alert_tween.tween_interval(1.65)
+	_alert_tween.tween_property(_alert_panel, "modulate:a", 0.0, 0.45)
+	_alert_tween.tween_callback(func(): _alert_panel.visible = false)
 
 
 func _on_weapon_changed(w: Dictionary) -> void:

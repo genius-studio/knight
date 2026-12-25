@@ -577,6 +577,94 @@ def gen_foley_tap(filename: str, f0: float, dur: float, noise_mix: float = 0.62)
     write_wav_mono(filename, out, 0.70)
 
 
+def gen_telegraph_melee() -> None:
+    """Fast crisp metallic/claw draw + rising transient (~0.18s) for agile melee wind-ups."""
+    rng = random.Random(det_seed("telegraph_melee"))
+    dur = 0.18
+    n = int(SR * dur)
+    scrape = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.52), 0.86)
+    out = []
+    phase = 0.0
+    for i in range(n):
+        t = i / SR
+        p = t / dur
+        f = 520.0 + 780.0 * (p ** 1.35)
+        phase += 2.0 * math.pi * f / SR
+        env = math.sin(math.pi * min(1.0, p ** 0.6)) * (0.45 + 0.55 * p)
+        tone = math.sin(phase) * 0.58 + math.sin(phase * 2.02) * 0.22
+        out.append((tone + scrape[i] * 0.42) * env)
+    write_wav_mono("telegraph_melee.wav", out, 0.78)
+
+
+def gen_telegraph_heavy() -> None:
+    """Deep resonant low-mid stone/bronze rumble (~0.28s) for heavy slams & shield bashes."""
+    rng = random.Random(det_seed("telegraph_heavy"))
+    dur = 0.28
+    n = int(SR * dur)
+    rumble = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.14)
+    out = []
+    phase = 0.0
+    for i in range(n):
+        t = i / SR
+        p = t / dur
+        f = 155.0 - 38.0 * p + math.sin(2.0 * math.pi * 12.0 * t) * 5.0
+        phase += 2.0 * math.pi * f / SR
+        env = math.sin(math.pi * min(1.0, p ** 0.65)) * (0.55 + 0.45 * p)
+        body = math.sin(phase) * 0.65 + math.sin(phase * 1.498) * 0.30 + math.sin(phase * 2.0) * 0.14
+        out.append((body + rumble[i] * 0.65) * env)
+    write_wav_mono("telegraph_heavy.wav", out, 0.82)
+
+
+def gen_telegraph_ranged() -> None:
+    """Crystalline rising chime shimmer (~0.22s) for ranged projectile charge-ups."""
+    dur = 0.22
+    n = int(SR * dur)
+    out = []
+    p1 = 0.0
+    p2 = 0.0
+    for i in range(n):
+        t = i / SR
+        p = t / dur
+        f1 = 740.0 + 420.0 * (p ** 1.15)
+        f2 = f1 * 1.5
+        p1 += 2.0 * math.pi * f1 / SR
+        p2 += 2.0 * math.pi * f2 / SR
+        shimmer = 0.78 + 0.22 * math.sin(2.0 * math.pi * 26.0 * t)
+        env = env_ad(t, 0.018, 0.13) * (0.45 + 0.55 * p)
+        out.append((math.sin(p1) * 0.60 + math.sin(p2) * 0.32 + math.sin(p1 * 2.0) * 0.14) * shimmer * env)
+    write_wav_mono("telegraph_ranged.wav", out, 0.74)
+
+
+def gen_telegraph_boss() -> None:
+    """Ominous layered harmonic swell (~0.34s) for Boss attack wind-ups."""
+    rng = random.Random(det_seed("telegraph_boss"))
+    dur = 0.34
+    n = int(SR * dur)
+    air = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.24), 0.90)
+    out = []
+    p_low = 0.0
+    p_mid = 0.0
+    p_hi = 0.0
+    for i in range(n):
+        t = i / SR
+        p = t / dur
+        f_low = 110.0 * (1.0 + 0.26 * p)
+        f_mid = 233.08 * (1.0 + 0.18 * p)
+        f_hi = 622.25 * (1.0 + 0.12 * p)
+        p_low += 2.0 * math.pi * f_low / SR
+        p_mid += 2.0 * math.pi * f_mid / SR
+        p_hi += 2.0 * math.pi * f_hi / SR
+        env = math.sin(math.pi * min(1.0, p ** 0.72)) * (0.35 + 0.65 * p)
+        sig = (
+            math.sin(p_low) * 0.55
+            + math.sin(p_mid) * 0.34
+            + math.sin(p_hi) * 0.18 * (p ** 0.8)
+            + air[i] * 0.42
+        )
+        out.append(sig * env)
+    write_wav_mono("telegraph_boss.wav", out, 0.84)
+
+
 def gen_boss_roar() -> None:
     rng = random.Random(det_seed("boss_roar"))
     dur = 0.95
@@ -720,6 +808,10 @@ def main() -> None:
     gen_mask_hurt()
 
     gen_chime_seq("enemy_telegraph.wav", [440.0, 659.25], 0.06, 0.12)
+    gen_telegraph_melee()
+    gen_telegraph_heavy()
+    gen_telegraph_ranged()
+    gen_telegraph_boss()
     gen_chime_seq("nail_charge_ready.wav", [659.25, 987.77, 1318.5], 0.04, 0.24)
     gen_chime_seq("focus_complete.wav", [523.25, 659.25, 783.99, 1046.5], 0.05, 0.34)
     gen_geo_clink()

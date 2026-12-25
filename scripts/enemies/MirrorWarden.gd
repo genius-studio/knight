@@ -232,7 +232,7 @@ func _choose_next_attack() -> void:
 	else:
 		_state = BossState.TELEGRAPH_DASH
 	_state_timer = _telegraph_time * (0.85 if _phase == 2 else 1.0)
-	AudioManager.play_sfx("enemy_telegraph", -2.5, 0.1)
+	AudioManager.play_sfx("telegraph_boss", -2.5, 0.06)
 
 
 func _execute_prism_volley() -> void:

@@ -200,7 +200,7 @@ func _physics_process(delta: float) -> void:
 
 func _choose_next_attack() -> void:
 	var t_mult := 0.82 if _phase == 2 else 1.0
-	AudioManager.play_sfx("enemy_telegraph", -4.0, 0.05)
+	AudioManager.play_sfx("telegraph_boss", -2.5, 0.05)
 	match _pattern_idx % 3:
 		0:
 			_state = BossState.TELEGRAPH_SLAM

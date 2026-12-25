@@ -93,7 +93,7 @@ func _physics_process(delta: float) -> void:
 			if _cd_timer <= 0.0 and dist < 680.0:
 				_charging = true
 				_charge_timer = _telegraph_time
-				AudioManager.play_sfx("enemy_telegraph", -6.5, 0.1)
+				AudioManager.play_sfx("telegraph_ranged", -5.5, 0.08)
 		else:
 			_charge_timer -= delta
 			_telegraph_alpha = clampf(1.0 - _charge_timer / maxf(_telegraph_time, 0.05), 0.15, 1.0)

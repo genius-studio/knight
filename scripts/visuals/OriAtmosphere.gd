@@ -183,7 +183,7 @@ func _setup_parallax_layers() -> void:
 	_far_sprite = Sprite2D.new()
 	_far_sprite.centered = false
 	_far_sprite.position = Vector2(-80, -30)
-	_far_sprite.modulate = Color(1.0, 1.0, 1.0, 0.96)
+	_far_sprite.modulate = Color(0.82, 0.85, 0.90, 0.94)
 	var far_tex := GlowTextureFactory.load_tex("res://assets/art/bg_glimmerwood_far.png")
 	if far_tex != null:
 		_far_sprite.texture = far_tex
@@ -198,8 +198,8 @@ func _setup_parallax_layers() -> void:
 	haze.position = Vector2(-400, 420)
 	var haze_mat := ShaderMaterial.new()
 	haze_mat.shader = load("res://shaders/ground_mist.gdshader")
-	haze_mat.set_shader_parameter("mist_color", Color(0.14, 0.44, 0.50, 0.22))
-	haze_mat.set_shader_parameter("mist_accent", Color(0.32, 0.72, 0.68, 0.14))
+	haze_mat.set_shader_parameter("mist_color", Color(0.14, 0.44, 0.50, 0.28))
+	haze_mat.set_shader_parameter("mist_accent", Color(0.32, 0.72, 0.68, 0.18))
 	haze_mat.set_shader_parameter("scroll_speed", 0.015)
 	haze.material = haze_mat
 	haze_layer.add_child(haze)
@@ -249,11 +249,11 @@ func _build_midground_trees(room_type: String) -> void:
 	var add_mat := CanvasItemMaterial.new()
 	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 
-	var tree_tint := Color(0.72, 0.84, 0.90, 0.88)
+	var tree_tint := Color(0.62, 0.72, 0.78, 0.88)
 	if room_type == "boss":
-		tree_tint = Color(0.68, 0.62, 0.78, 0.90)
+		tree_tint = Color(0.58, 0.54, 0.68, 0.90)
 	elif room_type == "relic":
-		tree_tint = Color(0.74, 0.80, 0.92, 0.88)
+		tree_tint = Color(0.64, 0.70, 0.82, 0.88)
 
 	var specs := [
 		[160.0, 0.96, false],

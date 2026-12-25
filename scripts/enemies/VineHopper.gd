@@ -88,7 +88,7 @@ func _physics_process(delta: float) -> void:
 				if sees and _state_timer <= 0.0:
 					_state = State.CROUCH
 					_state_timer = _telegraph_time
-					AudioManager.play_sfx("enemy_telegraph", -6.0, 0.14)
+					AudioManager.play_sfx("telegraph_melee", -5.5, 0.12)
 				_check_contact_damage(38.0)
 
 			State.CROUCH:
