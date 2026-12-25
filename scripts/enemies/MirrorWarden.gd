@@ -34,7 +34,7 @@ func _ready() -> void:
 	add_child(col)
 
 	_sprite = Sprite2D.new()
-	var tex := GlowTextureFactory.load_tex("res://assets/art/char_root_warden.png")
+	var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_mirror_warden.png", "res://assets/art/char_mirror_warden_n.png")
 	if tex != null:
 		_sprite.texture = tex
 		var ts := tex.get_size()
@@ -43,16 +43,12 @@ func _ready() -> void:
 		_sprite.offset = Vector2(0, -ts.y * 0.48)
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/sprite_living.gdshader")
-	_mat.set_shader_parameter("rim_color", Color(0.66, 0.84, 0.94, 1.0))
-	_mat.set_shader_parameter("rim_strength", 0.48)
-	_mat.set_shader_parameter("rage_tint", 0.12)
-	_mat.set_shader_parameter("rage_color", Color(0.56, 0.48, 0.86, 1.0))
-	_mat.set_shader_parameter("emissive_boost", 0.98)
-	_mat.set_shader_parameter("recolor_amount", 0.92)
-	_mat.set_shader_parameter("recolor_dark", Color(0.08, 0.11, 0.17, 1.0))
-	_mat.set_shader_parameter("recolor_mid", Color(0.28, 0.43, 0.56, 1.0))
-	_mat.set_shader_parameter("recolor_bright", Color(0.84, 0.91, 0.96, 1.0))
-	_mat.set_shader_parameter("breathe_amp", 0.032)
+	_mat.set_shader_parameter("rim_color", Color(0.66, 0.88, 1.0, 1.0))
+	_mat.set_shader_parameter("rim_strength", 0.42)
+	_mat.set_shader_parameter("rage_tint", 0.0)
+	_mat.set_shader_parameter("emissive_boost", 1.02)
+	_mat.set_shader_parameter("recolor_amount", 0.0)
+	_mat.set_shader_parameter("breathe_amp", 0.022)
 	_mat.set_shader_parameter("breathe_speed", 2.3)
 	_sprite.material = _mat
 	add_child(_sprite)

@@ -28,19 +28,18 @@ func _ready() -> void:
 	add_child(col)
 
 	_sprite = Sprite2D.new()
-	var tex := GlowTextureFactory.load_tex("res://assets/art/char_bramble_stalker.png")
+	var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_vine_hopper.png", "res://assets/art/char_vine_hopper_n.png")
 	if tex != null:
 		_sprite.texture = tex
-		var s := 90.0 / maxf(tex.get_size().y, 1.0)
+		var s := 96.0 / maxf(tex.get_size().y, 1.0)
 		_sprite.scale = Vector2(s, s)
 		_sprite.offset = Vector2(0, -tex.get_size().y * 0.46)
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/sprite_living.gdshader")
-	_mat.set_shader_parameter("rim_color", Color(0.95, 0.36, 0.85, 1.0))
-	_mat.set_shader_parameter("rim_strength", 0.65)
-	_mat.set_shader_parameter("rage_tint", 0.42)
-	_mat.set_shader_parameter("rage_color", Color(0.75, 0.38, 1.0, 1.0))
-	_mat.set_shader_parameter("emissive_boost", 1.15)
+	_mat.set_shader_parameter("rim_color", Color(0.95, 0.42, 0.88, 1.0))
+	_mat.set_shader_parameter("rim_strength", 0.38)
+	_mat.set_shader_parameter("rage_tint", 0.0)
+	_mat.set_shader_parameter("emissive_boost", 1.04)
 	_sprite.material = _mat
 	add_child(_sprite)
 
@@ -123,8 +122,8 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	if _sprite != null and _sprite.texture != null:
-		var base_s := 90.0 / maxf(_sprite.texture.get_size().y, 1.0)
-		var squash := Vector2(1.18, 0.72) if _state == State.CROUCH else (Vector2(0.88, 1.18) if _state == State.LEAP else Vector2.ONE)
+		var base_s := 96.0 / maxf(_sprite.texture.get_size().y, 1.0)
+		var squash := Vector2(1.08, 0.88) if _state == State.CROUCH else (Vector2(0.92, 1.08) if _state == State.LEAP else Vector2.ONE)
 		apply_hit_visuals(_sprite, Vector2(base_s * squash.x * _facing, base_s * squash.y))
 	if _mat != null:
 		_mat.set_shader_parameter("flash_amount", _flash_timer)

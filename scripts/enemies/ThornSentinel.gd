@@ -29,21 +29,20 @@ func _ready() -> void:
 	col.position = Vector2(0, -46)
 	add_child(col)
 
-	# Reuses our painterly ancient guardian sprite tinted mossy emerald + custom briar shield!
+	# Bespoke hand-painted moss-armored knight with jade-crystal briar tower shield!
 	_sprite = Sprite2D.new()
-	var tex := GlowTextureFactory.load_tex("res://assets/art/char_root_warden.png")
+	var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_thorn_sentinel.png", "res://assets/art/char_thorn_sentinel_n.png")
 	if tex != null:
 		_sprite.texture = tex
-		var s := 134.0 / maxf(tex.get_size().y, 1.0)
+		var s := 142.0 / maxf(tex.get_size().y, 1.0)
 		_sprite.scale = Vector2(s, s)
 		_sprite.offset = Vector2(0, -tex.get_size().y * 0.48)
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/sprite_living.gdshader")
 	_mat.set_shader_parameter("rim_color", Color(0.45, 0.98, 0.72, 1.0))
-	_mat.set_shader_parameter("rim_strength", 0.52)
-	_mat.set_shader_parameter("emissive_boost", 0.94)
-	_mat.set_shader_parameter("rage_tint", 0.25)
-	_mat.set_shader_parameter("rage_color", Color(0.32, 0.92, 0.70, 1.0))
+	_mat.set_shader_parameter("rim_strength", 0.36)
+	_mat.set_shader_parameter("emissive_boost", 0.96)
+	_mat.set_shader_parameter("rage_tint", 0.0)
 	_sprite.material = _mat
 	add_child(_sprite)
 
@@ -144,23 +143,11 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	if _sprite != null and _sprite.texture != null:
-		var base_s := 134.0 / maxf(_sprite.texture.get_size().y, 1.0)
-		apply_hit_visuals(_sprite, Vector2(base_s * (-1.0 if _facing > 0.0 else 1.0), base_s))
+		var base_s := 142.0 / maxf(_sprite.texture.get_size().y, 1.0)
+		apply_hit_visuals(_sprite, Vector2(base_s * (1.0 if _facing > 0.0 else -1.0), base_s))
 	if _mat != null:
 		_mat.set_shader_parameter("flash_amount", _flash_timer)
 		_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)
 
-	# Glowing frontal Briar Greatshield silhouette (visual telegraph that frontal attacks clang!)
-	var sx := _facing * 34.0
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(sx - 8, -92), Vector2(sx + 10 * _facing, -86),
-		Vector2(sx + 14 * _facing, -34), Vector2(sx, -2), Vector2(sx - 10, -28)
-	]), Color(0.14, 0.24, 0.24, 0.96))
-	draw_polyline(PackedVector2Array([
-		Vector2(sx - 6, -86), Vector2(sx + 9 * _facing, -78),
-		Vector2(sx + 12 * _facing, -36), Vector2(sx, -8)
-	]), Color(0.45, 0.98, 0.78, 0.9), 2.5, true)
-	draw_circle(Vector2(sx + 4 * _facing, -48), 7.0, Color(1.0, 0.62, 0.22, 0.95))
-
-	_draw_telegraph_ring(Vector2(_facing * 24.0, -56.0), 50.0)
-	_draw_health_bar(-124.0, 68.0)
+	_draw_telegraph_ring(Vector2(_facing * 28.0, -58.0), 50.0)
+	_draw_health_bar(-138.0, 68.0)
