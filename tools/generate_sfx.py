@@ -804,6 +804,204 @@ def gen_bgm_combat_layer() -> None:
     write_wav_stereo_bgm("bgm_combat_layer.wav", L, R, target_rms=0.12)
 
 
+def gen_ambient_glimmerwood() -> None:
+    """Seamless 16s stereo twilight forest breeze, gentle brook shimmer & sparse distant chimes."""
+    dur = 16.0
+    n = int(SR * dur)
+    rng = random.Random(det_seed("ambient_glimmerwood"))
+    wind_l = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.045, circular=True)
+    wind_r = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.045, circular=True)
+    brook_l = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.16, circular=True), 0.96)
+    brook_r = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.16, circular=True), 0.96)
+    L, R = [0.0] * n, [0.0] * n
+    for i in range(n):
+        t = i / SR
+        swell_l = 0.62 + 0.38 * math.sin(2.0 * math.pi * t / dur + 0.4)
+        swell_r = 0.62 + 0.38 * math.sin(2.0 * math.pi * t / dur + 2.1)
+        L[i] = wind_l[i] * 0.85 * swell_l + brook_l[i] * 0.24 * (0.75 + 0.25 * math.sin(2.0 * math.pi * 2.0 * t / dur))
+        R[i] = wind_r[i] * 0.85 * swell_r + brook_r[i] * 0.24 * (0.75 + 0.25 * math.cos(2.0 * math.pi * 2.0 * t / dur))
+    # Sparse distant forest harmonic chimes
+    for t_s, freq, pan in [(2.2, 1046.50, 0.22), (7.8, 1318.51, 0.78), (12.6, 880.00, 0.38)]:
+        add_stereo_note(L, R, t_s, 2.2, freq, 0.018, pan, "bell")
+    L, R = apply_circular_reverb(L, R, 0.34)
+    L, R = lowpass(L, 0.42, circular=True), lowpass(R, 0.42, circular=True)
+    write_wav_stereo_bgm("ambient_glimmerwood.wav", L, R, target_rms=0.075)
+
+
+def gen_ambient_conservatory() -> None:
+    """Seamless 16s stereo resonant glass-hall air with faint crystalline F#m shimmer partials."""
+    dur = 16.0
+    n = int(SR * dur)
+    rng = random.Random(det_seed("ambient_conservatory"))
+    air_l = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.14, circular=True), 0.965)
+    air_r = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.14, circular=True), 0.965)
+    L, R = [0.0] * n, [0.0] * n
+    freqs = [(739.99, 0.032, 0.0), (880.00, 0.024, 1.6), (1108.73, 0.020, 3.1)]  # F#5, A5, C#6
+    for i in range(n):
+        t = i / SR
+        mod_l = 0.58 + 0.42 * math.sin(2.0 * math.pi * t / dur)
+        mod_r = 0.58 + 0.42 * math.sin(2.0 * math.pi * t / dur + 1.8)
+        sh_l = 0.0
+        sh_r = 0.0
+        for f, amp, ph in freqs:
+            w = 0.55 + 0.45 * math.sin(2.0 * math.pi * 2.0 * t / dur + ph)
+            sh_l += math.sin(2.0 * math.pi * f * t + ph) * amp * w
+            sh_r += math.sin(2.0 * math.pi * (f * 1.0018) * t + ph + 0.7) * amp * w
+        L[i] = air_l[i] * 0.72 * mod_l + sh_l
+        R[i] = air_r[i] * 0.72 * mod_r + sh_r
+    for t_s, freq, pan in [(1.5, 1479.98, 0.72), (6.4, 1108.73, 0.25), (11.2, 1760.00, 0.62)]:
+        add_stereo_note(L, R, t_s, 2.6, freq, 0.016, pan, "bell")
+    L, R = apply_circular_reverb(L, R, 0.44)
+    L, R = lowpass(L, 0.52, circular=True), lowpass(R, 0.52, circular=True)
+    write_wav_stereo_bgm("ambient_conservatory.wav", L, R, target_rms=0.075)
+
+
+def gen_ambient_ashen_spire() -> None:
+    """Seamless 16s stereo volcanic ash rumble, hollow spire wind & sparse dry ember crackles."""
+    dur = 16.0
+    n = int(SR * dur)
+    rng = random.Random(det_seed("ambient_ashen_spire"))
+    rum_l = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.022, circular=True)
+    rum_r = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.022, circular=True)
+    wind_l = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.09, circular=True), 0.975)
+    wind_r = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.09, circular=True), 0.975)
+    L, R = [0.0] * n, [0.0] * n
+    for i in range(n):
+        t = i / SR
+        swell_l = 0.66 + 0.34 * math.sin(2.0 * math.pi * t / dur + 0.2)
+        swell_r = 0.66 + 0.34 * math.sin(2.0 * math.pi * t / dur + 2.4)
+        L[i] = rum_l[i] * 1.15 * swell_l + wind_l[i] * 0.42 * swell_r
+        R[i] = rum_r[i] * 1.15 * swell_r + wind_r[i] * 0.42 * swell_l
+    # Sparse dry ember crackles
+    crackle_src = highpass([rng.uniform(-1.0, 1.0) for _ in range(int(0.018 * SR))], 0.72)
+    for _ in range(28):
+        start_i = rng.randrange(0, n)
+        pan = rng.uniform(0.18, 0.82)
+        amp = rng.uniform(0.06, 0.16)
+        gl = math.cos(pan * math.pi * 0.5) * amp
+        gr = math.sin(pan * math.pi * 0.5) * amp
+        c_len = rng.randrange(int(0.004 * SR), len(crackle_src))
+        for k in range(c_len):
+            idx = (start_i + k) % n
+            env = math.exp(-k / (0.0022 * SR))
+            v = crackle_src[k] * env
+            L[idx] += v * gl
+            R[idx] += v * gr
+    L, R = apply_circular_reverb(L, R, 0.28)
+    L, R = lowpass(L, 0.38, circular=True), lowpass(R, 0.38, circular=True)
+    write_wav_stereo_bgm("ambient_ashen_spire.wav", L, R, target_rms=0.075)
+
+
+def gen_material_footsteps() -> None:
+    """Three biome-matched surface footsteps (moss, conservatory glass/stone, ashen basalt)."""
+    # Soft earthy moss thud
+    rng = random.Random(det_seed("footstep_moss"))
+    dur = 0.055
+    n = int(SR * dur)
+    soil = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.22)
+    out = []
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        ph += 2.0 * math.pi * (125.0 * math.exp(-t * 28.0) + 46.0) / SR
+        out.append((math.sin(ph) * 0.68 + soil[i] * 0.55) * env_ad(t, 0.0025, 0.018))
+    write_wav_mono("footstep_moss.wav", out, 0.66)
+
+    # Crisp glass/marble conservatory tap
+    rng2 = random.Random(det_seed("footstep_stone"))
+    dur2 = 0.048
+    n2 = int(SR * dur2)
+    click = highpass(lowpass([rng2.uniform(-1.0, 1.0) for _ in range(n2)], 0.62), 0.80)
+    out2 = []
+    ph2 = 0.0
+    for i in range(n2):
+        t = i / SR
+        ph2 += 2.0 * math.pi * (380.0 * math.exp(-t * 42.0) + 190.0) / SR
+        ping = math.sin(2.0 * math.pi * 1140.0 * t) * 0.20 * env_ad(t, 0.0008, 0.011)
+        out2.append((math.sin(ph2) * 0.58 + click[i] * 0.52) * env_ad(t, 0.001, 0.012) + ping)
+    write_wav_mono("footstep_stone.wav", out2, 0.68)
+
+    # Gritty charred basalt/metallic crunch
+    rng3 = random.Random(det_seed("footstep_ash"))
+    dur3 = 0.062
+    n3 = int(SR * dur3)
+    grit = highpass(lowpass([rng3.uniform(-1.0, 1.0) for _ in range(n3)], 0.46), 0.72)
+    out3 = []
+    ph3 = 0.0
+    for i in range(n3):
+        t = i / SR
+        ph3 += 2.0 * math.pi * (210.0 * math.exp(-t * 32.0) + 74.0) / SR
+        env = env_ad(t, 0.0015, 0.020)
+        crunch = grit[i] * (0.72 + 0.28 * math.sin(2.0 * math.pi * 92.0 * t)) * env
+        out3.append(math.sin(ph3) * 0.52 * env + crunch * 0.68)
+    write_wav_mono("footstep_ash.wav", out3, 0.68)
+
+
+def gen_boss_intro_sting() -> None:
+    """~1.05s dramatic deep low-brass/sub swell + metallic shimmer rise for Boss title card."""
+    rng = random.Random(det_seed("boss_intro_sting"))
+    dur = 1.05
+    n = int(SR * dur)
+    air = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.40), 0.88)
+    out = []
+    p_sub = 0.0
+    p_brass = 0.0
+    p_fifth = 0.0
+    for i in range(n):
+        t = i / SR
+        p = t / dur
+        swell = math.sin(math.pi * min(1.0, p ** 0.55)) * math.exp(-max(0.0, p - 0.62) * 4.2)
+        hit = env_ad(t, 0.008, 0.34)
+        p_sub += 2.0 * math.pi * (55.0 * (1.0 + 0.04 * p)) / SR
+        p_brass += 2.0 * math.pi * 110.0 / SR
+        p_fifth += 2.0 * math.pi * 164.81 / SR
+        brass = (math.sin(p_brass) * 0.55 + math.sin(p_brass * 2.0) * 0.26 + math.sin(p_fifth) * 0.32 + math.sin(p_fifth * 2.0) * 0.14) * swell
+        shim = (math.sin(2.0 * math.pi * (440.0 + 440.0 * p) * t) * 0.12 + math.sin(2.0 * math.pi * (659.25 + 329.0 * p) * t) * 0.08) * (p ** 1.1) * (1.0 - max(0.0, p - 0.80) * 5.0)
+        sub = math.sin(p_sub) * (0.65 * hit + 0.35 * swell)
+        out.append(sub + brass * 0.56 + shim + air[i] * 0.30 * swell)
+    write_wav_mono("boss_intro_sting.wav", out, 0.88)
+
+
+def gen_boss_victory_fanfare() -> None:
+    """~1.65s luminous Ori-style Dmaj9 harp/chime swell resolving Boss tension."""
+    dur = 1.65
+    n = int(SR * dur)
+    out = [0.0] * n
+    # Dmaj9 arpeggiated resolving chord (D4, F#4, A4, C#5, E5, D5)
+    notes = [
+        (0.00, 293.66, 0.34, 0.68),
+        (0.09, 369.99, 0.28, 0.62),
+        (0.18, 440.00, 0.28, 0.62),
+        (0.27, 554.37, 0.26, 0.60),
+        (0.36, 659.25, 0.26, 0.64),
+        (0.46, 587.33, 0.32, 0.72),
+        (0.56, 880.00, 0.22, 0.64),
+    ]
+    for start_s, freq, amp, decay_s in notes:
+        start_i = int(start_s * SR)
+        for i in range(start_i, n):
+            t = (i - start_i) / SR
+            env = env_ad(t, 0.014, decay_s)
+            s = (
+                math.sin(2.0 * math.pi * freq * t) * 0.62
+                + math.sin(2.0 * math.pi * freq * 2.0 * t) * 0.22 * math.exp(-t * 2.6)
+                + math.sin(2.0 * math.pi * freq * 3.0 * t) * 0.10 * math.exp(-t * 4.5)
+                + math.sin(2.0 * math.pi * freq * 4.02 * t) * 0.05 * math.exp(-t * 6.5)
+            )
+            out[i] += s * env * amp
+    # Warm low D3 pad resonance
+    for i in range(n):
+        t = i / SR
+        p = t / dur
+        pad_env = math.sin(math.pi * min(1.0, p ** 0.55)) * 0.26
+        out[i] += (math.sin(2.0 * math.pi * 146.83 * t) + 0.35 * math.sin(2.0 * math.pi * 220.0 * t)) * pad_env
+    # Gentle tail fade
+    fade_n = int(0.18 * SR)
+    for k in range(fade_n):
+        out[n - 1 - k] *= k / float(fade_n)
+    write_wav_mono("boss_victory_fanfare.wav", out, 0.86)
+
+
 def main() -> None:
     gen_bgm_sanctuary()
     gen_bgm_explore()
@@ -811,6 +1009,12 @@ def main() -> None:
     gen_bgm_conservatory()
     gen_bgm_ashen_spire()
     gen_bgm_combat_layer()
+    gen_ambient_glimmerwood()
+    gen_ambient_conservatory()
+    gen_ambient_ashen_spire()
+    gen_material_footsteps()
+    gen_boss_intro_sting()
+    gen_boss_victory_fanfare()
 
     gen_slash("slash_1.wav", 980.0, 290.0, 0.098, 0.62)
     gen_slash("slash_2.wav", 1080.0, 320.0, 0.102, 0.66)

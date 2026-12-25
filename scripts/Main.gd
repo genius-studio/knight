@@ -638,6 +638,7 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 				AudioManager.play_bgm("boss", 1.0)
 			_:
 				AudioManager.play_bgm("explore", 1.1)
+	AudioManager.play_ambience(room_biome, 1.5)
 
 	_exit_portals.clear()
 	for p in built.get("portals", []):
@@ -654,6 +655,8 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 		var intro_id := "eclipse_twins" if room_id == "eclipse_altar" else (String((b_enemies[0] as Dictionary).get("type", "")) if not b_enemies.is_empty() else "")
 		if intro_id != "":
 			_hud.show_boss_intro(intro_id)
+			AudioManager.play_sfx("boss_intro_sting", -2.5, 0.02)
+			AudioManager.duck_bgm(-6.5, 0.9)
 			_camera.add_zoom_kick(0.05)
 
 	_current_room_width = float(built["width"])
@@ -720,6 +723,9 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 				_companion_pet.celebrate()
 			_camera.trigger_slowmo(0.36, 0.22)
 			_hud.show_boss_victory()
+			AudioManager.play_sfx("boss_victory_fanfare", -2.0, 0.0)
+			AudioManager.duck_bgm(-13.0, 2.0)
+			AudioManager.play_bgm("sanctuary", 2.4)
 			_on_shockwave_requested(_player.global_position + Vector2(0, -40), 0.72)
 			GameState.unlock_next_ascension()
 			if not GameState.is_boss_rush:

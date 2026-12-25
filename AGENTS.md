@@ -51,7 +51,7 @@ godot --path .
 # 汇总真人试玩日志
 python3 tools/analyze_playtest_log.py
 
-# 重新生成程序合成音乐与音效（51 个 WAV）
+# 重新生成程序合成音乐与音效（58 个 WAV）
 python3 tools/generate_sfx.py
 ```
 

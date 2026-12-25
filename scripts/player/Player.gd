@@ -461,7 +461,7 @@ func _physics_process(delta: float) -> void:
 			_footstep_timer -= delta
 			if _footstep_timer <= 0.0:
 				_footstep_timer = 0.24
-				AudioManager.play_sfx("footstep", -11.0, 0.14)
+				AudioManager.play_footstep()
 		else:
 			_footstep_timer = 0.08
 		_coyote_timer = COYOTE_TIME

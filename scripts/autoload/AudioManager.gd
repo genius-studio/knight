@@ -6,6 +6,13 @@ var _sfx_cursor: int = 0
 var _bgm_a: AudioStreamPlayer
 var _bgm_b: AudioStreamPlayer
 var _active_bgm: AudioStreamPlayer
+var _amb_a: AudioStreamPlayer
+var _amb_b: AudioStreamPlayer
+var _active_amb: AudioStreamPlayer
+var _amb_fade_tween: Tween = null
+var _current_amb_key: String = ""
+var _current_biome: String = "glimmerwood"
+var _amb_target_db: float = -17.5
 var _combat_layer: AudioStreamPlayer
 var _combat_tween: Tween = null
 var _combat_active: bool = false
@@ -35,7 +42,14 @@ const SFX_NAMES := [
 	"mote_pickup", "relic_select", "scroll_pickup", "curse_accept",
 	"weapon_equip", "streak_bonus", "heal_flask",
 	"ui_move", "ui_confirm", "boss_roar",
+	"boss_intro_sting", "boss_victory_fanfare",
+	"footstep_moss", "footstep_stone", "footstep_ash",
+	"ambient_glimmerwood", "ambient_conservatory", "ambient_ashen_spire",
 	"bgm_sanctuary", "bgm_explore", "bgm_boss", "bgm_conservatory", "bgm_ashen_spire", "bgm_combat_layer",
+]
+const UI_SFX_NAMES := [
+	"ui_move", "ui_confirm", "relic_select", "scroll_pickup",
+	"weapon_equip", "curse_accept", "streak_bonus", "boss_victory_fanfare",
 ]
 
 
@@ -59,6 +73,17 @@ func _ready() -> void:
 	add_child(_bgm_b)
 	_active_bgm = _bgm_a
 
+	_amb_a = AudioStreamPlayer.new()
+	_amb_a.bus = "Ambience"
+	_amb_a.volume_db = -60.0
+	add_child(_amb_a)
+
+	_amb_b = AudioStreamPlayer.new()
+	_amb_b.bus = "Ambience"
+	_amb_b.volume_db = -60.0
+	add_child(_amb_b)
+	_active_amb = _amb_a
+
 	_combat_layer = AudioStreamPlayer.new()
 	_combat_layer.bus = "BGM"
 	_combat_layer.volume_db = -60.0
@@ -67,6 +92,7 @@ func _ready() -> void:
 	_preload_all()
 	if DisplayServer.get_name() != "headless":
 		play_bgm("sanctuary")
+		play_ambience("glimmerwood", 1.8)
 
 
 func _setup_audio_buses() -> void:
@@ -80,6 +106,16 @@ func _setup_audio_buses() -> void:
 		AudioServer.add_bus(si)
 		AudioServer.set_bus_name(si, "SFX")
 		AudioServer.set_bus_send(si, "Master")
+	if AudioServer.get_bus_index("Ambience") == -1:
+		var ai := AudioServer.bus_count
+		AudioServer.add_bus(ai)
+		AudioServer.set_bus_name(ai, "Ambience")
+		AudioServer.set_bus_send(ai, "Master")
+	if AudioServer.get_bus_index("UI") == -1:
+		var ui := AudioServer.bus_count
+		AudioServer.add_bus(ui)
+		AudioServer.set_bus_name(ui, "UI")
+		AudioServer.set_bus_send(ui, "Master")
 	var bi := AudioServer.get_bus_index("BGM")
 	if bi >= 0 and AudioServer.get_bus_effect_count(bi) == 0:
 		var lpf := AudioEffectLowPassFilter.new()
@@ -122,6 +158,14 @@ func set_volumes(master: float, bgm: float, sfx: float, persist: bool = true) ->
 	if si >= 0:
 		AudioServer.set_bus_mute(si, sfx_volume <= 0.001)
 		AudioServer.set_bus_volume_db(si, linear_to_db(maxf(sfx_volume, 0.0001)))
+	var ai := AudioServer.get_bus_index("Ambience")
+	if ai >= 0:
+		AudioServer.set_bus_mute(ai, bgm_volume <= 0.001)
+		AudioServer.set_bus_volume_db(ai, linear_to_db(maxf(bgm_volume, 0.0001)))
+	var ui := AudioServer.get_bus_index("UI")
+	if ui >= 0:
+		AudioServer.set_bus_mute(ui, sfx_volume <= 0.001)
+		AudioServer.set_bus_volume_db(ui, linear_to_db(maxf(sfx_volume, 0.0001)))
 
 
 func _preload_all() -> void:
@@ -153,7 +197,10 @@ func _prepare_loop(stream: AudioStream) -> void:
 	elif stream is AudioStreamWAV:
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_begin = 0
-		if stream.data.size() > 0:
+		var dur := stream.get_length()
+		if dur > 0.0:
+			stream.loop_end = int(round(dur * float(stream.mix_rate)))
+		elif stream.data.size() > 0:
 			var bytes_per_sample := 4 if stream.stereo else 2
 			stream.loop_end = int(stream.data.size() / bytes_per_sample)
 
@@ -191,6 +238,68 @@ func play_bgm(track_key: String, fade_sec: float = 1.2) -> void:
 	, 0.0, 1.0, fade_sec)
 	if out_playing:
 		_fade_tween.tween_callback(outgoing.stop)
+
+
+func play_ambience(biome: String, fade_sec: float = 1.6) -> void:
+	_current_biome = biome if biome != "" else "glimmerwood"
+	if muted or DisplayServer.get_name() == "headless" or _amb_a == null or _amb_b == null:
+		return
+	var amb_key := "ambient_glimmerwood"
+	match _current_biome:
+		"conservatory":
+			amb_key = "ambient_conservatory"
+		"ashen_spire":
+			amb_key = "ambient_ashen_spire"
+		_:
+			amb_key = "ambient_glimmerwood"
+	if amb_key == _current_amb_key and _active_amb != null and _active_amb.playing:
+		return
+	var stream: AudioStream = _streams.get(amb_key, null)
+	if stream == null:
+		return
+	_prepare_loop(stream)
+	_current_amb_key = amb_key
+
+	var outgoing := _active_amb
+	var incoming := _amb_b if _active_amb == _amb_a else _amb_a
+	_active_amb = incoming
+
+	incoming.stream = stream
+	incoming.volume_db = -60.0
+	incoming.play()
+
+	if _amb_fade_tween != null and _amb_fade_tween.is_valid():
+		_amb_fade_tween.kill()
+	var out_playing := outgoing != null and outgoing.playing
+	_amb_fade_tween = create_tween().set_ignore_time_scale(true)
+	_amb_fade_tween.tween_method(func(t: float):
+		var in_gain := sin(t * PI * 0.5)
+		incoming.volume_db = _amb_target_db + linear_to_db(maxf(in_gain, 0.0001))
+		if out_playing and outgoing != null:
+			var out_gain := cos(t * PI * 0.5)
+			outgoing.volume_db = _amb_target_db + linear_to_db(maxf(out_gain, 0.0001))
+	, 0.0, 1.0, fade_sec)
+	if out_playing:
+		_amb_fade_tween.tween_callback(outgoing.stop)
+
+
+func get_footstep_for_biome(biome: String = "") -> String:
+	var b := biome if biome != "" else _current_biome
+	var key := "footstep_moss"
+	match b:
+		"conservatory":
+			key = "footstep_stone"
+		"ashen_spire":
+			key = "footstep_ash"
+		_:
+			key = "footstep_moss"
+	if _streams.has(key):
+		return key
+	return "footstep"
+
+
+func play_footstep(biome: String = "", volume_db: float = -11.0, pitch_variance: float = 0.14) -> void:
+	play_sfx(get_footstep_for_biome(biome), volume_db, pitch_variance)
 
 
 func set_combat_intensity(active: bool, fade_sec: float = 0.85) -> void:
@@ -250,10 +359,11 @@ func duck_bgm(duck_db: float = -7.5, hold_and_release: float = 0.50) -> void:
 
 func prepare_for_quit() -> void:
 	muted = true
-	for tw in [_fade_tween, _combat_tween, _duck_tween]:
+	for tw in [_fade_tween, _amb_fade_tween, _combat_tween, _duck_tween]:
 		if tw != null and tw.is_valid():
 			tw.kill()
 	_fade_tween = null
+	_amb_fade_tween = null
 	_combat_tween = null
 	_duck_tween = null
 	set_bgm_paused_filter(false)
@@ -263,6 +373,12 @@ func prepare_for_quit() -> void:
 	if _bgm_b != null:
 		_bgm_b.stop()
 		_bgm_b.stream = null
+	if _amb_a != null:
+		_amb_a.stop()
+		_amb_a.stream = null
+	if _amb_b != null:
+		_amb_b.stop()
+		_amb_b.stream = null
 	if _combat_layer != null:
 		_combat_layer.stop()
 		_combat_layer.stream = null
@@ -273,6 +389,7 @@ func prepare_for_quit() -> void:
 	_streams.clear()
 	_last_play_ms.clear()
 	_current_bgm_key = ""
+	_current_amb_key = ""
 	_combat_active = false
 
 
@@ -280,16 +397,17 @@ func _exit_tree() -> void:
 	prepare_for_quit()
 
 
-func play_sfx(sfx_name: String, volume_db: float = -4.0, pitch_variance: float = 0.06, base_pitch: float = 1.0) -> void:
+func play_sfx(sfx_name: String, volume_db: float = -4.0, pitch_variance: float = 0.06, base_pitch: float = 1.0, bypass_throttle: bool = false) -> void:
 	if muted or DisplayServer.get_name() == "headless":
 		return
 	# Rate-limit bursty SFX so multi-kills & multi-hits never clip the Master limiter
 	var throttle_ms := 0
-	match sfx_name:
-		"mote_pickup": throttle_ms = 48
-		"hit_impact": throttle_ms = 28
-		"hit_crit": throttle_ms = 36
-		"enemy_death": throttle_ms = 55
+	if not bypass_throttle:
+		match sfx_name:
+			"mote_pickup": throttle_ms = 48
+			"hit_impact": throttle_ms = 28
+			"hit_crit": throttle_ms = 36
+			"enemy_death": throttle_ms = 55
 	if throttle_ms > 0:
 		var now := Time.get_ticks_msec()
 		if now - int(_last_play_ms.get(sfx_name, 0)) < throttle_ms:
@@ -309,6 +427,7 @@ func play_sfx(sfx_name: String, volume_db: float = -4.0, pitch_variance: float =
 	if p == null:
 		p = _sfx_players[_sfx_cursor]
 		_sfx_cursor = (_sfx_cursor + 1) % POOL_SIZE
+	p.bus = "UI" if UI_SFX_NAMES.has(sfx_name) else "SFX"
 	p.stream = stream
 	p.volume_db = volume_db
 	var jitter := randf_range(1.0 - pitch_variance, 1.0 + pitch_variance) if pitch_variance > 0.0 else 1.0

@@ -20,6 +20,7 @@ func _ready() -> void:
 	_test_phase4_packaging()
 	_test_milestone_a_and_b()
 	_test_milestone_c_expansion()
+	_test_audio_polish()
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
@@ -1480,3 +1481,25 @@ func _test_milestone_c_expansion() -> void:
 	_assert(not has_col, "CompanionPet has zero collision shapes (purely cosmetic)")
 	cp.queue_free()
 	GameState.deserialize_meta(saved_pet_m)
+
+
+func _test_audio_polish() -> void:
+	print("[19] Audio Polish: Buses, Biome Ambience, Material Footsteps, Boss Stingers & WAV Loop Fix")
+	for bus_name in ["Master", "BGM", "Ambience", "SFX", "UI"]:
+		_assert(AudioServer.get_bus_index(bus_name) >= 0, "Audio bus exists: " + bus_name)
+	var required_keys: Array[String] = [
+		"ambient_glimmerwood", "ambient_conservatory", "ambient_ashen_spire",
+		"footstep_moss", "footstep_stone", "footstep_ash",
+		"boss_intro_sting", "boss_victory_fanfare",
+	]
+	for ak in required_keys:
+		_assert(AudioManager._streams.has(ak), "AudioManager preloaded: " + ak)
+	_assert(AudioManager.get_footstep_for_biome("glimmerwood") == "footstep_moss", "Glimmerwood uses moss footstep")
+	_assert(AudioManager.get_footstep_for_biome("conservatory") == "footstep_stone", "Conservatory uses stone footstep")
+	_assert(AudioManager.get_footstep_for_biome("ashen_spire") == "footstep_ash", "Ashen Spire uses ash footstep")
+	var bgm_stream: AudioStream = AudioManager._streams.get("bgm_sanctuary", null)
+	if bgm_stream is AudioStreamWAV:
+		AudioManager._prepare_loop(bgm_stream)
+		_assert((bgm_stream as AudioStreamWAV).loop_end >= 650000, "Compressed WAV loop_end uses full duration (%d)" % (bgm_stream as AudioStreamWAV).loop_end)
+	else:
+		_assert(bgm_stream != null, "bgm_sanctuary stream loaded")
