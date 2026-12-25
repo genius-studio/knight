@@ -2,10 +2,13 @@ class_name RunEndUI
 extends CanvasLayer
 
 signal new_run_requested
+signal return_to_title_requested
 
 var _title_lbl: Label
 var _stats_lbl: Label
 var _retry_btn: Button
+var _title_btn: Button
+var _hint_lbl: Label
 var _last_victory: bool = false
 var _last_summary: Dictionary = {}
 
@@ -32,7 +35,7 @@ func _build_ui() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(520, 390)
+	panel.custom_minimum_size = Vector2(540, 440)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.04, 0.10, 0.16, 0.96)
 	st.border_color = Color(1.0, 0.72, 0.56, 0.9)
@@ -41,13 +44,13 @@ func _build_ui() -> void:
 	st.content_margin_left = 36
 	st.content_margin_right = 36
 	st.content_margin_top = 34
-	st.content_margin_bottom = 30
+	st.content_margin_bottom = 26
 	panel.add_theme_stylebox_override("panel", st)
 	center.add_child(panel)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 18)
+	vb.add_theme_constant_override("separation", 16)
 	panel.add_child(vb)
 
 	_title_lbl = Label.new()
@@ -65,13 +68,35 @@ func _build_ui() -> void:
 
 	_retry_btn = Button.new()
 	_retry_btn.text = LocaleManager.t("ui.run_end.retry", "Reborn — New Run")
-	_retry_btn.custom_minimum_size = Vector2(260, 48)
+	_retry_btn.custom_minimum_size = Vector2(280, 48)
 	_retry_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_confirm", -2.5, 0.04)
+		DebugLogger.log_event("ui_modal", { "modal": "run_end", "action": "retry" })
 		visible = false
 		new_run_requested.emit()
 	)
 	vb.add_child(_retry_btn)
+
+	_title_btn = Button.new()
+	_title_btn.text = LocaleManager.t("ui.run_end.return_title", "Return to Title")
+	_title_btn.custom_minimum_size = Vector2(280, 44)
+	_title_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "run_end", "action": "return_title" })
+		visible = false
+		return_to_title_requested.emit()
+	)
+	vb.add_child(_title_btn)
+
+	_retry_btn.focus_neighbor_bottom = _title_btn.get_path()
+	_title_btn.focus_neighbor_top = _retry_btn.get_path()
+
+	_hint_lbl = Label.new()
+	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
+	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_lbl.add_theme_font_size_override("font_size", 13)
+	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.88, 0.78))
+	vb.add_child(_hint_lbl)
 
 
 func _render() -> void:
@@ -85,6 +110,8 @@ func _render() -> void:
 		(_last_summary.get("relics", []) as Array).size(),
 	])
 	_retry_btn.text = LocaleManager.t("ui.run_end.retry", "Reborn — New Run")
+	_title_btn.text = LocaleManager.t("ui.run_end.return_title", "Return to Title")
+	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
 
 
 func open_summary(victory: bool, summary: Dictionary) -> void:
@@ -92,14 +119,23 @@ func open_summary(victory: bool, summary: Dictionary) -> void:
 	_last_summary = summary.duplicate()
 	_render()
 	visible = true
-	_retry_btn.call_deferred("grab_focus")
+	DebugLogger.log_event("ui_modal", { "modal": "run_end", "action": "open", "item_id": "victory" if victory else "defeat" })
+	_retry_btn.grab_focus()
 
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "run_end", "action": "cancel" })
+		visible = false
+		return_to_title_requested.emit()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
 		var focused := get_viewport().gui_get_focus_owner()
 		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused):
-			_retry_btn.call_deferred("grab_focus")
+			DebugLogger.log_event("ui_modal", { "modal": "run_end", "action": "focus_rescue" })
+			_retry_btn.grab_focus()
 			get_viewport().set_input_as_handled()

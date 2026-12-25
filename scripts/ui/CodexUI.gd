@@ -9,9 +9,14 @@ var _tab_skins: Button
 var _tab_asc: Button
 var _scroll: ScrollContainer
 var _content: VBoxContainer
-var _first_btn: Button = null
 var _close_btn: Button
 var _active_tab: int = 0
+
+var _selected_row_key: String = ""
+var _selected_row_idx: int = 0
+var _row_buttons: Array[Button] = []
+var _row_keys: Array[String] = []
+var _row_nodes: Array[Control] = []
 
 
 func _ready() -> void:
@@ -66,17 +71,17 @@ func _build_ui() -> void:
 
 	_tab_codex = Button.new()
 	_tab_codex.custom_minimum_size = Vector2(150, 36)
-	_tab_codex.pressed.connect(func(): _active_tab = 0; _refresh())
+	_tab_codex.pressed.connect(func(): _active_tab = 0; _selected_row_key = ""; _selected_row_idx = 0; _refresh())
 	tabs.add_child(_tab_codex)
 
 	_tab_skins = Button.new()
 	_tab_skins.custom_minimum_size = Vector2(150, 36)
-	_tab_skins.pressed.connect(func(): _active_tab = 1; _refresh())
+	_tab_skins.pressed.connect(func(): _active_tab = 1; _selected_row_key = ""; _selected_row_idx = 0; _refresh())
 	tabs.add_child(_tab_skins)
 
 	_tab_asc = Button.new()
 	_tab_asc.custom_minimum_size = Vector2(150, 36)
-	_tab_asc.pressed.connect(func(): _active_tab = 2; _refresh())
+	_tab_asc.pressed.connect(func(): _active_tab = 2; _selected_row_key = ""; _selected_row_idx = 0; _refresh())
 	tabs.add_child(_tab_asc)
 
 	_scroll = ScrollContainer.new()
@@ -95,6 +100,8 @@ func _build_ui() -> void:
 	_close_btn = Button.new()
 	_close_btn.custom_minimum_size = Vector2(180, 40)
 	_close_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "codex", "action": "close_btn" })
 		visible = false
 		closed.emit()
 	)
@@ -108,10 +115,46 @@ func _build_ui() -> void:
 	vb.add_child(hint)
 
 
-func _focus_first() -> void:
-	var target: Button = _first_btn if (_first_btn != null and is_instance_valid(_first_btn) and not _first_btn.disabled) else _close_btn
+func _restore_focus(prefer_first: bool = false) -> void:
+	var target: Button = null
+	var target_row: Control = null
+	if not prefer_first and _selected_row_key != "":
+		var key_idx := _row_keys.find(_selected_row_key)
+		if key_idx >= 0 and key_idx < _row_buttons.size():
+			target = _row_buttons[key_idx]
+			target_row = _row_nodes[key_idx]
+	if target == null and not _row_buttons.is_empty():
+		var idx := 0 if prefer_first else clampi(_selected_row_idx, 0, _row_buttons.size() - 1)
+		target = _row_buttons[idx]
+		target_row = _row_nodes[idx]
+		_selected_row_idx = idx
+		_selected_row_key = _row_keys[idx]
+	if target == null:
+		var tab_btns: Array[Button] = [_tab_codex, _tab_skins, _tab_asc]
+		target = tab_btns[clampi(_active_tab, 0, 2)]
 	if target != null and is_instance_valid(target):
-		target.call_deferred("grab_focus")
+		target.grab_focus()
+		if target_row != null:
+			call_deferred("_ensure_row_visible", target_row)
+
+
+func _ensure_row_visible(row: Control) -> void:
+	if _scroll != null and is_instance_valid(_scroll) and row != null and is_instance_valid(row) and _scroll.is_ancestor_of(row):
+		_scroll.ensure_control_visible(row)
+
+
+func _make_muted_btn(btn: Button) -> void:
+	var muted_st := StyleBoxFlat.new()
+	muted_st.bg_color = Color(0.06, 0.08, 0.12, 0.85)
+	muted_st.border_color = Color(0.32, 0.36, 0.42, 0.72)
+	muted_st.set_border_width_all(1)
+	muted_st.set_corner_radius_all(4)
+	btn.add_theme_stylebox_override("normal", muted_st)
+	var muted_foc := muted_st.duplicate() as StyleBoxFlat
+	muted_foc.border_color = Color(0.86, 0.76, 0.46, 0.92)
+	muted_foc.set_border_width_all(2)
+	btn.add_theme_stylebox_override("focus", muted_foc)
+	btn.add_theme_color_override("font_color", Color(0.62, 0.68, 0.72))
 
 
 func _input(event: InputEvent) -> void:
@@ -119,25 +162,32 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "codex", "action": "cancel" })
 		visible = false
 		closed.emit()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
 		var focused := get_viewport().gui_get_focus_owner()
-		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused) or (focused is BaseButton and (focused as BaseButton).disabled):
-			_focus_first()
+		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused):
+			DebugLogger.log_event("ui_modal", { "modal": "codex", "action": "focus_rescue" })
+			_restore_focus(false)
 			get_viewport().set_input_as_handled()
 
 
 func open_codex() -> void:
+	_selected_row_key = ""
+	_selected_row_idx = 0
 	_refresh()
 	visible = true
-	_focus_first()
+	DebugLogger.log_event("ui_modal", { "modal": "codex", "action": "open" })
+	_restore_focus(true)
 
 
 func _refresh() -> void:
-	_first_btn = null
+	_row_buttons.clear()
+	_row_keys.clear()
+	_row_nodes.clear()
 	_title_lbl.text = LocaleManager.t("ui.codex.title")
 	_tab_codex.text = LocaleManager.t("ui.codex.tab_codex")
 	_tab_skins.text = LocaleManager.t("ui.codex.tab_skins")
@@ -162,6 +212,7 @@ func _refresh() -> void:
 		tab_btns[ti].add_theme_stylebox_override("normal", st_active if _active_tab == ti else st_idle)
 
 	for c in _content.get_children():
+		_content.remove_child(c)
 		c.queue_free()
 
 	if _active_tab == 0:
@@ -176,6 +227,7 @@ func _refresh() -> void:
 	elif _active_tab == 1:
 		for sdef in GameState.SKIN_DEFS:
 			var sid := String(sdef["id"])
+			var row_key := "skin_" + sid
 			var unlocked := GameState.is_skin_unlocked(sid)
 			var active := (GameState.active_skin_id == sid)
 			var row := HBoxContainer.new()
@@ -189,30 +241,42 @@ func _refresh() -> void:
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			lbl.add_theme_font_size_override("font_size", 18)
 			row.add_child(lbl)
+			var row_idx := _row_buttons.size()
 			var btn := Button.new()
 			btn.custom_minimum_size = Vector2(180, 36)
+			btn.disabled = false
+			btn.focus_mode = Control.FOCUS_ALL
 			if active:
 				btn.text = LocaleManager.t("ui.codex.skin_equipped")
-				btn.disabled = true
+				_make_muted_btn(btn)
+				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, -0.18))
 			elif unlocked:
 				btn.text = LocaleManager.t("ui.codex.skin_equip")
-				btn.pressed.connect(func(): GameState.set_skin(sid))
+				btn.pressed.connect(func():
+					_selected_row_key = row_key
+					_selected_row_idx = row_idx
+					GameState.set_skin(sid)
+				)
 			else:
 				var req_t := String(sdef["req_type"])
 				var req_v := int(sdef["req_val"])
 				var key := "ui.codex.skin_locked_kills" if req_t == "kills" else ("ui.codex.skin_locked_depth" if req_t == "depth" else "ui.codex.skin_locked_streak")
 				btn.text = LocaleManager.tf(key, [req_v])
-				btn.disabled = true
+				_make_muted_btn(btn)
+				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, -0.18))
 			row.add_child(btn)
 			btn.focus_entered.connect(func():
-				if _scroll != null and is_instance_valid(row):
-					_scroll.ensure_control_visible(row)
+				_selected_row_key = row_key
+				_selected_row_idx = row_idx
+				_ensure_row_visible(row)
 			)
-			if not btn.disabled and _first_btn == null:
-				_first_btn = btn
 			_content.add_child(row)
+			_row_buttons.append(btn)
+			_row_keys.append(row_key)
+			_row_nodes.append(row)
 	else:
 		for lvl in range(4):
+			var row_key := "asc_%d" % lvl
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 14)
 			var lbl := Label.new()
@@ -220,25 +284,45 @@ func _refresh() -> void:
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			lbl.add_theme_font_size_override("font_size", 16)
 			row.add_child(lbl)
+			var row_idx := _row_buttons.size()
 			var btn := Button.new()
 			btn.custom_minimum_size = Vector2(140, 36)
+			btn.disabled = false
+			btn.focus_mode = Control.FOCUS_ALL
 			if GameState.ascension_level == lvl:
 				btn.text = LocaleManager.t("ui.codex.asc_active")
-				btn.disabled = true
+				_make_muted_btn(btn)
+				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, -0.18))
 			elif lvl <= GameState.max_ascension_unlocked:
 				btn.text = LocaleManager.t("ui.codex.asc_select")
-				btn.pressed.connect(func(): GameState.set_ascension(lvl))
+				btn.pressed.connect(func():
+					_selected_row_key = row_key
+					_selected_row_idx = row_idx
+					GameState.set_ascension(lvl)
+				)
 			else:
 				btn.text = LocaleManager.t("ui.codex.asc_locked")
-				btn.disabled = true
+				_make_muted_btn(btn)
+				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, -0.18))
 			row.add_child(btn)
 			btn.focus_entered.connect(func():
-				if _scroll != null and is_instance_valid(row):
-					_scroll.ensure_control_visible(row)
+				_selected_row_key = row_key
+				_selected_row_idx = row_idx
+				_ensure_row_visible(row)
 			)
-			if not btn.disabled and _first_btn == null:
-				_first_btn = btn
 			_content.add_child(row)
+			_row_buttons.append(btn)
+			_row_keys.append(row_key)
+			_row_nodes.append(row)
+
+	for i in range(_row_buttons.size()):
+		var b := _row_buttons[i]
+		b.focus_neighbor_top = _row_buttons[i - 1].get_path() if i > 0 else tab_btns[clampi(_active_tab, 0, 2)].get_path()
+		b.focus_neighbor_bottom = _row_buttons[i + 1].get_path() if i + 1 < _row_buttons.size() else _close_btn.get_path()
+	if not _row_buttons.is_empty():
+		_close_btn.focus_neighbor_top = _row_buttons[_row_buttons.size() - 1].get_path()
+	if visible:
+		_restore_focus(false)
 
 
 func _add_info_line(text: String, col: Color, size: int = 18) -> void:

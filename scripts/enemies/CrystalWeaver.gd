@@ -11,41 +11,47 @@ var _projectile_speed: float = 410.0
 var _attack_damage: float = 15.0
 var _telegraph_time: float = 0.62
 var _attack_cooldown: float = 2.45
-var _sprite: Sprite2D
+var _sprite: Sprite2D = null
 var _base_scale: Vector2 = Vector2.ONE
-var _mat: ShaderMaterial
+var _mat: ShaderMaterial = null
+var _core_light: PointLight2D
 
 
 func _ready() -> void:
 	super._ready()
-	collision_mask = 0 # Floating crystalline weaver
+	collision_mask = 0 # Floating crystalline monolith
 	hit_radius = 40.0
 	var col := CollisionShape2D.new()
 	var shape := CircleShape2D.new()
 	shape.radius = 24.0
 	col.shape = shape
-	col.position = Vector2(0, -28)
+	col.position = Vector2(0, -34)
 	add_child(col)
 
-	_sprite = Sprite2D.new()
-	var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_spore_wisp.png", "res://assets/art/char_spore_wisp_n.png")
-	if tex != null:
-		_sprite.texture = tex
-		var ts := tex.get_size()
-		var s := 102.0 / maxf(ts.y, 1.0)
-		_base_scale = Vector2(s, s)
-		_sprite.scale = _base_scale
-		_sprite.offset = Vector2(0, -ts.y * 0.48)
-	_mat = ShaderMaterial.new()
-	_mat.shader = load("res://shaders/sprite_living.gdshader")
-	_mat.set_shader_parameter("rim_color", Color(0.42, 0.88, 1.0, 1.0))
-	_mat.set_shader_parameter("rim_strength", 0.68)
-	_mat.set_shader_parameter("recolor_amount", 0.82)
-	_mat.set_shader_parameter("recolor_dark", Color(0.08, 0.14, 0.34, 1.0))
-	_mat.set_shader_parameter("recolor_mid", Color(0.28, 0.62, 0.98, 1.0))
-	_mat.set_shader_parameter("recolor_bright", Color(0.86, 0.96, 1.0, 1.0))
-	_sprite.material = _mat
-	add_child(_sprite)
+	if ResourceLoader.exists("res://assets/art/char_crystal_weaver.png"):
+		_sprite = Sprite2D.new()
+		var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_crystal_weaver.png", "res://assets/art/char_crystal_weaver_n.png")
+		if tex != null:
+			_sprite.texture = tex
+			var ts := tex.get_size()
+			var s := 112.0 / maxf(ts.y, 1.0)
+			_base_scale = Vector2(s, s)
+			_sprite.scale = _base_scale
+			_sprite.offset = Vector2(0, -ts.y * 0.5)
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/sprite_living.gdshader")
+		_mat.set_shader_parameter("rim_color", Color(0.42, 0.88, 1.0, 1.0))
+		_mat.set_shader_parameter("rim_strength", 0.68)
+		_sprite.material = _mat
+		add_child(_sprite)
+
+	_core_light = PointLight2D.new()
+	_core_light.texture = GlowTextureFactory.get_radial_glow(128, 2.0)
+	_core_light.color = Color(0.46, 0.88, 1.0, 1.0)
+	_core_light.energy = 0.92
+	_core_light.texture_scale = 1.9
+	_core_light.position = Vector2(0, -36)
+	add_child(_core_light)
 
 
 func apply_config(config: Dictionary, depth: int) -> void:
@@ -69,15 +75,17 @@ func _physics_process(delta: float) -> void:
 		_cd_timer = maxf(0.0, _cd_timer - delta)
 	var spd_f := get_speed_factor()
 	if _sprite != null:
-		apply_hit_visuals(_sprite, _base_scale, Vector2(0.0, sin(_bob_time * 3.0) * 6.0))
+		apply_hit_visuals(_sprite, _base_scale, Vector2(0.0, sin(_bob_time * 3.0) * 6.0 - 34.0))
 		if _mat != null:
 			_mat.set_shader_parameter("flash_amount", _flash_timer)
 			_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)
+	if _core_light != null:
+		_core_light.energy = (1.35 if _charging else 0.90) + sin(_bob_time * 4.0) * 0.14
 
 	if _hitstun_timer > 0.0:
 		velocity = velocity.move_toward(Vector2.ZERO, 880.0 * delta)
 	elif player_ref != null and is_instance_valid(player_ref):
-		var to_p := (player_ref.global_position + Vector2(0, -34)) - (global_position + Vector2(0, -28))
+		var to_p := (player_ref.global_position + Vector2(0, -34)) - (global_position + Vector2(0, -34))
 		var dist := to_p.length()
 		var desired := Vector2.ZERO
 		if not _charging:
@@ -115,7 +123,7 @@ func _fire_fan(dir: Vector2) -> void:
 	for off in offsets:
 		var ang := base_ang + off
 		var proj := EnemyProjectile.new()
-		proj.global_position = global_position + Vector2(0, -28) + Vector2(cos(ang), sin(ang)) * 22.0
+		proj.global_position = global_position + Vector2(0, -34) + Vector2(cos(ang), sin(ang)) * 24.0
 		proj.velocity = Vector2(cos(ang), sin(ang)) * _projectile_speed
 		proj.damage = _attack_damage
 		proj.color = Color(0.52, 0.92, 1.0, 1.0)
@@ -127,11 +135,44 @@ func _fire_fan(dir: Vector2) -> void:
 
 
 func _draw() -> void:
-	# 3 orbiting crystal shards
+	var c := Vector2(0.0, -36.0 + sin(_bob_time * 3.0) * 5.0)
+	if _sprite == null:
+		# Bespoke faceted crystalline prism monolith + gilded halo (no butterfly sprite!)
+		var flash := _flash_timer
+		var outer_col := Color(0.16, 0.38, 0.78, 0.96).lerp(Color.WHITE, flash * 0.85)
+		var lit_col := Color(0.46, 0.86, 1.0, 0.96).lerp(Color.WHITE, flash * 0.85)
+		var dark_col := Color(0.08, 0.16, 0.38, 0.98).lerp(Color.WHITE, flash * 0.7)
+		var gold_col := Color(0.92, 0.78, 0.44, 0.86)
+
+		# Tilted gilded geometric halo behind monolith
+		draw_set_transform(c, _bob_time * 0.45, Vector2(1.0, 0.42))
+		draw_arc(Vector2.ZERO, 40.0, 0.0, TAU, 32, gold_col, 2.2, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# Upper & lower split sapphire diamond halves
+		var sx := 22.0 * _hit_scale.x
+		var sy := 36.0 * _hit_scale.y
+		var top_half := PackedVector2Array([c + Vector2(0, -sy - 8), c + Vector2(sx, -8), c + Vector2(0, -2), c + Vector2(-sx, -8)])
+		var bot_half := PackedVector2Array([c + Vector2(0, 2), c + Vector2(sx * 0.92, 8), c + Vector2(0, sy + 6), c + Vector2(-sx * 0.92, 8)])
+		draw_colored_polygon(top_half, outer_col)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -sy - 8), c + Vector2(0, -2), c + Vector2(-sx, -8)]), lit_col)
+		draw_colored_polygon(bot_half, dark_col)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, 2), c + Vector2(sx * 0.92, 8), c + Vector2(0, sy + 6)]), outer_col)
+		draw_polyline(top_half, Color(0.76, 0.96, 1.0, 0.9), 1.8, true)
+		draw_polyline(bot_half, Color(0.56, 0.86, 1.0, 0.8), 1.6, true)
+
+		# Levitating white-cyan arcane rune core inside the split monolith
+		var core_r := 7.5 + (3.0 * _telegraph_alpha if _charging else sin(_bob_time * 4.5) * 1.2)
+		draw_circle(c, core_r * 1.6, Color(0.48, 0.92, 1.0, 0.34))
+		draw_circle(c, core_r, Color(0.92, 0.98, 1.0, 0.98))
+
+	# 3 orbiting crystal shard satellites
 	for i in range(3):
-		var a := _bob_time * 2.4 + float(i) * (TAU / 3.0)
-		var cp := Vector2(cos(a) * 38.0, -28.0 + sin(a) * 20.0)
-		var diamond := PackedVector2Array([cp + Vector2(0, -7), cp + Vector2(5, 0), cp + Vector2(0, 7), cp + Vector2(-5, 0)])
-		draw_colored_polygon(diamond, Color(0.58, 0.94, 1.0, 0.85 if _charging else 0.56))
+		var a := _bob_time * 2.5 + float(i) * (TAU / 3.0)
+		var cp := c + Vector2(cos(a) * 44.0, sin(a) * 20.0)
+		var diamond := PackedVector2Array([cp + Vector2(0, -9), cp + Vector2(5.5, 0), cp + Vector2(0, 9), cp + Vector2(-5.5, 0)])
+		draw_colored_polygon(diamond, Color(0.62, 0.94, 1.0, 0.92 if _charging else 0.72))
+		draw_polyline(diamond, Color(0.92, 0.98, 1.0, 0.8), 1.2, true)
 	if _telegraph_alpha > 0.05:
-		draw_arc(Vector2(0, -28), 32.0 + _telegraph_alpha * 14.0, 0.0, TAU, 24, Color(0.68, 0.96, 1.0, _telegraph_alpha * 0.85), 2.5, true)
+		draw_arc(c, 34.0 + _telegraph_alpha * 16.0, 0.0, TAU, 24, Color(0.68, 0.96, 1.0, _telegraph_alpha * 0.85), 2.5, true)
+	_draw_health_bar(-92.0, 56.0)

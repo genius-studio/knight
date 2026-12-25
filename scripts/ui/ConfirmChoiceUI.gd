@@ -72,6 +72,7 @@ func _build_ui() -> void:
 	_confirm_btn.custom_minimum_size = Vector2(180, 44)
 	_confirm_btn.add_theme_font_override("font", serif)
 	_confirm_btn.pressed.connect(func():
+		DebugLogger.log_event("ui_modal", { "modal": "confirm", "action": "confirm" })
 		visible = false
 		confirmed.emit()
 	)
@@ -82,6 +83,7 @@ func _build_ui() -> void:
 	_cancel_btn.add_theme_font_override("font", serif)
 	_cancel_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "confirm", "action": "cancel" })
 		visible = false
 		cancelled.emit()
 	)
@@ -112,6 +114,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "confirm", "action": "cancel" })
 		visible = false
 		cancelled.emit()
 		get_viewport().set_input_as_handled()
@@ -119,5 +122,6 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
 		var focused := get_viewport().gui_get_focus_owner()
 		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused):
-			_cancel_btn.call_deferred("grab_focus")
+			DebugLogger.log_event("ui_modal", { "modal": "confirm", "action": "focus_rescue" })
+			_cancel_btn.grab_focus()
 			get_viewport().set_input_as_handled()

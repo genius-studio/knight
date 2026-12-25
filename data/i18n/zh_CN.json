@@ -120,7 +120,8 @@
       "tempest_desc": "移速 +8% • 冲刺冷却 -10%\n空中与下劈伤害 +14%",
       "precision_desc": "暴击与背击伤害 +16%\n范围 +8% • 弹反硬直 +0.25s",
       "vitality_surge_desc": "最大生命 +12% • 追击窗口 +0.45s\n立即回复 30% 生命与 33 能量",
-      "absorb": "吸收卷轴"
+      "absorb": "吸收卷轴",
+      "cancel_btn": "暂不拾取（关闭）"
     },
     "relic": {
       "title": "选择一枚灵光遗物",
@@ -136,7 +137,8 @@
       "back": "返回",
       "salvage": "分解新遗物（+60 微光 + 1 卷轴）",
       "downside_hp_fmt": "最大生命 -%d%%",
-      "downside_dmg_taken_fmt": "受伤 +%d%%"
+      "downside_dmg_taken_fmt": "受伤 +%d%%",
+      "cancel_btn": "暂不拾取（关闭）"
     },
     "merchant": {
       "title": "神 秘 商 人",
@@ -168,7 +170,8 @@
       "victory": "微 光 长 明",
       "defeat": "微 光 熄 灭",
       "stats_fmt": "抵达深度：%d\n通过房间：%d\n击败敌人：%d\n存入微光：+%d  （总计 %d）\n绑定遗物：%d",
-      "retry": "重生 — 开启新旅途"
+      "retry": "重生 — 开启新旅途",
+      "return_title": "返回标题界面"
     },
     "prompts": {
       "claim_relic": "领取灵光遗物",
@@ -385,6 +388,18 @@
     },
     "ember_juggernaut": {
       "name": "余烬重甲兵"
+    },
+    "gale_harpy": {
+      "name": "疾风枭翼"
+    },
+    "aether_jelly": {
+      "name": "星澜水母"
+    },
+    "ash_gargoyle": {
+      "name": "灰烬石像鬼"
+    },
+    "thorn_crawler": {
+      "name": "荆棘滚甲虫"
     }
   },
   "elite_affixes": {

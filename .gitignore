@@ -4,6 +4,7 @@
 build/
 builds/
 .preview_captures/
+.playtest_logs/
 .DS_Store
 __pycache__/
 *.pyc

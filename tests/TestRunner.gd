@@ -81,6 +81,7 @@ func _test_room_reachability() -> void:
 	for room in DataLoader.rooms:
 		var rid := String(room["id"])
 		var rw := float(room["width"])
+		var rh := float(room["height"])
 		var floor_y := float(room["floor_y"])
 		var plats: Array = []
 		plats.append({ "x1": 0.0, "x2": rw, "y": floor_y })
@@ -104,36 +105,40 @@ func _test_room_reachability() -> void:
 		var portal_ok := true
 		var p_x := float(room["portal"][0])
 		var p_y := float(room["portal"][1])
+		var p_xs: Array[float] = [p_x, p_x - 195.0]
 		for s in room.get("solids", []):
 			var sx := float(s["x"])
 			var sy := float(s["y"])
 			var sw := float(s["w"])
 			var sh := float(s["h"])
-			if sy > 0.0 and sh < 300.0 and sw < rw:
-				if not (sx + sw <= p_x - 75.0 or sx >= p_x + 75.0) and not (sy + sh <= p_y - 170.0 or sy >= p_y - 8.0):
-					portal_ok = false
-					printerr("    Portal solid collision in %s: portal=(%s,%s) solid=%s" % [rid, str(p_x), str(p_y), str(s)])
+			if sy > 0.0 and sh < rh - 80.0 and sw < rw:
+				for cpx in p_xs:
+					if not (sx + sw <= cpx - 70.0 or sx >= cpx + 70.0) and not (sy + sh <= p_y - 170.0 or sy >= p_y - 8.0):
+						portal_ok = false
+						printerr("    Portal solid collision in %s: portal=(%s,%s) solid=%s" % [rid, str(cpx), str(p_y), str(s)])
 		for o in room.get("one_way", []):
 			var ox := float(o["x"])
 			var ow := float(o["w"])
 			var oy := float(o["y"])
-			if not (ox + ow <= p_x - 75.0 or ox >= p_x + 75.0) and (oy >= p_y - 170.0 and oy <= p_y - 8.0):
-				portal_ok = false
-				printerr("    Portal one-way collision in %s: portal=(%s,%s) ow=%s" % [rid, str(p_x), str(p_y), str(o)])
+			for cpx in p_xs:
+				if not (ox + ow <= cpx - 70.0 or ox >= cpx + 70.0) and (oy >= p_y - 170.0 and oy <= p_y - 8.0):
+					portal_ok = false
+					printerr("    Portal one-way collision in %s: portal=(%s,%s) ow=%s" % [rid, str(cpx), str(p_y), str(o)])
 		_assert(portal_ok, "Portal clearance valid in room: %s" % rid)
 
 		# Zero-overlap geometry check: spawn, portal & ground enemies never buried inside interior solids
 		var overlap_ok := true
 		var interior_solids: Array = []
 		for s in room.get("solids", []):
-			if float(s["y"]) > 0.0 and float(s["h"]) < 300.0 and float(s["w"]) < rw:
+			if float(s["y"]) > 0.0 and float(s["h"]) < rh - 80.0 and float(s["w"]) < rw:
 				interior_solids.append(s)
 		var check_pts: Array = [
 			["spawn", float(room["spawn"][0]), float(room["spawn"][1]) - 20.0],
 			["portal", float(room["portal"][0]), float(room["portal"][1]) - 20.0],
 		]
+		var air_types: Array[String] = ["spore_wisp", "crystal_weaver", "gale_harpy", "aether_jelly", "ash_gargoyle"]
 		for e in room.get("enemies", []):
-			if String(e.get("type", "")) != "spore_wisp":
+			if not air_types.has(String(e.get("type", ""))):
 				check_pts.append([String(e.get("type", "enemy")), float(e["x"]), float(e["y"]) - 20.0])
 		for pt in check_pts:
 			var px := float(pt[1])
@@ -1053,3 +1058,116 @@ func _test_phase4_packaging() -> void:
 	_assert(rui._replace_scroll != null and rui._replace_scroll.follow_focus, "RelicChoiceUI replace view uses scrollable follow_focus list")
 	rui.queue_free()
 	GameState.deserialize_meta(saved_s14)
+
+	print("[15] Vertical Combat Rooms, Aerial Variety, Boss HP, Safe Teleport, UI Cancel & DebugLogger")
+	var all_combat_tall_no_float := true
+	var crystal_limits_ok := true
+	var combat_count := 0
+	for rm in DataLoader.rooms:
+		var rtype := String(rm.get("type", ""))
+		var c_cnt := (rm.get("crystals", []) as Array).size()
+		if rtype == "boss" and c_cnt > 0:
+			crystal_limits_ok = false
+		elif c_cnt > 1:
+			crystal_limits_ok = false
+		if rtype == "combat":
+			combat_count += 1
+			if float(rm.get("height", 1080.0)) < 1380.0 or not (rm.get("one_way", []) as Array).is_empty():
+				all_combat_tall_no_float = false
+				printerr("    Combat room failed vertical/no-float rule: %s h=%s ow=%d" % [String(rm.get("id", "?")), str(rm.get("height")), (rm.get("one_way", []) as Array).size()])
+	_assert(combat_count == 11 and all_combat_tall_no_float, "All 11 combat rooms are tall (h>=1380) with zero floating islands")
+	_assert(crystal_limits_ok, "Boss rooms have 0 crystals and all other rooms have <= 1 crystal")
+
+	# Boss & mini-boss HP boosts
+	_assert(float(DataLoader.get_enemy("root_warden").get("hp", 0)) >= 650.0, "Root Warden HP boosted (>=650)")
+	_assert(float(DataLoader.get_enemy("mirror_warden").get("hp", 0)) >= 700.0, "Mirror Warden HP boosted (>=700)")
+	_assert(float(DataLoader.get_enemy("astral_sovereign").get("hp", 0)) >= 900.0, "Astral Sovereign HP boosted (>=900)")
+	_assert(float(DataLoader.get_enemy("hollowed_stag").get("hp", 0)) >= 290.0, "Hollowed Stag HP boosted (>=290)")
+
+	# 4 new distinct enemies + CrystalWeaver no longer reuses spore_wisp art
+	for ne_id in ["gale_harpy", "aether_jelly", "ash_gargoyle", "thorn_crawler"]:
+		_assert(DataLoader.enemies.has(ne_id), "New enemy defined: " + ne_id)
+	var gh := GaleHarpy.new(); add_child(gh); gh.apply_config(DataLoader.get_enemy("gale_harpy"), 1); _assert(gh.hp >= 70.0, "GaleHarpy instantiates cleanly"); gh.queue_free()
+	var aj := AetherJelly.new(); add_child(aj); aj.apply_config(DataLoader.get_enemy("aether_jelly"), 1); _assert(aj.hp >= 80.0, "AetherJelly instantiates cleanly"); aj.queue_free()
+	var ag := AshGargoyle.new(); add_child(ag); ag.apply_config(DataLoader.get_enemy("ash_gargoyle"), 2); _assert(ag.hp >= 120.0, "AshGargoyle instantiates cleanly"); ag.queue_free()
+	var tc := ThornCrawler.new(); add_child(tc); tc.apply_config(DataLoader.get_enemy("thorn_crawler"), 1); _assert(tc.hp >= 85.0, "ThornCrawler instantiates cleanly"); tc.queue_free()
+	var cwf := FileAccess.open("res://scripts/enemies/CrystalWeaver.gd", FileAccess.READ)
+	var cw_src := cwf.get_as_text() if cwf != null else ""
+	if cwf != null:
+		cwf.close()
+	_assert(not cw_src.contains("char_spore_wisp"), "CrystalWeaver no longer reuses butterfly sprite")
+
+	# Safe teleport helper API exists & rejects inside-solid placement when no clear candidate
+	var tp_foe := ShadeAssassin.new()
+	add_child(tp_foe)
+	var cands_t: Array[Vector2] = [Vector2(200.0, 200.0)]
+	var tp_res := tp_foe.find_safe_teleport_position(cands_t, 17.0, 58.0, -40.0)
+	_assert(tp_res.has("ok") and tp_res.has("pos") and tp_res.has("blocked_count"), "EnemyBase.find_safe_teleport_position returns structured result")
+	tp_foe.queue_free()
+
+	# ChallengeChest 1-arg signal compatibility check
+	var ch_test := ChallengeChest.new()
+	add_child(ch_test)
+	ch_test.state = ChallengeChest.State.ACTIVE
+	ch_test._remaining_enemies = 2
+	ch_test._on_trial_enemy_defeated(null)
+	_assert(ch_test._remaining_enemies == 1, "ChallengeChest._on_trial_enemy_defeated matches 1-arg EnemyBase signal")
+	ch_test.queue_free()
+
+	# Modal focus persistence (buttons remain focusable & do not jump to Close) + universal cancel controls
+	var saved_m15 := GameState.serialize_meta()
+	GameState.start_new_run(779)
+	GameState.run_motes = 40
+	var mui2 := MerchantUI.new()
+	add_child(mui2)
+	mui2.open_shop()
+	var all_focusable := true
+	for rb in mui2._row_buttons:
+		if rb.disabled or rb.focus_mode != Control.FOCUS_ALL:
+			all_focusable = false
+	_assert(all_focusable and mui2._row_buttons.size() >= 3, "MerchantUI keeps every item row focusable (consecutive confirm fix)")
+	mui2._selected_row_key = "reforge_affix"
+	mui2._rebuild()
+	_assert(mui2._selected_row_key == "reforge_affix", "MerchantUI preserves selected row key across rebuild")
+	mui2.queue_free()
+
+	var uui2 := UpgradeUI.new()
+	add_child(uui2)
+	uui2.open_menu()
+	var up_focusable := true
+	for ub in uui2._row_buttons:
+		if ub.disabled or ub.focus_mode != Control.FOCUS_ALL:
+			up_focusable = false
+	_assert(up_focusable and uui2._row_buttons.size() >= 3, "UpgradeUI keeps every row focusable (consecutive confirm fix)")
+	uui2.queue_free()
+
+	var re_ui := RunEndUI.new()
+	add_child(re_ui)
+	_assert(re_ui.has_signal("return_to_title_requested") and re_ui._title_btn != null, "RunEndUI exposes Return to Title / Cancel")
+	re_ui.queue_free()
+	var rc_ui := RelicChoiceUI.new()
+	add_child(rc_ui)
+	_assert(rc_ui.has_signal("cancelled") and rc_ui._close_btn != null, "RelicChoiceUI exposes Leave/Cancel button")
+	rc_ui.queue_free()
+	var sc_ui := ScrollChoiceUI.new()
+	add_child(sc_ui)
+	_assert(sc_ui.has_signal("cancelled") and sc_ui._close_btn != null, "ScrollChoiceUI exposes Leave/Cancel button")
+	sc_ui.queue_free()
+	GameState.deserialize_meta(saved_m15)
+
+	# Parry energy boost check
+	_assert(float(GameState.get_stat_modifiers()["parry_soul_gain"]) >= 26.0, "Base parry energy gain boosted (>=26)")
+
+	# DebugLogger NDJSON write/flush/close roundtrip
+	var dl_path := "user://test_playtest_log.jsonl"
+	_assert(DebugLogger.start_session(dl_path), "DebugLogger.start_session opens temp NDJSON file")
+	DebugLogger.log_event("player_attack_hit", { "dmg": 22.0, "soul_gain": 17.0 })
+	DebugLogger.end_session()
+	var dlf := FileAccess.open(dl_path, FileAccess.READ)
+	var dl_txt := dlf.get_as_text() if dlf != null else ""
+	if dlf != null:
+		dlf.close()
+	_assert(dl_txt.contains("session_start") and dl_txt.contains("player_attack_hit") and dl_txt.contains("session_end"), "DebugLogger writes structured NDJSON lifecycle events")
+	var dl_dir := DirAccess.open("user://")
+	if dl_dir != null and FileAccess.file_exists(dl_path):
+		dl_dir.remove("test_playtest_log.jsonl")

@@ -246,6 +246,14 @@ static func build_room(
 				enemy = CrystalWeaver.new()
 			"ember_juggernaut":
 				enemy = EmberJuggernaut.new()
+			"gale_harpy":
+				enemy = GaleHarpy.new()
+			"aether_jelly":
+				enemy = AetherJelly.new()
+			"ash_gargoyle":
+				enemy = AshGargoyle.new()
+			"thorn_crawler":
+				enemy = ThornCrawler.new()
 			"root_warden":
 				enemy = RootWarden.new()
 			_:

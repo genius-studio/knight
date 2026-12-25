@@ -81,10 +81,12 @@ func _ready() -> void:
 	_relic_ui.relic_chosen.connect(_on_relic_chosen)
 	_relic_ui.relic_replaced.connect(_on_relic_replaced)
 	_relic_ui.relic_salvaged.connect(_on_relic_salvaged)
+	_relic_ui.cancelled.connect(_on_relic_cancelled)
 	add_child(_relic_ui)
 
 	_scroll_ui = ScrollChoiceUI.new()
 	_scroll_ui.scroll_chosen.connect(_on_scroll_chosen)
+	_scroll_ui.cancelled.connect(_on_scroll_cancelled)
 	add_child(_scroll_ui)
 
 	_merchant_ui = MerchantUI.new()
@@ -135,6 +137,7 @@ func _ready() -> void:
 
 	_run_end_ui = RunEndUI.new()
 	_run_end_ui.new_run_requested.connect(_start_fresh_run)
+	_run_end_ui.return_to_title_requested.connect(_return_to_title)
 	add_child(_run_end_ui)
 	GameState.run_ended.connect(func(v, s):
 		get_tree().paused = true
@@ -176,6 +179,7 @@ func quit_game_cleanly(exit_code: int = 0) -> void:
 	if _camera != null:
 		_camera.clear_hitstop()
 	AudioManager.prepare_for_quit()
+	DebugLogger.end_session()
 	if get_tree() != null:
 		await get_tree().create_timer(0.08, true, false, true).timeout
 		await _wait_frames(2)
@@ -522,6 +526,15 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 	_camera.set_bounds(float(built["width"]), float(built["height"]))
 	_player.reset_for_room(built["spawn"] as Vector2)
 	_camera.snap_to_target()
+	DebugLogger.log_event("room_enter", {
+		"depth": GameState.depth,
+		"room_index": idx,
+		"room_id": room_id,
+		"room_type": room_type,
+		"biome": room_biome,
+		"enemies": _enemies_remaining,
+		"size": [roundi(float(built["width"])), roundi(float(built["height"]))],
+	})
 
 	GameState.room_changed.emit(
 		GameState.depth,
@@ -547,6 +560,12 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 		GameState.set_room_combat_state(false)
 		AudioManager.set_combat_intensity(false, 1.1)
 		GameState.rooms_cleared += 1
+		var rtype := String(DataLoader.get_room(GameState.current_room_id).get("type", ""))
+		DebugLogger.log_event("room_clear", {
+			"depth": GameState.depth,
+			"room_id": GameState.current_room_id,
+			"room_type": rtype,
+		})
 		var unlocked_any := false
 		for ep in _exit_portals:
 			if ep != null and is_instance_valid(ep):
@@ -555,7 +574,7 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 		if unlocked_any:
 			AudioManager.play_sfx("relic_select", -3.5, 0.05)
 		# Spawning a bonus Relic Pedestal & unlocking next Ascension after clearing a Boss!
-		if String(DataLoader.get_room(GameState.current_room_id).get("type", "")) == "boss":
+		if rtype == "boss":
 			GameState.unlock_next_ascension()
 			var ped := RelicPedestal.new()
 			ped.position = Vector2(1120.0, 860.0)
@@ -632,6 +651,12 @@ func _on_relic_salvaged() -> void:
 	_hud.set_prompt_suppressed(false)
 
 
+func _on_relic_cancelled() -> void:
+	_current_pedestal = null
+	get_tree().paused = false
+	_hud.set_prompt_suppressed(false)
+
+
 func _on_altar_opened() -> void:
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)
@@ -667,6 +692,47 @@ func _on_scroll_chosen(stat_name: String) -> void:
 		_current_scroll_ped = null
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
+
+
+func _on_scroll_cancelled() -> void:
+	if _current_scroll_ped == null and _player != null and is_instance_valid(_player):
+		# Spawn a pedestal at the player's feet so chest/door rewards are never lost on cancel
+		var dropped := ScrollPedestal.new()
+		dropped.position = _player.global_position
+		dropped.scroll_opened.connect(_on_scroll_opened)
+		_world_root.add_child(dropped)
+	_current_scroll_ped = null
+	get_tree().paused = false
+	_hud.set_prompt_suppressed(false)
+
+
+func _return_to_title() -> void:
+	get_tree().paused = false
+	_camera.clear_hitstop()
+	_pause_ui.visible = false
+	_codex_ui.visible = false
+	_run_end_ui.visible = false
+	_relic_ui.visible = false
+	_upgrade_ui.visible = false
+	_scroll_ui.visible = false
+	_merchant_ui.visible = false
+	_confirm_ui.visible = false
+	_pending_curse_chest = null
+	_merchant_ui.reset_stock()
+	_hud.set_prompt_suppressed(false)
+	_hud.set_hud_visible(false)
+	_touch_ui.set_gameplay_active(false)
+	AudioManager.set_bgm_paused_filter(false)
+	_in_title = true
+	GameState.start_new_run(0)
+	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
+	_load_room_index(0, false)
+	_player.controls_enabled = false
+	_set_signposts_title_hidden(true)
+	_title_layer.visible = true
+	DebugLogger.log_event("return_to_title", {})
+	if _start_btn != null:
+		_start_btn.grab_focus()
 
 
 func _on_curse_prompt_requested(chest: CursedChest) -> void:

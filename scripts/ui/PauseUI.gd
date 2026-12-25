@@ -48,9 +48,17 @@ func _input(event: InputEvent) -> void:
 	if _rebinding_action == "":
 		if event.is_action_pressed("ui_cancel"):
 			AudioManager.play_sfx("ui_move", -4.0, 0.0)
+			DebugLogger.log_event("ui_modal", { "modal": "pause", "action": "cancel" })
 			visible = false
 			resumed.emit()
 			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
+			var focused := get_viewport().gui_get_focus_owner()
+			if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused):
+				DebugLogger.log_event("ui_modal", { "modal": "pause", "action": "focus_rescue" })
+				_resume_btn.grab_focus()
+				get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var kev := event as InputEventKey

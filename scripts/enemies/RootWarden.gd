@@ -71,7 +71,7 @@ func apply_config(config: Dictionary, depth: int) -> void:
 	_cleave_damage = roundf(float(config.get("cleave_damage", 24.0)) * dmg_scale)
 	_telegraph_time = float(config.get("telegraph_time", 0.55))
 	_attack_cooldown = float(config.get("attack_cooldown", 1.35))
-	GameState.boss_updated.emit(true, enemy_name, hp, max_hp)
+	GameState.boss_updated.emit(true, "root_warden", hp, max_hp)
 	AudioManager.play_sfx("boss_roar", -2.0, 0.04)
 
 
@@ -91,7 +91,7 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 			AudioManager.play_sfx("boss_roar", -1.0, 0.06)
 			if player_ref != null and player_ref.camera_rig != null:
 				player_ref.camera_rig.add_shake(0.65)
-		GameState.boss_updated.emit(true, enemy_name, hp, max_hp)
+		GameState.boss_updated.emit(true, "root_warden", hp, max_hp)
 
 
 func _die() -> void:

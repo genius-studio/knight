@@ -48,10 +48,20 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
   - Tactile **Weapon Swap** feedback (heroine rim flash, ring burst, `SlashFX` flourish, floating weapon name, HUD scale-bounce).
   - **6-Scroll Pool** (`brutality`, `tactics`, `survival` + `tempest`, `precision`, `vitality_surge`) drawing 3 distinct cards with >= 1 core scroll and bespoke vector crests.
   - **3 New Distinct Enemies**: `ShadeAssassin` (shadow blink ambush), `CrystalWeaver` (3-shard crystal fan), `EmberJuggernaut` (shielded front + twin seismic ember waves). Fixed `ChallengeChest.gd` `Array[String]` runtime type error.
-- [ ] **Queued Bespoke Enemy Art (Next Nano Banana Window)**: Shader-recolored variants live now; drop in bespoke PNGs (+ `_n.png`) later:
+- [ ] **Queued Bespoke Enemy Art (Next Nano Banana Window)**: Shader-recolored / custom-vector variants live now; drop in bespoke PNGs (+ `_n.png`) later:
   - `assets/art/char_shade_assassin.png` (+ `_n.png`)
   - `assets/art/char_crystal_weaver.png` (+ `_n.png`)
   - `assets/art/char_ember_juggernaut.png` (+ `_n.png`)
+  - `assets/art/char_gale_harpy.png` (+ `_n.png`)
+  - `assets/art/char_aether_jelly.png` (+ `_n.png`)
+  - `assets/art/char_ash_gargoyle.png` (+ `_n.png`)
+  - (Note: `thorn_crawler` uses custom rolling spike-wheel beetle vector art.)
+- [x] **Vertical Playtest Overhaul, Modal Cancel/Consecutive Confirm, Teleport Safety & DebugLogger**:
+  - Added `DebugLogger` autoload (`.playtest_logs/latest.jsonl`, frame-time p50/p95/hitches, combat/UI/teleport diagnostics) + `tools/analyze_playtest_log.py`.
+  - Fixed consecutive Confirm focus loss across `MerchantUI`, `UpgradeUI`, and `CodexUI` (kept all rows focusable, synchronous child removal, preserved row key, wired vertical neighbors); added Cancel/Close/Return-to-Title to `RunEndUI`, `RelicChoiceUI`, and `ScrollChoiceUI` (without consuming unpicked pedestals/rewards).
+  - Fixed `ShadeAssassin` terrain-clipping teleports via `EnemyBase.find_safe_teleport_position()` (downward ground ray + capsule clearance) + periodic unstuck watchdog for grounded enemies.
+  - Added **4 new distinct enemies** (`GaleHarpy`, `AetherJelly`, `AshGargoyle`, `ThornCrawler` → **15 enemy archetypes total**), replaced `CrystalWeaver`'s butterfly sprite with a bespoke crystalline monolith, fixed `ChallengeChest._on_trial_enemy_defeated` 1-arg signal bug, and boosted Boss/mini-boss HP (`root_warden` 680, `mirror_warden` 740, `astral_sovereign` 920, `hollowed_stag` 300).
+  - Converted **all 11 combat rooms** to tall vertical solid-cliff rooms (`height: 1380–1540`, **zero floating `one_way` islands**), reduced crystals (`0` in boss rooms, `<= 1` everywhere else — 13 total), and boosted combat energy gain (`17`/`24` per melee hit, `26` per parry).
 - [x] **10-Point Playtest Polish & Hollow Knight Overhaul**:
   - Unified global UI navigation (`WASD` + `K`/`A` Confirm + `L`/`B` Cancel), 1:1 Hollow Knight gamepad layout (`A` Jump / `X` Attack / `B` Heal / `RB` Spell / `RT` Dash / `LB` Hold Map / `Y` Swap / `↑` Interact), and simplified `"Dash"` / `"冲刺"` player-facing copy.
   - Painterly shader-wave **Ground Slam** (`DesolateDiveShockwave`), high-visibility **Rising Blast** (`HowlingWraithsPillar`), and 6 truly distinct weapon `SlashFX` silhouettes (Crescent, Twin X-Cross, Heavy Broad Wave, Piercing Thorn Halberd Lance + Helix, Sinuous Rose Whip Lash, Celestial Starfall Burst).

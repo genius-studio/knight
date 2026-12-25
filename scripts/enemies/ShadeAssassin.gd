@@ -123,14 +123,30 @@ func _physics_process(delta: float) -> void:
 			if _state_timer <= 0.0:
 				modulate.a = 1.0
 				if player_ref != null and is_instance_valid(player_ref):
-					# Appear behind the player for a signature shadow ambush!
+					# Appear behind the player safely without clipping into solid cliff terrain!
+					var p_pos := player_ref.global_position
 					var p_face := player_ref.facing if "facing" in player_ref else 1.0
-					var target_x := player_ref.global_position.x - p_face * 112.0
 					var max_x := 2260.0
 					if player_ref.camera_rig != null:
 						max_x = maxf(400.0, player_ref.camera_rig.room_bounds.size.x - 90.0)
-					global_position = Vector2(clampf(target_x, 90.0, max_x), player_ref.global_position.y)
-					_facing = p_face
+					var cands: Array[Vector2] = [
+						Vector2(clampf(p_pos.x - p_face * 112.0, 90.0, max_x), p_pos.y),
+						Vector2(clampf(p_pos.x - p_face * 72.0, 90.0, max_x), p_pos.y),
+						Vector2(clampf(p_pos.x - p_face * 144.0, 90.0, max_x), p_pos.y - 64.0),
+						Vector2(clampf(p_pos.x + p_face * 112.0, 90.0, max_x), p_pos.y),
+						Vector2(clampf(p_pos.x + p_face * 72.0, 90.0, max_x), p_pos.y),
+						Vector2(clampf(p_pos.x + p_face * 144.0, 90.0, max_x), p_pos.y - 64.0),
+						Vector2(clampf(p_pos.x, 90.0, max_x), p_pos.y),
+					]
+					var res := find_safe_teleport_position(cands, 17.0, 58.0, -40.0)
+					global_position = res["pos"]
+					_facing = 1.0 if p_pos.x >= global_position.x else -1.0
+					DebugLogger.log_event("enemy_teleport", {
+						"enemy": enemy_id,
+						"ok": bool(res["ok"]),
+						"blocked": int(res["blocked_count"]),
+						"pos": [roundi(global_position.x), roundi(global_position.y)],
+					})
 				_state = State.TELEGRAPH
 				_state_timer = _telegraph_time
 				_telegraph_color = Color(1.0, 0.84, 0.40, 1.0)

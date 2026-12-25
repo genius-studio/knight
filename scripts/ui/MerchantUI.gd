@@ -6,12 +6,17 @@ signal closed
 var _title_lbl: Label
 var _scroll: ScrollContainer
 var _list_box: VBoxContainer
-var _first_btn: Button = null
 var _motes_lbl: Label
 var _close_btn: Button
 var _relic_sold: bool = false
 var _scroll_sold: bool = false
 var _flask_sold: bool = false
+
+var _selected_row_key: String = ""
+var _selected_row_idx: int = 0
+var _row_buttons: Array[Button] = []
+var _row_keys: Array[String] = []
+var _row_nodes: Array[Control] = []
 
 
 func _ready() -> void:
@@ -86,6 +91,8 @@ func _build_ui() -> void:
 	_close_btn.text = LocaleManager.t("ui.merchant.leave", "Leave")
 	_close_btn.custom_minimum_size = Vector2(180, 44)
 	_close_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "close_btn" })
 		visible = false
 		closed.emit()
 	)
@@ -106,15 +113,57 @@ func reset_stock() -> void:
 
 
 func open_shop() -> void:
+	_selected_row_key = ""
+	_selected_row_idx = 0
 	_rebuild()
 	visible = true
-	_focus_first()
+	DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "open" })
+	_restore_focus(true)
 
 
-func _focus_first() -> void:
-	var target: Button = _first_btn if (_first_btn != null and is_instance_valid(_first_btn) and not _first_btn.disabled) else _close_btn
+func _pulse_motes_label() -> void:
+	if _motes_lbl == null:
+		return
+	var tw := _motes_lbl.create_tween()
+	tw.tween_property(_motes_lbl, "modulate", Color(1.0, 0.42, 0.46), 0.08)
+	tw.tween_property(_motes_lbl, "modulate", Color.WHITE, 0.16)
+
+
+func _restore_focus(prefer_first: bool = false) -> void:
+	var target: Button = null
+	var target_row: Control = null
+	if not prefer_first and _selected_row_key != "":
+		var key_idx := _row_keys.find(_selected_row_key)
+		if key_idx >= 0 and key_idx < _row_buttons.size():
+			target = _row_buttons[key_idx]
+			target_row = _row_nodes[key_idx]
+	if target == null and not _row_buttons.is_empty():
+		var idx := 0 if prefer_first else clampi(_selected_row_idx, 0, _row_buttons.size() - 1)
+		target = _row_buttons[idx]
+		target_row = _row_nodes[idx]
+		_selected_row_idx = idx
+		_selected_row_key = _row_keys[idx]
+	if target == null:
+		target = _close_btn
 	if target != null and is_instance_valid(target):
-		target.call_deferred("grab_focus")
+		target.grab_focus()
+		if target_row != null:
+			call_deferred("_ensure_row_visible", target_row)
+
+
+func _ensure_row_visible(row: Control) -> void:
+	if _scroll != null and is_instance_valid(_scroll) and row != null and is_instance_valid(row) and _scroll.is_ancestor_of(row):
+		_scroll.ensure_control_visible(row)
+
+
+func _wire_focus_neighbors() -> void:
+	for i in range(_row_buttons.size()):
+		var b := _row_buttons[i]
+		b.focus_neighbor_top = _row_buttons[i - 1].get_path() if i > 0 else _row_buttons[0].get_path()
+		b.focus_neighbor_bottom = _row_buttons[i + 1].get_path() if i + 1 < _row_buttons.size() else _close_btn.get_path()
+	if not _row_buttons.is_empty():
+		_close_btn.focus_neighbor_top = _row_buttons[_row_buttons.size() - 1].get_path()
+		_close_btn.focus_neighbor_bottom = _close_btn.get_path()
 
 
 func _input(event: InputEvent) -> void:
@@ -122,14 +171,16 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "cancel" })
 		visible = false
 		closed.emit()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
 		var focused := get_viewport().gui_get_focus_owner()
-		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused) or (focused is BaseButton and (focused as BaseButton).disabled):
-			_focus_first()
+		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused):
+			DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "focus_rescue" })
+			_restore_focus(false)
 			get_viewport().set_input_as_handled()
 
 
@@ -137,8 +188,12 @@ func _rebuild() -> void:
 	_title_lbl.text = LocaleManager.t("ui.merchant.title", "WANDERING MERCHANT")
 	_close_btn.text = LocaleManager.t("ui.merchant.leave", "Leave")
 	for c in _list_box.get_children():
+		_list_box.remove_child(c)
 		c.queue_free()
-	_first_btn = null
+	_row_buttons.clear()
+	_row_keys.clear()
+	_row_nodes.clear()
+
 	# Strictly spends RUN motes (preserves permanent Sanctuary Bank!)
 	var avail := GameState.run_motes
 	_motes_lbl.text = LocaleManager.tf("ui.merchant.motes_fmt", [avail, GameState.bank_motes])
@@ -153,6 +208,7 @@ func _rebuild() -> void:
 		var next_name := base_name + GameState.get_weapon_tier_suffix(GameState.current_weapon_tier + 1)
 		var next_rar := "rare" if GameState.current_weapon_tier == 0 else ("epic" if GameState.current_weapon_tier == 1 else "legendary")
 		_add_row(
+			"upgrade_weapon",
 			LocaleManager.tf("ui.merchant.upgrade_weapon_name", [cur_name, next_name], "Upgrade: %s → %s"),
 			LocaleManager.t("ui.merchant.upgrade_weapon_desc", "Boosts active weapon damage by +18–20% and advances tier."),
 			GameState.get_rarity_color(next_rar),
@@ -162,12 +218,14 @@ func _rebuild() -> void:
 				if _spend_run_motes(up_cost):
 					GameState.upgrade_active_weapon_tier()
 					AudioManager.play_sfx("streak_bonus", -1.5, 0.04)
+					DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "buy", "item_id": "upgrade_weapon" })
 					_rebuild()
 		)
 
 	# Late-game mote sink 2: Reforge Active Weapon Affix
 	var reforge_cost := 35
 	_add_row(
+		"reforge_affix",
 		LocaleManager.t("ui.merchant.reforge_name", "Reforge Weapon Affix"),
 		LocaleManager.t("ui.merchant.reforge_desc", "Reroll a fresh combat affix onto your currently equipped weapon."),
 		GameState.get_rarity_color("rare"),
@@ -182,12 +240,13 @@ func _rebuild() -> void:
 					new_affix = GameState.roll_affix_for_seed(salt + 1)
 				GameState.equip_weapon(String(cur_w.get("id", "luminous_nail")), new_affix, GameState.current_weapon_tier)
 				AudioManager.play_sfx("weapon_equip", -2.0, 0.05)
+				DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "buy", "item_id": "reforge_affix" })
 				_rebuild()
 	)
 
 	if not _relic_sold:
 		var rc := 50
-		_add_row(LocaleManager.t("ui.merchant.item_relic_name"), LocaleManager.t("ui.merchant.item_relic_desc"), GameState.get_rarity_color("uncommon"), rc, avail >= rc, func():
+		_add_row("buy_relic", LocaleManager.t("ui.merchant.item_relic_name"), LocaleManager.t("ui.merchant.item_relic_desc"), GameState.get_rarity_color("uncommon"), rc, avail >= rc, func():
 			if _spend_run_motes(rc):
 				if GameState.is_relics_full():
 					GameState.salvage_relic_reward()
@@ -197,24 +256,26 @@ func _rebuild() -> void:
 						GameState.add_relic(String(pick[0]["id"]))
 				_relic_sold = true
 				AudioManager.play_sfx("relic_select", -2.0, 0.04)
+				DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "buy", "item_id": "buy_relic" })
 				_rebuild()
 		)
 
 	if not _scroll_sold:
 		var sc := 45
-		_add_row(LocaleManager.t("ui.merchant.item_scroll_name"), LocaleManager.t("ui.merchant.item_scroll_desc"), GameState.get_rarity_color("epic"), sc, avail >= sc, func():
+		_add_row("buy_scroll", LocaleManager.t("ui.merchant.item_scroll_name"), LocaleManager.t("ui.merchant.item_scroll_desc"), GameState.get_rarity_color("epic"), sc, avail >= sc, func():
 			if _spend_run_motes(sc):
 				GameState.add_scroll("brutality")
 				GameState.add_scroll("tactics")
 				GameState.add_scroll("survival")
 				_scroll_sold = true
 				AudioManager.play_sfx("scroll_pickup", -2.0, 0.04)
+				DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "buy", "item_id": "buy_scroll" })
 				_rebuild()
 		)
 
 	if not _flask_sold:
 		var fc := 60
-		_add_row(LocaleManager.t("ui.merchant.item_flask_name"), LocaleManager.t("ui.merchant.item_flask_desc"), GameState.get_rarity_color("rare"), fc, avail >= fc, func():
+		_add_row("buy_flask", LocaleManager.t("ui.merchant.item_flask_name"), LocaleManager.t("ui.merchant.item_flask_desc"), GameState.get_rarity_color("rare"), fc, avail >= fc, func():
 			if _spend_run_motes(fc):
 				GameState.run_bonus_flasks += 1
 				GameState.max_flasks = GameState.get_stat_modifiers()["max_flasks"]
@@ -222,6 +283,7 @@ func _rebuild() -> void:
 				GameState.flasks_changed.emit(GameState.flasks, GameState.max_flasks)
 				_flask_sold = true
 				AudioManager.play_sfx("heal_flask", -2.0, 0.04)
+				DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "buy", "item_id": "buy_flask" })
 				_rebuild()
 		)
 
@@ -251,14 +313,17 @@ func _rebuild() -> void:
 		var rng_pct := int(round(float(w.get("range_mult", 1.0)) * 100.0))
 		var stat_line := LocaleManager.tf("ui.merchant.weapon_stats_fmt", [d_min, d_max, spd, rng_pct], "DMG %d-%d  •  SPD %s  •  RNG %d%%")
 		var w_desc := stat_line + "\n" + LocaleManager.entity_field("weapons", wid, "desc", String(w.get("description", "")))
-		_add_row(LocaleManager.t("ui.merchant.weapon_prefix", "Weapon: ") + affix_label + w_name, w_desc, GameState.get_rarity_color(offer_rar), cost, avail >= cost, func():
+		_add_row("weapon_" + wid, LocaleManager.t("ui.merchant.weapon_prefix", "Weapon: ") + affix_label + w_name, w_desc, GameState.get_rarity_color(offer_rar), cost, avail >= cost, func():
 			if _spend_run_motes(cost):
 				GameState.equip_weapon(wid, affix_id, offer_tier)
 				AudioManager.play_sfx("weapon_equip", -2.0, 0.04)
+				DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "buy", "item_id": "weapon_" + wid })
 				_rebuild()
 		)
+
+	_wire_focus_neighbors()
 	if visible:
-		_focus_first()
+		_restore_focus(false)
 
 
 func _spend_run_motes(cost: int) -> bool:
@@ -269,7 +334,7 @@ func _spend_run_motes(cost: int) -> bool:
 	return true
 
 
-func _add_row(title: String, desc: String, col: Color, cost: int, can_buy: bool, cb: Callable) -> void:
+func _add_row(row_key: String, title: String, desc: String, col: Color, cost: int, can_buy: bool, cb: Callable) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	var info := VBoxContainer.new()
@@ -277,25 +342,49 @@ func _add_row(title: String, desc: String, col: Color, cost: int, can_buy: bool,
 	var nl := Label.new()
 	nl.text = title
 	nl.add_theme_font_size_override("font_size", 19)
-	nl.add_theme_color_override("font_color", col)
+	nl.add_theme_color_override("font_color", col if can_buy else col.lerp(Color(0.45, 0.50, 0.56), 0.45))
 	info.add_child(nl)
 	var dl := Label.new()
 	dl.text = desc
 	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dl.add_theme_font_size_override("font_size", 14)
-	dl.add_theme_color_override("font_color", Color(0.84, 0.92, 0.94))
+	dl.add_theme_color_override("font_color", Color(0.84, 0.92, 0.94) if can_buy else Color(0.62, 0.68, 0.72))
 	info.add_child(dl)
 	row.add_child(info)
+
+	var row_idx := _row_buttons.size()
 	var btn := Button.new()
 	btn.text = "✦ %d" % cost
 	btn.custom_minimum_size = Vector2(130, 42)
-	btn.disabled = not can_buy
-	btn.pressed.connect(cb)
+	btn.disabled = false
+	btn.focus_mode = Control.FOCUS_ALL
+	if not can_buy:
+		var muted_st := StyleBoxFlat.new()
+		muted_st.bg_color = Color(0.06, 0.08, 0.12, 0.85)
+		muted_st.border_color = Color(0.32, 0.36, 0.42, 0.72)
+		muted_st.set_border_width_all(1)
+		muted_st.set_corner_radius_all(4)
+		btn.add_theme_stylebox_override("normal", muted_st)
+		var muted_foc := muted_st.duplicate() as StyleBoxFlat
+		muted_foc.border_color = Color(0.86, 0.52, 0.52, 0.95)
+		muted_foc.set_border_width_all(2)
+		btn.add_theme_stylebox_override("focus", muted_foc)
+		btn.add_theme_color_override("font_color", Color(0.58, 0.62, 0.68))
+		btn.pressed.connect(func():
+			AudioManager.play_sfx("ui_move", -7.5, -0.18)
+			_pulse_motes_label()
+			DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "denied_unaffordable", "item_id": row_key })
+		)
+	else:
+		btn.pressed.connect(cb)
+
 	btn.focus_entered.connect(func():
-		if _scroll != null and is_instance_valid(row):
-			_scroll.ensure_control_visible(row)
+		_selected_row_key = row_key
+		_selected_row_idx = row_idx
+		_ensure_row_visible(row)
 	)
-	if can_buy and _first_btn == null:
-		_first_btn = btn
 	row.add_child(btn)
 	_list_box.add_child(row)
+	_row_buttons.append(btn)
+	_row_keys.append(row_key)
+	_row_nodes.append(row)

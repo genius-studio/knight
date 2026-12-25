@@ -2,9 +2,11 @@ class_name ScrollChoiceUI
 extends CanvasLayer
 
 signal scroll_chosen(stat_name: String)
+signal cancelled
 
 var _title_lbl: Label
 var _row: HBoxContainer
+var _close_btn: Button
 var _first_btn: Button = null
 
 
@@ -47,8 +49,21 @@ func _build_ui() -> void:
 	_row.add_theme_constant_override("separation", 26)
 	vb.add_child(_row)
 
+	var close_wrap := CenterContainer.new()
+	vb.add_child(close_wrap)
+	_close_btn = Button.new()
+	_close_btn.text = LocaleManager.t("ui.scroll.cancel_btn", "Leave for Now")
+	_close_btn.custom_minimum_size = Vector2(220, 40)
+	_close_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "scroll_choice", "action": "cancel" })
+		visible = false
+		cancelled.emit()
+	)
+	close_wrap.add_child(_close_btn)
+
 	var hint_lbl := Label.new()
-	hint_lbl.text = LocaleManager.t("ui.common.hint_choose", "Move: Select  •  A / Enter: Confirm")
+	hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
 	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_lbl.add_theme_font_size_override("font_size", 14)
 	hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.88, 0.80))
@@ -62,7 +77,10 @@ func _rebuild_cards() -> void:
 		return
 	var serif := LocaleManager.get_ui_font(true)
 	_title_lbl.text = LocaleManager.t("ui.scroll.title", "✦  P O W E R   S C R O L L  ✦")
+	if _close_btn != null:
+		_close_btn.text = LocaleManager.t("ui.scroll.cancel_btn", "Leave for Now")
 	for c in _row.get_children():
+		_row.remove_child(c)
 		c.queue_free()
 	_first_btn = null
 
@@ -176,6 +194,7 @@ func _rebuild_cards() -> void:
 		btn.add_theme_stylebox_override("focus", b_foc)
 		btn.pressed.connect(func():
 			AudioManager.play_sfx("scroll_pickup", -2.0, 0.04)
+			DebugLogger.log_event("ui_modal", { "modal": "scroll_choice", "action": "choose", "item_id": sid })
 			visible = false
 			scroll_chosen.emit(sid)
 		)
@@ -190,23 +209,36 @@ func _rebuild_cards() -> void:
 			buttons[i].focus_neighbor_left = buttons[i - 1].get_path()
 		if i + 1 < buttons.size():
 			buttons[i].focus_neighbor_right = buttons[i + 1].get_path()
+		if _close_btn != null:
+			buttons[i].focus_neighbor_bottom = _close_btn.get_path()
+	if not buttons.is_empty() and _close_btn != null:
+		_close_btn.focus_neighbor_top = buttons[0].get_path()
 
 
 func open_scroll() -> void:
 	_rebuild_cards()
 	visible = true
+	DebugLogger.log_event("ui_modal", { "modal": "scroll_choice", "action": "open" })
 	if _first_btn != null:
-		_first_btn.call_deferred("grab_focus")
+		_first_btn.grab_focus()
 
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "scroll_choice", "action": "cancel" })
+		visible = false
+		cancelled.emit()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
 		var focused := get_viewport().gui_get_focus_owner()
 		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused):
 			if _first_btn != null and is_instance_valid(_first_btn):
-				_first_btn.call_deferred("grab_focus")
+				DebugLogger.log_event("ui_modal", { "modal": "scroll_choice", "action": "focus_rescue" })
+				_first_btn.grab_focus()
 				get_viewport().set_input_as_handled()
 
 

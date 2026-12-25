@@ -18,8 +18,8 @@
 │   ├── weapons.json           # 6 melee weapons
 │   ├── affixes.json           # 6 Dead Cells-style weapon affixes
 │   ├── upgrades.json          # 3 permanent Sanctuary meta-upgrades
-│   ├── enemies.json           # 11 archetypes (incl. Shade Assassin, Crystal Weaver, Ember Juggernaut & 3 Bosses)
-│   └── rooms.json             # 20 rooms across 3 biomes (incl. 6 tall vertical cliff rooms 1380–1520px)
+│   ├── enemies.json           # 15 archetypes (incl. GaleHarpy, AetherJelly, AshGargoyle, ThornCrawler & 3 Bosses)
+│   └── rooms.json             # 20 rooms across 3 biomes (all 11 combat rooms tall 1380–1540px, 0 floating islands)
 ├── docs/
 │   ├── GDD.md
 │   ├── ARCHITECTURE.md
@@ -30,6 +30,7 @@
 │   ├── autoload/              # Global singletons (strict load order)
 │   │   ├── DataLoader.gd
 │   │   ├── SettingsManager.gd # Single source of truth for user://settings.json (assist, keybinds, audio, locale)
+│   │   ├── DebugLogger.gd     # Live NDJSON playtest logger (.playtest_logs/latest.jsonl, p50/p95/hitches)
 │   │   ├── LocaleManager.gd   # en/zh_CN i18n, CJK SystemFont root theme
 │   │   ├── InputDeviceTracker.gd
 │   │   ├── AudioManager.gd
@@ -80,6 +81,7 @@
 │   └── TestRunner.gd          # 92+ assertions (data, RNG, reachability, combat, assets, i18n)
 └── tools/
     ├── generate_sfx.py        # Python 3 stdlib stereo BGM/SFX synthesizer
+    ├── analyze_playtest_log.py # NDJSON playtest telemetry summary CLI
     └── process_art.py         # Chroma-key cutout, despill, resize & Sobel normal map pipeline
 ```
 

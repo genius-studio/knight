@@ -210,6 +210,11 @@ func start_new_run(seed_value: int = 0) -> void:
 
 	_emit_all_stats()
 	save_meta()
+	DebugLogger.log_event("run_start", {
+		"seed": run_seed,
+		"ascension": ascension_level,
+		"weapon": current_weapon_id,
+	})
 
 
 func end_run(victory: bool = false) -> void:
@@ -240,6 +245,17 @@ func end_run(victory: bool = false) -> void:
 		"victory": victory,
 	}
 	export_run_report(summary)
+	DebugLogger.log_event("run_end", {
+		"victory": victory,
+		"depth": depth,
+		"rooms_cleared": rooms_cleared,
+		"kills": run_kills,
+		"death_room": "" if victory else current_room_id,
+		"last_damage_source": last_damage_source,
+		"osp_triggers": run_osp_triggers,
+		"dash_cancels": run_dash_cancels,
+		"parries": run_parries,
+	})
 	boss_updated.emit(false, "", 0.0, 1.0)
 	run_ended.emit(victory, summary)
 
@@ -578,6 +594,10 @@ func take_damage(amount: float, source: String = "unknown") -> bool:
 		curse_changed.emit(curse_remaining)
 		hp_changed.emit(hp, max_hp)
 		rally_changed.emit(rally_hp, max_hp)
+		DebugLogger.log_event("player_hit", {
+			"source": source, "dmg": roundf(amount), "hp_after": 0.0,
+			"osp": false, "cursed": true, "room_id": current_room_id,
+		})
 		return true
 
 	var taken_mult := float(get_stat_modifiers().get("damage_taken_mult", 1.0))
@@ -602,6 +622,10 @@ func take_damage(amount: float, source: String = "unknown") -> bool:
 		hp_changed.emit(hp, max_hp)
 		rally_changed.emit(rally_hp, max_hp)
 		one_shot_protected.emit()
+		DebugLogger.log_event("player_hit", {
+			"source": source, "dmg": roundf(scaled_dmg), "hp_after": 1.0,
+			"osp": true, "cursed": false, "room_id": current_room_id,
+		})
 		return false
 
 	var actual := minf(hp, scaled_dmg)
@@ -612,6 +636,10 @@ func take_damage(amount: float, source: String = "unknown") -> bool:
 	streak_changed.emit(kill_streak)
 	hp_changed.emit(hp, max_hp)
 	rally_changed.emit(rally_hp, max_hp)
+	DebugLogger.log_event("player_hit", {
+		"source": source, "dmg": roundf(scaled_dmg), "hp_after": roundf(hp),
+		"osp": false, "cursed": false, "room_id": current_room_id,
+	})
 	return hp <= 0.0
 
 
@@ -844,7 +872,7 @@ func get_stat_modifiers() -> Dictionary:
 		"rally_recovery_mult": 1.0 + float(s_lvl) * 0.18 + affix_rally_bonus,
 		"rally_window_bonus": float(v_lvl) * 0.45,
 		"parry_stagger_dur": 1.6 + float(s_lvl) * 0.30 + float(p_lvl) * 0.25,
-		"parry_soul_gain": 20.0 + float(s_lvl) * 4.0,
+		"parry_soul_gain": 26.0 + float(s_lvl) * 4.0,
 		"parry_nova_damage": parry_nova_dmg * edge_mult * dmg_mult * best_scroll_mult,
 		"combo_damages": combo_dmgs,
 		"weapon_cooldown": float(w.get("cooldown", 0.19)),
@@ -920,6 +948,11 @@ func buy_upgrade(upgrade_id: String) -> bool:
 
 	_emit_all_stats()
 	save_meta()
+	DebugLogger.log_event("run_start", {
+		"seed": run_seed,
+		"ascension": ascension_level,
+		"weapon": current_weapon_id,
+	})
 	return true
 
 

@@ -4,6 +4,7 @@ extends Area2D
 signal pedestal_opened(pedestal: RelicPedestal)
 
 var used: bool = false
+var _interacting_player: Player = null
 var _time: float = 0.0
 var _light: PointLight2D
 
@@ -63,12 +64,15 @@ func get_prompt_text() -> String:
 func interact(player: Player) -> void:
 	if used:
 		return
-	player.unregister_interactable(self)
+	_interacting_player = player
 	pedestal_opened.emit(self)
 
 
 func mark_used() -> void:
 	used = true
+	if _interacting_player != null and is_instance_valid(_interacting_player):
+		_interacting_player.unregister_interactable(self)
+	_interacting_player = null
 	queue_redraw()
 
 

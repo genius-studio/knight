@@ -307,6 +307,7 @@ func _physics_process(delta: float) -> void:
 			AudioManager.play_sfx("weapon_equip", -2.0, 0.06)
 			var swapped_w := GameState.get_active_weapon()
 			var sw_id := String(swapped_w.get("id", "luminous_nail"))
+			DebugLogger.log_event("player_weapon_swap", { "weapon": sw_id })
 			var sw_col := Color(String(swapped_w.get("color", "#64f8ff")))
 			_rig.trigger_weapon_swap(sw_col)
 			_spawn_ring_burst(global_position + Vector2(0, -40), Color(sw_col.r, sw_col.g, sw_col.b, 0.94), 68.0)
@@ -344,6 +345,7 @@ func _physics_process(delta: float) -> void:
 					if GameState.spend_soul(GameState.SPELL_SOUL_COST):
 						GameState.heal(36.0)
 						AudioManager.play_sfx("focus_complete", -2.0, 0.04)
+						DebugLogger.log_event("player_heal", { "kind": "focus", "hp_after": roundf(GameState.hp) })
 						_rumble(0.35, 0.30, 0.10)
 						_spawn_heal_burst()
 					_heal_hold_time = 0.0
@@ -353,6 +355,7 @@ func _physics_process(delta: float) -> void:
 			# Zero deadzone: if Focus did not complete and HP < max, pop Healing Potion cleanly!
 			if GameState.hp < GameState.max_hp and GameState.use_flask():
 				AudioManager.play_sfx("heal_flask", -2.0, 0.04)
+				DebugLogger.log_event("player_heal", { "kind": "flask", "hp_after": roundf(GameState.hp) })
 				_rumble(0.28, 0.20, 0.08)
 				_spawn_heal_burst()
 			_heal_hold_time = 0.0
@@ -406,12 +409,15 @@ func _physics_process(delta: float) -> void:
 			_skill_buffer = 0.0
 			if aim_y < -0.55:
 				if GameState.spend_soul(GameState.SPELL_SOUL_COST):
+					DebugLogger.log_event("player_spell", { "spell": "rising_blast", "soul_after": roundf(GameState.soul) })
 					_cast_howling_wraiths(mods)
 			elif aim_y > 0.55:
 				if GameState.spend_soul(GameState.SPELL_SOUL_COST):
+					DebugLogger.log_event("player_spell", { "spell": "ground_slam", "soul_after": roundf(GameState.soul) })
 					_cast_desolate_dive(mods)
 			else:
 				if GameState.spend_soul(GameState.SPELL_SOUL_COST):
+					DebugLogger.log_event("player_spell", { "spell": "energy_wave", "soul_after": roundf(GameState.soul) })
 					_cast_vengeful_spirit(mods)
 
 		# Jump buffer & drop-through
@@ -633,6 +639,7 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 		_active_slash.clear()
 		_attack_cooldown = minf(_attack_cooldown, 0.06)
 		GameState.run_dash_cancels += 1
+		DebugLogger.log_event("player_dash_cancel", { "room_id": GameState.current_room_id })
 	_is_dashing = true
 	_dash_timer = DASH_DURATION
 	_dash_cooldown = float(mods["dash_cooldown"])
@@ -885,10 +892,20 @@ func _evaluate_active_slash() -> void:
 				elif not is_on_floor():
 					# Crisp brief aerial hang for smooth multi-hit juggle combos!
 					velocity.y = minf(velocity.y, -115.0)
-				# Energy gain on melee hit + mark combat activity + Survival-scaled Rally recovery
+				# Energy gain on melee hit (2 normal hits = 34 >= 33 spell!) + combat activity + Rally recovery
 				GameState.mark_combat_activity()
-				GameState.add_soul((13.0 if not is_crit else 18.0) + float(mods["soul_bonus_on_hit"]))
+				var soul_gain := (17.0 if not is_crit else 24.0) + float(mods["soul_bonus_on_hit"])
+				GameState.add_soul(soul_gain)
 				GameState.recover_rally((12.0 if not is_crit else 18.0) * float(mods["rally_recovery_mult"]))
+				DebugLogger.log_event("player_attack_hit", {
+					"weapon": GameState.current_weapon_id,
+					"slash_type": slash_type,
+					"enemy": e.enemy_id if "enemy_id" in e else "enemy",
+					"dmg": roundf(final_dmg),
+					"crit": is_crit,
+					"soul_gain": roundf(soul_gain),
+					"soul_after": roundf(GameState.soul),
+				})
 
 	for grp in ["crystals", "pogo_hazards"]:
 		for c in get_tree().get_nodes_in_group(grp):
@@ -968,6 +985,10 @@ func _trigger_parry(enemy: Node2D) -> void:
 		_rig.trigger_parry()
 	GameState.add_soul(float(mods["parry_soul_gain"]))
 	GameState.recover_rally(24.0 * float(mods["rally_recovery_mult"]))
+	DebugLogger.log_event("player_parry", {
+		"soul_gain": roundf(float(mods["parry_soul_gain"])),
+		"soul_after": roundf(GameState.soul),
+	})
 	AudioManager.play_sfx("parry_clang", -0.5, 0.03)
 	AudioManager.duck_bgm(-8.0, 0.45)
 	var pf := SpellFX.ParryFlashFX.new()

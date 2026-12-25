@@ -66,10 +66,11 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 ### Autoload Singletons (`project.godot`, load order matters)
 1. `DataLoader` (`scripts/autoload/DataLoader.gd`) — loads `data/{relics,weapons,affixes,upgrades,enemies,rooms}.json`.
 2. `SettingsManager` (`scripts/autoload/SettingsManager.gd`) — single source of truth for `user://settings.json` (locale, volumes, assist mode, shake/hitstop scales, keyboard rebindings) with atomic save.
-3. `LocaleManager` (`scripts/autoload/LocaleManager.gd`) — loads `data/i18n/{en,zh_CN}.json`, resolves locale (`--locale=` → `SettingsManager.locale` → `OS.get_locale()`), installs cross-platform CJK-safe root `Theme`, exposes `t()`, `tf()`, `entity_field()`, `room_name()`, `get_ui_font(serif)`, `toggle_locale()`, `locale_changed`.
-4. `InputDeviceTracker` (`scripts/autoload/InputDeviceTracker.gd`) — auto-detects `KEYBOARD` / `XBOX` / `PLAYSTATION` / `SWITCH`, respects custom keyboard bindings, emits `device_changed`.
-5. `AudioManager` (`scripts/autoload/AudioManager.gd`) — `BGM` & `SFX` buses, Master `AudioEffectLimiter` (`-0.8 dB`), smooth `duck_bgm()`, 48ms `mote_pickup` throttle, crossfaded adaptive loops + phase-locked combat stem.
-6. `GameState` (`scripts/autoload/GameState.gd`) — run state, SOUL (`0..99`, spell cost `33`), Rally HP, Power Scrolls, Flawless Streak, Curse counter, Weapon Affixes, Ascension (`0..3`), Heroine Skins, Codex discoveries, atomic meta save (`user://save_data.json`).
+3. `DebugLogger` (`scripts/autoload/DebugLogger.gd`) — live NDJSON playtest telemetry (`.playtest_logs/latest.jsonl`, auto-off in headless/preview runs), frame-time p50/p95/hitches, combat/UI/teleport diagnostics. Summarize with `python3 tools/analyze_playtest_log.py`.
+4. `LocaleManager` (`scripts/autoload/LocaleManager.gd`) — loads `data/i18n/{en,zh_CN}.json`, resolves locale (`--locale=` → `SettingsManager.locale` → `OS.get_locale()`), installs cross-platform CJK-safe root `Theme`, exposes `t()`, `tf()`, `entity_field()`, `room_name()`, `get_ui_font(serif)`, `toggle_locale()`, `locale_changed`.
+5. `InputDeviceTracker` (`scripts/autoload/InputDeviceTracker.gd`) — auto-detects `KEYBOARD` / `XBOX` / `PLAYSTATION` / `SWITCH`, respects custom keyboard bindings, emits `device_changed`.
+6. `AudioManager` (`scripts/autoload/AudioManager.gd`) — `BGM` & `SFX` buses, Master `AudioEffectLimiter` (`-0.8 dB`), smooth `duck_bgm()`, 48ms `mote_pickup` throttle, crossfaded adaptive loops + phase-locked combat stem.
+7. `GameState` (`scripts/autoload/GameState.gd`) — run state, SOUL (`0..99`, spell cost `33`), Rally HP, Power Scrolls, Flawless Streak, Curse counter, Weapon Affixes, Ascension (`0..3`), Heroine Skins, Codex discoveries, atomic meta save (`user://save_data.json`).
 
 ### Key Directories
 - `assets/art/` — painted vistas, tiles, props, enemies, and Sobel normal maps (`_n.png`).
@@ -79,7 +80,7 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 - `shaders/` — `ori_terrain`, `sprite_living`, `ground_mist`, `vignette_grade`, `shockwave`, `water_shimmer`, `spell_wisp`, `god_rays`, `slash_arc`, etc.
 - `scripts/visuals/` — `HeroineRig.gd`, `OriAtmosphere.gd`, `SpellFX.gd`, `SlashFX.gd`, `GlowTextureFactory.gd`.
 - `scripts/player/` — `Player.gd`, `CameraRig.gd`.
-- `scripts/enemies/` — `EnemyBase.gd`, `BrambleStalker.gd`, `SporeWisp.gd`, `ThornSentinel.gd`, `VineHopper.gd`, `HollowedStag.gd`, `ShadeAssassin.gd`, `CrystalWeaver.gd`, `EmberJuggernaut.gd`, `RootWarden.gd`, `MirrorWarden.gd`, `AstralSovereign.gd`, `EnemyProjectile.gd`.
+- `scripts/enemies/` — `EnemyBase.gd`, `BrambleStalker.gd`, `SporeWisp.gd`, `ThornSentinel.gd`, `VineHopper.gd`, `HollowedStag.gd`, `ShadeAssassin.gd`, `CrystalWeaver.gd`, `EmberJuggernaut.gd`, `GaleHarpy.gd`, `AetherJelly.gd`, `AshGargoyle.gd`, `ThornCrawler.gd`, `RootWarden.gd`, `MirrorWarden.gd`, `AstralSovereign.gd`, `EnemyProjectile.gd`.
 - `scripts/world/` — `RunGenerator.gd`, `RoomBuilder.gd`, `ExitPortal.gd`, `RelicPedestal.gd`, `ScrollPedestal.gd`, `CursedChest.gd`, `SpiritMerchant.gd`, `WeaponRack.gd`, `SanctuaryAltar.gd`, `DestructibleCrystal.gd`, `SpiritMote.gd`, `WorldSignpost.gd`.
 - `scripts/ui/` — `HUD.gd`, `PauseUI.gd`, `ScrollChoiceUI.gd`, `RelicChoiceUI.gd`, `MerchantUI.gd`, `UpgradeUI.gd`, `RunEndUI.gd`.
 - `tests/TestRunner.tscn` + `tests/TestRunner.gd` — headless verification suite.

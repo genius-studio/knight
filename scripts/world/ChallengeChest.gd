@@ -113,11 +113,11 @@ func interact(player: Player) -> void:
 	if world_root != null:
 		var enemy_types: Array[String] = []
 		if biome == "ashen_spire":
-			enemy_types = ["ember_juggernaut", "crystal_weaver"]
+			enemy_types = ["ember_juggernaut", "ash_gargoyle"]
 		elif biome == "conservatory":
-			enemy_types = ["thorn_sentinel", "crystal_weaver"]
+			enemy_types = ["thorn_crawler", "aether_jelly"]
 		else:
-			enemy_types = ["shade_assassin", "spore_wisp"]
+			enemy_types = ["shade_assassin", "gale_harpy"]
 		var offsets: Array[Vector2] = [Vector2(-170.0, 0.0), Vector2(170.0, -60.0)]
 		for i in range(enemy_types.size()):
 			var e_type := enemy_types[i]
@@ -138,6 +138,14 @@ func interact(player: Player) -> void:
 					enemy = CrystalWeaver.new()
 				"ember_juggernaut":
 					enemy = EmberJuggernaut.new()
+				"gale_harpy":
+					enemy = GaleHarpy.new()
+				"aether_jelly":
+					enemy = AetherJelly.new()
+				"ash_gargoyle":
+					enemy = AshGargoyle.new()
+				"thorn_crawler":
+					enemy = ThornCrawler.new()
 				_:
 					continue
 			var target_pos := global_position + offsets[i]
@@ -163,7 +171,7 @@ func interact(player: Player) -> void:
 	queue_redraw()
 
 
-func _on_trial_enemy_defeated(_enemy: EnemyBase, _pos: Vector2, _motes: int) -> void:
+func _on_trial_enemy_defeated(_enemy: EnemyBase) -> void:
 	if state != State.ACTIVE:
 		return
 	_remaining_enemies = maxi(0, _remaining_enemies - 1)

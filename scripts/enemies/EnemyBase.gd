@@ -44,6 +44,8 @@ var _aggro_memory_timer: float = 0.0
 var _dead: bool = false
 var _hp_bar_alpha: float = 0.0
 var _damage_cooldown: float = 0.0
+var _unstuck_check_timer: float = 0.0
+var _last_safe_pos: Vector2 = Vector2.ZERO
 
 
 func _process(_delta: float) -> void:
@@ -153,6 +155,13 @@ func _process_base_timers(delta: float) -> void:
 	_hit_scale = _hit_scale.clamp(Vector2(0.84, 0.84), Vector2(1.18, 1.18))
 	_hit_tilt = lerpf(_hit_tilt, 0.0, minf(1.0, delta * 14.0))
 	_backstab_lurch_x = lerpf(_backstab_lurch_x, 0.0, minf(1.0, delta * 12.0))
+
+	# Unstuck watchdog for grounded enemies so none ever remain embedded inside solid terrain
+	if (collision_mask & 1) != 0 and not _dead and is_inside_tree():
+		_unstuck_check_timer += delta
+		if _unstuck_check_timer >= 0.45:
+			_unstuck_check_timer = 0.0
+			_check_and_recover_stuck()
 
 
 func apply_hit_visuals(sprite: Sprite2D, base_scale: Vector2, base_pos: Vector2 = Vector2.ZERO) -> void:
@@ -314,6 +323,85 @@ func _knockback_resistance() -> float:
 	return 1.0
 
 
+func find_safe_teleport_position(candidates: Array[Vector2], col_radius: float = 18.0, col_height: float = 58.0, col_offset_y: float = -40.0) -> Dictionary:
+	var w2d := get_world_2d()
+	if w2d == null:
+		return { "ok": false, "pos": global_position, "blocked_count": candidates.size() }
+	var space := w2d.direct_space_state
+	if space == null:
+		return { "ok": false, "pos": global_position, "blocked_count": candidates.size() }
+
+	var cap := CapsuleShape2D.new()
+	cap.radius = col_radius
+	cap.height = col_height
+	var sq := PhysicsShapeQueryParameters2D.new()
+	sq.shape = cap
+	sq.collision_mask = 1
+	sq.margin = 2.0
+
+	var blocked := 0
+	for cand in candidates:
+		# 1. Try ground-snapped position first (ray from above candidate down to solid floor)
+		var ray := PhysicsRayQueryParameters2D.create(cand + Vector2(0.0, -56.0), cand + Vector2(0.0, 150.0), 1)
+		var hit := space.intersect_ray(ray)
+		var test_pts: Array[Vector2] = []
+		if not hit.is_empty():
+			var snapped_pos := Vector2(cand.x, float((hit["position"] as Vector2).y))
+			test_pts.append(snapped_pos)
+		test_pts.append(cand)
+		test_pts.append(cand + Vector2(0.0, -32.0))
+
+		var found := false
+		for tp in test_pts:
+			sq.transform = Transform2D(0.0, Vector2(tp.x, tp.y + col_offset_y))
+			if space.intersect_shape(sq, 1).is_empty():
+				return { "ok": true, "pos": tp, "blocked_count": blocked }
+		if not found:
+			blocked += 1
+
+	return { "ok": false, "pos": global_position, "blocked_count": blocked }
+
+
+func _check_and_recover_stuck() -> void:
+	var w2d := get_world_2d()
+	if w2d == null:
+		return
+	var space := w2d.direct_space_state
+	if space == null:
+		return
+	var probe := CircleShape2D.new()
+	probe.radius = 10.0
+	var sq := PhysicsShapeQueryParameters2D.new()
+	sq.shape = probe
+	sq.collision_mask = 1
+	sq.transform = Transform2D(0.0, global_position + Vector2(0.0, -36.0))
+	var overlapping := not space.intersect_shape(sq, 1).is_empty()
+	var fell_oob := global_position.y > 2200.0
+	if not overlapping and not fell_oob:
+		_last_safe_pos = global_position
+		return
+	var cands: Array[Vector2] = [
+		global_position + Vector2(0.0, -64.0),
+		global_position + Vector2(-64.0, -48.0),
+		global_position + Vector2(64.0, -48.0),
+	]
+	if _last_safe_pos != Vector2.ZERO:
+		cands.append(_last_safe_pos)
+	var prev_pos := global_position
+	var res := find_safe_teleport_position(cands, 16.0, 52.0, -38.0)
+	if bool(res["ok"]):
+		global_position = res["pos"]
+		velocity = Vector2.ZERO
+	DebugLogger.log_event("enemy_stuck_warning", {
+		"enemy": enemy_id,
+		"overlapping": overlapping,
+		"fell_oob": fell_oob,
+		"recovered": bool(res["ok"]),
+		"from": [roundi(prev_pos.x), roundi(prev_pos.y)],
+		"to": [roundi(global_position.x), roundi(global_position.y)],
+	})
+
+
 func can_detect_player(front_range: float, back_range: float = 125.0, max_dy: float = 165.0) -> bool:
 	if player_ref == null or not is_instance_valid(player_ref):
 		return false
@@ -414,6 +502,11 @@ func _die() -> void:
 	_spawn_death_burst()
 	_spawn_motes(mote_drop)
 	GameState.record_discovery("enemies", enemy_id)
+	DebugLogger.log_event("enemy_defeated", {
+		"enemy": enemy_id,
+		"elite": elite_affix,
+		"pos": [roundi(global_position.x), roundi(global_position.y)],
+	})
 	var milestone := GameState.record_kill(0)
 	if milestone:
 		AudioManager.play_sfx("streak_bonus", -1.5, 0.04)

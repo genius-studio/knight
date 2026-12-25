@@ -6,9 +6,14 @@ signal closed
 var _title_lbl: Label
 var _scroll: ScrollContainer
 var _list_box: VBoxContainer
-var _first_btn: Button = null
 var _motes_lbl: Label
 var _close_btn: Button
+
+var _selected_row_key: String = ""
+var _selected_row_idx: int = 0
+var _row_buttons: Array[Button] = []
+var _row_keys: Array[String] = []
+var _row_nodes: Array[Control] = []
 
 
 func _ready() -> void:
@@ -84,6 +89,7 @@ func _build_ui() -> void:
 	_close_btn.custom_minimum_size = Vector2(180, 44)
 	_close_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "upgrade", "action": "close_btn" })
 		visible = false
 		closed.emit()
 	)
@@ -98,15 +104,71 @@ func _build_ui() -> void:
 
 
 func open_menu() -> void:
+	_selected_row_key = ""
+	_selected_row_idx = 0
 	_rebuild_rows()
 	visible = true
-	_focus_first()
+	DebugLogger.log_event("ui_modal", { "modal": "upgrade", "action": "open" })
+	_restore_focus(true)
 
 
-func _focus_first() -> void:
-	var target: Button = _first_btn if (_first_btn != null and is_instance_valid(_first_btn) and not _first_btn.disabled) else _close_btn
+func _pulse_motes_label() -> void:
+	if _motes_lbl == null:
+		return
+	var tw := _motes_lbl.create_tween()
+	tw.tween_property(_motes_lbl, "modulate", Color(1.0, 0.42, 0.46), 0.08)
+	tw.tween_property(_motes_lbl, "modulate", Color.WHITE, 0.16)
+
+
+func _restore_focus(prefer_first: bool = false) -> void:
+	var target: Button = null
+	var target_row: Control = null
+	if not prefer_first and _selected_row_key != "":
+		var key_idx := _row_keys.find(_selected_row_key)
+		if key_idx >= 0 and key_idx < _row_buttons.size():
+			target = _row_buttons[key_idx]
+			target_row = _row_nodes[key_idx]
+	if target == null and not _row_buttons.is_empty():
+		var idx := 0 if prefer_first else clampi(_selected_row_idx, 0, _row_buttons.size() - 1)
+		target = _row_buttons[idx]
+		target_row = _row_nodes[idx]
+		_selected_row_idx = idx
+		_selected_row_key = _row_keys[idx]
+	if target == null:
+		target = _close_btn
 	if target != null and is_instance_valid(target):
-		target.call_deferred("grab_focus")
+		target.grab_focus()
+		if target_row != null:
+			call_deferred("_ensure_row_visible", target_row)
+
+
+func _ensure_row_visible(row: Control) -> void:
+	if _scroll != null and is_instance_valid(_scroll) and row != null and is_instance_valid(row) and _scroll.is_ancestor_of(row):
+		_scroll.ensure_control_visible(row)
+
+
+func _wire_focus_neighbors() -> void:
+	for i in range(_row_buttons.size()):
+		var b := _row_buttons[i]
+		b.focus_neighbor_top = _row_buttons[i - 1].get_path() if i > 0 else _row_buttons[0].get_path()
+		b.focus_neighbor_bottom = _row_buttons[i + 1].get_path() if i + 1 < _row_buttons.size() else _close_btn.get_path()
+	if not _row_buttons.is_empty():
+		_close_btn.focus_neighbor_top = _row_buttons[_row_buttons.size() - 1].get_path()
+		_close_btn.focus_neighbor_bottom = _close_btn.get_path()
+
+
+func _make_muted_btn(btn: Button) -> void:
+	var muted_st := StyleBoxFlat.new()
+	muted_st.bg_color = Color(0.06, 0.08, 0.12, 0.85)
+	muted_st.border_color = Color(0.32, 0.36, 0.42, 0.72)
+	muted_st.set_border_width_all(1)
+	muted_st.set_corner_radius_all(4)
+	btn.add_theme_stylebox_override("normal", muted_st)
+	var muted_foc := muted_st.duplicate() as StyleBoxFlat
+	muted_foc.border_color = Color(0.86, 0.52, 0.52, 0.95)
+	muted_foc.set_border_width_all(2)
+	btn.add_theme_stylebox_override("focus", muted_foc)
+	btn.add_theme_color_override("font_color", Color(0.58, 0.62, 0.68))
 
 
 func _input(event: InputEvent) -> void:
@@ -114,14 +176,16 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "upgrade", "action": "cancel" })
 		visible = false
 		closed.emit()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
 		var focused := get_viewport().gui_get_focus_owner()
-		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused) or (focused is BaseButton and (focused as BaseButton).disabled):
-			_focus_first()
+		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused):
+			DebugLogger.log_event("ui_modal", { "modal": "upgrade", "action": "focus_rescue" })
+			_restore_focus(false)
 			get_viewport().set_input_as_handled()
 
 
@@ -129,18 +193,25 @@ func _rebuild_rows() -> void:
 	_title_lbl.text = LocaleManager.t("ui.upgrade.title", "SANCTUARY ALTAR")
 	_close_btn.text = LocaleManager.t("ui.upgrade.close", "Close")
 	for c in _list_box.get_children():
+		_list_box.remove_child(c)
 		c.queue_free()
-	_first_btn = null
+	_row_buttons.clear()
+	_row_keys.clear()
+	_row_nodes.clear()
+
 	# Sanctuary meta upgrades strictly spend permanent bank_motes!
 	var total_avail := GameState.bank_motes
 	_motes_lbl.text = LocaleManager.tf("ui.upgrade.motes_fmt", [total_avail])
 
 	for u in DataLoader.upgrades:
 		var uid := String(u["id"])
+		var row_key := "up_" + uid
 		var rank := int(GameState.upgrade_ranks.get(uid, 0))
 		var max_rank := int(u.get("max_rank", 1))
 		var cost := GameState.get_upgrade_cost(uid)
 		var col := Color(String(u.get("color", "#5ef2ff")))
+		var is_max := rank >= max_rank
+		var can_buy := (not is_max) and total_avail >= cost
 
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 18)
@@ -150,36 +221,51 @@ func _rebuild_rows() -> void:
 		var u_name := LocaleManager.entity_field("upgrades", uid, "name", String(u.get("name", "")))
 		name_l.text = LocaleManager.tf("ui.upgrade.rank_fmt", [u_name, rank, max_rank])
 		name_l.add_theme_font_size_override("font_size", 20)
-		name_l.add_theme_color_override("font_color", col.lightened(0.2))
+		name_l.add_theme_color_override("font_color", col.lightened(0.2) if can_buy else col.lerp(Color(0.5, 0.56, 0.62), 0.45))
 		info.add_child(name_l)
 		var desc_l := Label.new()
 		desc_l.text = LocaleManager.entity_field("upgrades", uid, "desc", String(u.get("description", "")))
 		desc_l.add_theme_font_size_override("font_size", 15)
-		desc_l.add_theme_color_override("font_color", Color(0.80, 0.90, 0.92))
+		desc_l.add_theme_color_override("font_color", Color(0.80, 0.90, 0.92) if can_buy else Color(0.62, 0.68, 0.72))
 		info.add_child(desc_l)
 		row.add_child(info)
 
+		var row_idx := _row_buttons.size()
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(150, 44)
-		if rank >= max_rank:
+		btn.disabled = false
+		btn.focus_mode = Control.FOCUS_ALL
+		if is_max:
 			btn.text = LocaleManager.t("ui.upgrade.maxed", "MAXED")
-			btn.disabled = true
+			_make_muted_btn(btn)
+			btn.pressed.connect(func():
+				AudioManager.play_sfx("ui_move", -7.5, -0.18)
+			)
+		elif not can_buy:
+			btn.text = "✦ %d" % cost
+			_make_muted_btn(btn)
+			btn.pressed.connect(func():
+				AudioManager.play_sfx("ui_move", -7.5, -0.18)
+				_pulse_motes_label()
+			)
 		else:
 			btn.text = "✦ %d" % cost
-			btn.disabled = total_avail < cost
 			btn.pressed.connect(func():
 				if GameState.buy_upgrade(uid):
 					AudioManager.play_sfx("relic_select", -3.0, 0.05)
+					DebugLogger.log_event("ui_modal", { "modal": "upgrade", "action": "buy", "item_id": uid })
 					_rebuild_rows()
 			)
 		row.add_child(btn)
 		btn.focus_entered.connect(func():
-			if _scroll != null and is_instance_valid(row):
-				_scroll.ensure_control_visible(row)
+			_selected_row_key = row_key
+			_selected_row_idx = row_idx
+			_ensure_row_visible(row)
 		)
-		if not btn.disabled and _first_btn == null:
-			_first_btn = btn
 		_list_box.add_child(row)
+		_row_buttons.append(btn)
+		_row_keys.append(row_key)
+		_row_nodes.append(row)
 
 	# Discovered weapon blueprints waiting to be permanently unlocked
 	var pending_bps: Array[String] = []
@@ -196,8 +282,10 @@ func _rebuild_rows() -> void:
 		header.add_theme_color_override("font_color", Color(1.0, 0.86, 0.44))
 		_list_box.add_child(header)
 		for wid in pending_bps:
+			var bp_key := "bp_" + wid
 			var w := DataLoader.get_weapon(wid)
 			var bp_cost := GameState.get_blueprint_cost(wid)
+			var can_bp := total_avail >= bp_cost
 			var w_col := Color(String(w.get("color", "#ffe27a")))
 			var bp_row := HBoxContainer.new()
 			bp_row.add_theme_constant_override("separation", 18)
@@ -206,30 +294,44 @@ func _rebuild_rows() -> void:
 			var bp_name := Label.new()
 			bp_name.text = LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", wid)))
 			bp_name.add_theme_font_size_override("font_size", 19)
-			bp_name.add_theme_color_override("font_color", w_col.lightened(0.18))
+			bp_name.add_theme_color_override("font_color", w_col.lightened(0.18) if can_bp else w_col.lerp(Color(0.5, 0.56, 0.62), 0.45))
 			bp_info.add_child(bp_name)
 			var bp_desc := Label.new()
 			bp_desc.text = LocaleManager.entity_field("weapons", wid, "desc", String(w.get("description", "")))
 			bp_desc.add_theme_font_size_override("font_size", 14)
-			bp_desc.add_theme_color_override("font_color", Color(0.80, 0.90, 0.92))
+			bp_desc.add_theme_color_override("font_color", Color(0.80, 0.90, 0.92) if can_bp else Color(0.62, 0.68, 0.72))
 			bp_info.add_child(bp_desc)
 			bp_row.add_child(bp_info)
+			var bp_idx := _row_buttons.size()
 			var bp_btn := Button.new()
 			bp_btn.custom_minimum_size = Vector2(150, 44)
 			bp_btn.text = "%s ✦%d" % [LocaleManager.t("ui.upgrade.unlock_blueprint", "Unlock"), bp_cost]
-			bp_btn.disabled = total_avail < bp_cost
-			bp_btn.pressed.connect(func():
-				if GameState.unlock_blueprint(wid):
-					AudioManager.play_sfx("streak_bonus", -1.5, 0.04)
-					_rebuild_rows()
-			)
+			bp_btn.disabled = false
+			bp_btn.focus_mode = Control.FOCUS_ALL
+			if not can_bp:
+				_make_muted_btn(bp_btn)
+				bp_btn.pressed.connect(func():
+					AudioManager.play_sfx("ui_move", -7.5, -0.18)
+					_pulse_motes_label()
+				)
+			else:
+				bp_btn.pressed.connect(func():
+					if GameState.unlock_blueprint(wid):
+						AudioManager.play_sfx("streak_bonus", -1.5, 0.04)
+						DebugLogger.log_event("ui_modal", { "modal": "upgrade", "action": "unlock_bp", "item_id": wid })
+						_rebuild_rows()
+				)
 			bp_row.add_child(bp_btn)
 			bp_btn.focus_entered.connect(func():
-				if _scroll != null and is_instance_valid(bp_row):
-					_scroll.ensure_control_visible(bp_row)
+				_selected_row_key = bp_key
+				_selected_row_idx = bp_idx
+				_ensure_row_visible(bp_row)
 			)
-			if not bp_btn.disabled and _first_btn == null:
-				_first_btn = bp_btn
 			_list_box.add_child(bp_row)
+			_row_buttons.append(bp_btn)
+			_row_keys.append(bp_key)
+			_row_nodes.append(bp_row)
+
+	_wire_focus_neighbors()
 	if visible:
-		_focus_first()
+		_restore_focus(false)

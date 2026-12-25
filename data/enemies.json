@@ -59,7 +59,7 @@
     "root_warden": {
       "id": "root_warden",
       "name": "Root Warden",
-      "hp": 460,
+      "hp": 680,
       "contact_damage": 16,
       "slam_damage": 22,
       "thorn_damage": 16,
@@ -75,7 +75,7 @@
     "hollowed_stag": {
       "id": "hollowed_stag",
       "name": "Hollowed Stag",
-      "hp": 240,
+      "hp": 300,
       "contact_damage": 15,
       "charge_damage": 22,
       "stomp_damage": 18,
@@ -88,7 +88,7 @@
     "mirror_warden": {
       "id": "mirror_warden",
       "name": "Warden of Mirrors",
-      "hp": 490,
+      "hp": 740,
       "contact_damage": 16,
       "prism_damage": 20,
       "cleave_damage": 24,
@@ -102,7 +102,7 @@
     "astral_sovereign": {
       "id": "astral_sovereign",
       "name": "Astral Sovereign",
-      "hp": 620,
+      "hp": 920,
       "contact_damage": 18,
       "combo_damage": 24,
       "thrust_damage": 26,
@@ -151,6 +151,53 @@
       "attack_cooldown": 2.35,
       "blocks_front": true,
       "mote_drop": 38
+    },
+    "gale_harpy": {
+      "id": "gale_harpy",
+      "name": "Gale Harpy",
+      "hp": 72,
+      "contact_damage": 12,
+      "attack_damage": 16,
+      "move_speed": 210,
+      "swoop_speed": 760,
+      "telegraph_time": 0.46,
+      "attack_cooldown": 1.95,
+      "mote_drop": 22
+    },
+    "aether_jelly": {
+      "id": "aether_jelly",
+      "name": "Aether Jelly",
+      "hp": 84,
+      "contact_damage": 12,
+      "attack_damage": 16,
+      "move_speed": 82,
+      "telegraph_time": 0.72,
+      "attack_cooldown": 2.85,
+      "mote_drop": 24
+    },
+    "ash_gargoyle": {
+      "id": "ash_gargoyle",
+      "name": "Ash Gargoyle",
+      "hp": 128,
+      "contact_damage": 16,
+      "attack_damage": 20,
+      "slam_damage": 24,
+      "move_speed": 135,
+      "telegraph_time": 0.62,
+      "attack_cooldown": 2.45,
+      "mote_drop": 32
+    },
+    "thorn_crawler": {
+      "id": "thorn_crawler",
+      "name": "Thorn Crawler",
+      "hp": 88,
+      "contact_damage": 13,
+      "attack_damage": 16,
+      "move_speed": 115,
+      "roll_speed": 540,
+      "telegraph_time": 0.44,
+      "attack_cooldown": 1.95,
+      "mote_drop": 22
     }
   }
 }

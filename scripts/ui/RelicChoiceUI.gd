@@ -4,9 +4,11 @@ extends CanvasLayer
 signal relic_chosen(relic_id: String)
 signal relic_replaced(old_id: String, new_id: String)
 signal relic_salvaged
+signal cancelled
 
 var _title_lbl: Label
 var _cards_row: HBoxContainer
+var _close_btn: Button
 var _hint_lbl: Label
 var _first_button: Button = null
 var _replace_scroll: ScrollContainer = null
@@ -53,8 +55,21 @@ func _build_ui() -> void:
 	_cards_row.add_theme_constant_override("separation", 26)
 	vbox.add_child(_cards_row)
 
+	var close_wrap := CenterContainer.new()
+	vbox.add_child(close_wrap)
+	_close_btn = Button.new()
+	_close_btn.text = LocaleManager.t("ui.relic.cancel_btn", "Leave for Now")
+	_close_btn.custom_minimum_size = Vector2(220, 40)
+	_close_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		DebugLogger.log_event("ui_modal", { "modal": "relic_choice", "action": "cancel" })
+		visible = false
+		cancelled.emit()
+	)
+	close_wrap.add_child(_close_btn)
+
 	_hint_lbl = Label.new()
-	_hint_lbl.text = LocaleManager.t("ui.common.hint_choose", "WASD: Select  •  K / A: Confirm")
+	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
 	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint_lbl.add_theme_font_size_override("font_size", 14)
 	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.88, 0.80))
@@ -76,8 +91,11 @@ func open_choices(choices: Array) -> void:
 	_in_replace_view = false
 	_replace_scroll = null
 	_title_lbl.text = LocaleManager.t("ui.relic.title", "CHOOSE A SPIRIT RELIC")
-	_hint_lbl.text = LocaleManager.t("ui.common.hint_choose", "WASD: Select  •  K / A: Confirm")
+	_close_btn.text = LocaleManager.t("ui.relic.cancel_btn", "Leave for Now")
+	_close_btn.visible = true
+	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
 	for c in _cards_row.get_children():
+		_cards_row.remove_child(c)
 		c.queue_free()
 	_first_button = null
 
@@ -145,6 +163,7 @@ func open_choices(choices: Array) -> void:
 			if GameState.is_relics_full():
 				_open_replace_view(rid)
 			else:
+				DebugLogger.log_event("ui_modal", { "modal": "relic_choice", "action": "choose", "item_id": rid })
 				visible = false
 				relic_chosen.emit(rid)
 		)
@@ -159,17 +178,23 @@ func open_choices(choices: Array) -> void:
 			buttons[i].focus_neighbor_left = buttons[i - 1].get_path()
 		if i + 1 < buttons.size():
 			buttons[i].focus_neighbor_right = buttons[i + 1].get_path()
+		buttons[i].focus_neighbor_bottom = _close_btn.get_path()
+	if not buttons.is_empty():
+		_close_btn.focus_neighbor_top = buttons[0].get_path()
 
 	visible = true
+	DebugLogger.log_event("ui_modal", { "modal": "relic_choice", "action": "open" })
 	if _first_button != null:
-		_first_button.call_deferred("grab_focus")
+		_first_button.grab_focus()
 
 
 func _open_replace_view(new_relic_id: String) -> void:
 	_in_replace_view = true
+	_close_btn.visible = false
 	_title_lbl.text = LocaleManager.t("ui.relic.full_title", "RELIC SLOTS FULL (6/6) — REPLACE OR SALVAGE")
 	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Back")
 	for c in _cards_row.get_children():
+		_cards_row.remove_child(c)
 		c.queue_free()
 	_first_button = null
 
@@ -284,7 +309,7 @@ func _open_replace_view(new_relic_id: String) -> void:
 			relic_replaced.emit(oid, new_relic_id)
 		)
 		b.focus_entered.connect(func():
-			if _replace_scroll != null and is_instance_valid(row):
+			if _replace_scroll != null and is_instance_valid(_replace_scroll) and is_instance_valid(row) and _replace_scroll.is_ancestor_of(row):
 				_replace_scroll.ensure_control_visible(row)
 		)
 		row.add_child(b)
@@ -325,14 +350,21 @@ func _open_replace_view(new_relic_id: String) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if _in_replace_view and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")):
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)
-		open_choices(_last_choices)
+		if _in_replace_view:
+			DebugLogger.log_event("ui_modal", { "modal": "relic_choice", "action": "replace_back" })
+			open_choices(_last_choices)
+		else:
+			DebugLogger.log_event("ui_modal", { "modal": "relic_choice", "action": "cancel" })
+			visible = false
+			cancelled.emit()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
 		var focused := get_viewport().gui_get_focus_owner()
-		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused) or (focused is BaseButton and (focused as BaseButton).disabled):
+		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused):
 			if _first_button != null and is_instance_valid(_first_button):
-				_first_button.call_deferred("grab_focus")
+				DebugLogger.log_event("ui_modal", { "modal": "relic_choice", "action": "focus_rescue" })
+				_first_button.grab_focus()
 				get_viewport().set_input_as_handled()

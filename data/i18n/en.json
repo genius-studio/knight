@@ -120,7 +120,8 @@
       "tempest_desc": "+8% Move Speed & -10% Dash CD\n+14% Air & Down-Strike DMG",
       "precision_desc": "+16% Crit & Backstab DMG\n+8% Reach & +0.25s Parry Stagger",
       "vitality_surge_desc": "+12% Max HP & +0.45s Rally\nInstant +30% HP & +33 Energy",
-      "absorb": "Absorb Scroll"
+      "absorb": "Absorb Scroll",
+      "cancel_btn": "Leave for Now"
     },
     "relic": {
       "title": "CHOOSE A SPIRIT RELIC",
@@ -136,7 +137,8 @@
       "back": "Back",
       "salvage": "Salvage New Relic (+60 Motes & +1 Scroll)",
       "downside_hp_fmt": "-%d%% Max HP",
-      "downside_dmg_taken_fmt": "+%d%% Dmg Taken"
+      "downside_dmg_taken_fmt": "+%d%% Dmg Taken",
+      "cancel_btn": "Leave for Now"
     },
     "merchant": {
       "title": "WANDERING MERCHANT",
@@ -168,7 +170,8 @@
       "victory": "LIGHT ENDURES",
       "defeat": "LIGHT FADES",
       "stats_fmt": "Depth Reached: %d\nRooms Cleared: %d\nFoes Vanquished: %d\nMotes Banked: +%d  (Total %d)\nRelics Bound: %d",
-      "retry": "Reborn — New Run"
+      "retry": "Reborn — New Run",
+      "return_title": "Return to Title"
     },
     "prompts": {
       "claim_relic": "Claim Spirit Relic",
@@ -385,6 +388,18 @@
     },
     "ember_juggernaut": {
       "name": "Ember Juggernaut"
+    },
+    "gale_harpy": {
+      "name": "Gale Harpy"
+    },
+    "aether_jelly": {
+      "name": "Aether Jelly"
+    },
+    "ash_gargoyle": {
+      "name": "Ash Gargoyle"
+    },
+    "thorn_crawler": {
+      "name": "Thorn Crawler"
     }
   },
   "elite_affixes": {

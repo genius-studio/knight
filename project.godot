@@ -15,6 +15,7 @@ config/icon="res://assets/art/app_icon.png"
 
 DataLoader="*res://scripts/autoload/DataLoader.gd"
 SettingsManager="*res://scripts/autoload/SettingsManager.gd"
+DebugLogger="*res://scripts/autoload/DebugLogger.gd"
 LocaleManager="*res://scripts/autoload/LocaleManager.gd"
 InputDeviceTracker="*res://scripts/autoload/InputDeviceTracker.gd"
 AudioManager="*res://scripts/autoload/AudioManager.gd"
