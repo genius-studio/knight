@@ -41,6 +41,9 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
   - **Dual-Weapon Switching** (`I` / `R3`) with secondary weapon & affix shown live on HUD, plus **Inter-Room Timed & Flawless Reward Doors** (`scripts/world/RewardDoor.gd`) in shrines.
   - **Branching Dual Exit Portals** (`ExitPortal` route tags: `trial` / `cursed` / `scroll` / `combat`) & **Destructible Secret Walls** (`scripts/world/SecretWall.gd`) across 6 combat rooms.
   - **Blueprint Unlock Loop** (`thorn_halberd`, `sylph_whip`, `starfall_lantern` dropped by bosses/elites/trials and unlocked permanently at `UpgradeUI`) & **Elite Random Affixes** (`hasted`, `shielded`, `voltaic`, `vampiric`) with aura rings, shield bars & floating affix labels.
+- [x] **Playtest Feedback Overhaul (#1–#16)**:
+  - **P0 Fixes**: Gamepad UI confirm/cancel across all modals, airborne projectile deflect aiming toward Bosses, boundary footstep fix, crystal recoil removal, Cursed Chest confirm/cancel dialog.
+  - **P1/P2 Polish**: Normalized heroine run (removed slime squash), zero Boss spring deformation, crimson-amber hazard spikes, directional enemy aggro cone, golden parry glint, aerial juggle hang, unified rarity palette, weapon tiers (`+`/`++`/`S`) & Merchant mote sinks, relic trade-off downsides, 6-relic cap replace/salvage UI, distinct 2-1 `conservatory_foyer`, and wall-jump secret alcoves with action signposts.
 - [x] **Meta-Progression Depth**:
   - 4 Unlockable **Heroine Palette Skins** (`moonlit_silver`, `amethyst_veil`, `gilded_dawn`, `crimson_eclipse`).
   - **Sanctuary Archive / Codex** (`scripts/ui/CodexUI.gd`, fully localized `en` / `zh_CN`).

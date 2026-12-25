@@ -19,13 +19,19 @@
       "one_way": [
         { "x": 480, "y": 700, "w": 260 },
         { "x": 1220, "y": 700, "w": 280 },
-        { "x": 830, "y": 555, "w": 280 }
+        { "x": 830, "y": 555, "w": 280 },
+        { "x": 1620, "y": 655, "w": 220 },
+        { "x": 1680, "y": 460, "w": 220 }
+      ],
+      "secret_walls": [
+        { "x": 1820, "y": 460 }
       ],
       "altar": [820, 860],
       "weapon_rack": [1120, 860],
       "lore_tablet": [1460, 860, "lore_sanctuary"],
       "signposts": [
         { "x": 540, "y": 790, "key": "combat_basics" },
+        { "x": 970, "y": 500, "key": "wall_jump_parry" },
         { "x": 1420, "y": 790, "key": "spells_basics" }
       ],
       "water_pools": [
@@ -640,6 +646,55 @@
         { "x": 1170, "y": 350, "color": "#d098ff", "energy": 1.6, "scale": 4.4 },
         { "x": 1820, "y": 610, "color": "#64b8ff", "energy": 1.35, "scale": 3.6 },
         { "x": 2120, "y": 700, "color": "#9be7ff", "energy": 1.4, "scale": 3.5 }
+      ]
+    },
+    {
+      "id": "conservatory_foyer",
+      "name": "Conservatory Vestibule",
+      "biome": "conservatory",
+      "type": "sanctuary",
+      "width": 2120,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [260, 860],
+      "portal": [1860, 860],
+      "solids": [
+        { "x": -120, "y": 860, "w": 2360, "h": 340 },
+        { "x": -120, "y": -200, "w": 120, "h": 1400 },
+        { "x": 2120, "y": -200, "w": 120, "h": 1400 },
+        { "x": -120, "y": -200, "w": 2360, "h": 200 },
+        { "x": 420, "y": 360, "w": 44, "h": 350 },
+        { "x": 640, "y": 360, "w": 44, "h": 350 }
+      ],
+      "one_way": [
+        { "x": 465, "y": 660, "w": 175 },
+        { "x": 465, "y": 480, "w": 175 },
+        { "x": 420, "y": 330, "w": 264 }
+      ],
+      "secret_walls": [
+        { "x": 552, "y": 330 }
+      ],
+      "crumbling_platforms": [
+        { "x": 1440, "y": 660, "w": 220 }
+      ],
+      "altar": [960, 860],
+      "weapon_rack": [1260, 860],
+      "signposts": [
+        { "x": 550, "y": 790, "key": "wall_jump_parry" }
+      ],
+      "water_pools": [
+        { "x": 820, "w": 560 }
+      ],
+      "crystals": [
+        [610, 330],
+        [1520, 860]
+      ],
+      "enemies": [],
+      "lights": [
+        { "x": 552, "y": 310, "color": "#7ce8ff", "energy": 1.45, "scale": 3.4 },
+        { "x": 960, "y": 690, "color": "#d098ff", "energy": 1.5, "scale": 3.8 },
+        { "x": 1260, "y": 740, "color": "#64b8ff", "energy": 1.3, "scale": 3.2 },
+        { "x": 1860, "y": 700, "color": "#9be7ff", "energy": 1.45, "scale": 3.6 }
       ]
     }
   ]

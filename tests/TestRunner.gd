@@ -351,9 +351,9 @@ func _test_phase2_and_3() -> void:
 	var d2 := RunGenerator.generate_run(999, [], 2)
 	var d2_same := RunGenerator.generate_run(999, [], 2)
 	_assert(d2 == d2_same, "Depth 2 Conservatory generation is deterministic for identical seed")
-	_assert(d2.size() == 5 and d2[0] == "sanctuary_start" and d2[2] == "moonlit_reliquary" and d2[4] == "mirror_sanctum", "Depth 2 has valid Conservatory structure")
+	_assert(d2.size() == 5 and d2[0] == "conservatory_foyer" and d2[2] == "moonlit_reliquary" and d2[4] == "mirror_sanctum", "Depth 2 has valid Conservatory structure")
 	_assert(d2[1] != d2[3] and cons_pool.has(d2[1]) and cons_pool.has(d2[3]), "Depth 2 shuffles distinct Conservatory combat rooms")
-	_assert(DataLoader.rooms.size() >= 14, "At least 14 room templates defined (%d)" % DataLoader.rooms.size())
+	_assert(DataLoader.rooms.size() >= 15, "At least 15 room templates defined (%d)" % DataLoader.rooms.size())
 	_assert(DataLoader.get_rooms_by_biome_and_type("glimmerwood", "combat").size() >= 5, "Glimmerwood combat pool expanded (>= 5)")
 	_assert(DataLoader.get_rooms_by_biome_and_type("conservatory", "combat").size() >= 4, "Conservatory combat pool expanded (>= 4)")
 

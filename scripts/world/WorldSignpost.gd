@@ -57,5 +57,7 @@ func _update_text() -> void:
 	var t := InputDeviceTracker
 	if hint_key == "combat_basics":
 		_label.text = LocaleManager.tf("ui.signposts.combat_basics", [t.get_prompt("attack"), t.get_prompt("pogo"), t.get_prompt("dash")])
+	elif hint_key == "wall_jump_parry":
+		_label.text = LocaleManager.tf("ui.signposts.wall_jump_parry", [t.get_prompt("jump"), t.get_prompt("attack"), t.get_prompt("swap_weapon")])
 	else:
 		_label.text = LocaleManager.tf("ui.signposts.spells_basics", [t.get_prompt("skill"), t.get_prompt("skill"), t.get_prompt("skill"), t.get_prompt("heal")])

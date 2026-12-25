@@ -28,7 +28,7 @@ static func generate_run(seed_value: int, combat_room_ids: Array = [], depth: in
 		var ca := String(pool[0]) if pool.size() >= 1 else "conservatory_gallery"
 		var cb := String(pool[1]) if pool.size() >= 2 else "prism_vault"
 		var cons_seq: Array[String] = [
-			"sanctuary_start",
+			"conservatory_foyer",
 			ca,
 			"moonlit_reliquary",
 			cb,
