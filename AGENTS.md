@@ -98,7 +98,8 @@ uv run --with pillow --with numpy python3 tools/process_art.py
    - `MerchantUI` strictly spends **in-run `run_motes`**. Call `MerchantUI.reset_stock()` on fresh runs.
    - `run_bonus_flasks` must persist across relic pickups inside a run.
 7. **Combat Invariants**:
-   - Keyboard default layout is strictly `WASD` + `J` (Attack) / `K` (Jump) / `L` (Dash/Shade Cloak) / `H` (Spell) / `U` (Heal/Focus) / `N` (Down-Pogo) / `F` (Interact) — no `Space`/`Shift`/`Z`/`X`/`C`/`Q`/`E` bindings. Gamepad `interact` is `LT` (`L2` / `ZL`, separate from `move_up` and `skill`).
+   - **Unified Controls & HK Gamepad**: Keyboard defaults are `WASD` + `J` (Attack) / `K` (Jump & UI Confirm) / `L` (Dash & UI Cancel) / `H` (Spell) / `U` (Heal/Focus) / `N` (Down-Pogo) / `F` (Interact) / `I` (Swap Weapon) / `M` (Hold Map) — UI navigation globally uses `WASD` + `K`/`L` (and Gamepad `A`/`B`). Gamepad mirrors *Hollow Knight*: `A` Jump, `X` Attack, `B` Heal, `RB` Spell, `RT` Dash, `LB` Hold Map, `Y` Swap Weapon, `↑` Interact (guarded against active attack/spell holds).
+   - **Terminology**: Always label Dash simply as `"Dash"` / `"冲刺"` in player-facing copy (no `"Shadow Dash"` / `"暗影冲刺"` jargon).
    - Normal Mothwing Dash has NO attack i-frames; **Shade Cloak (`1.5s` CD)** owns phasing i-frames.
    - **Dash-Cancel** (`Player._start_dash`): dashing during attack recovery cancels `_swing_facing_lock`, `_recoil_timer`, and `_active_slash`, trimming `_attack_cooldown` to `<= 0.06s`.
    - **Ledge / Step Nudge** (`Player._try_ledge_nudge`): airborne side impacts within `16px` of a ledge top smoothly nudge up onto the surface without breaking Mantis Claw wall-sliding.

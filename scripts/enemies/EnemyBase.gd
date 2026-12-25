@@ -32,6 +32,7 @@ var _hitstun_timer: float = 0.0
 var _hit_scale: Vector2 = Vector2.ONE
 var _hit_scale_vel: Vector2 = Vector2.ZERO
 var _hit_tilt: float = 0.0
+var _backstab_lurch_x: float = 0.0
 var _hit_jiggle_end_ms: int = 0
 var _hit_jiggle_frames: int = 0
 var _hit_jiggle_amp: float = 0.0
@@ -151,6 +152,7 @@ func _process_base_timers(delta: float) -> void:
 	_hit_scale += _hit_scale_vel * sdt
 	_hit_scale = _hit_scale.clamp(Vector2(0.84, 0.84), Vector2(1.18, 1.18))
 	_hit_tilt = lerpf(_hit_tilt, 0.0, minf(1.0, delta * 14.0))
+	_backstab_lurch_x = lerpf(_backstab_lurch_x, 0.0, minf(1.0, delta * 12.0))
 
 
 func apply_hit_visuals(sprite: Sprite2D, base_scale: Vector2, base_pos: Vector2 = Vector2.ZERO) -> void:
@@ -164,7 +166,7 @@ func apply_hit_visuals(sprite: Sprite2D, base_scale: Vector2, base_pos: Vector2 
 		jiggle = _hit_jiggle_dir * (sin(ph) * _hit_jiggle_amp) + perp * (cos(ph * 1.9) * _hit_jiggle_amp * 0.40)
 	sprite.scale = Vector2(base_scale.x * _hit_scale.x, base_scale.y * _hit_scale.y)
 	sprite.rotation = _hit_tilt
-	sprite.position = base_pos + jiggle
+	sprite.position = base_pos + jiggle + Vector2(_backstab_lurch_x, 0.0)
 
 
 func _apply_dot_damage(amt: float, col: Color) -> void:
@@ -229,6 +231,13 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 		_bleed_dps = maxf(_bleed_dps, float(hit_info.get("bleed_dps", 0.0)))
 
 	final_dmg += shatter_bonus
+	var kb_res := _knockback_resistance()
+	var is_backstab := false
+	if hit_info.has("attacker_x") and ("_facing" in self) and kb_res >= 0.3:
+		var enemy_facing := float(get("_facing"))
+		if (float(hit_info["attacker_x"]) - global_position.x) * enemy_facing < -18.0:
+			is_backstab = true
+			final_dmg *= 1.15
 	_aggro_memory_timer = 4.0
 	if _elite_shield > 0.0:
 		var absorbed := minf(_elite_shield, final_dmg)
@@ -246,13 +255,12 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 	if knockback.length_squared() <= 0.01 and hit_info.has("attacker_x"):
 		hit_dir = Vector2(1.0 if global_position.x >= float(hit_info["attacker_x"]) else -1.0, -0.18).normalized()
 
-	var kb_res := _knockback_resistance()
-	var is_heavy_hit := hit_power == "heavy" or hit_power == "finisher" or is_crit
+	var is_heavy_hit := hit_power == "heavy" or hit_power == "finisher" or is_crit or is_backstab
 	if kb_res >= 0.3:
 		# Override forward AI velocity so knockback slides out crisply instead of being swallowed
 		velocity = knockback * kb_res
 		var stun_base := 0.24 if is_heavy_hit else 0.16
-		_hitstun_timer = maxf(_hitstun_timer, stun_base * clampf(kb_res + 0.25, 0.55, 1.0))
+		_hitstun_timer = maxf(_hitstun_timer, (0.32 if is_backstab else stun_base) * clampf(kb_res + 0.25, 0.55, 1.0))
 	else:
 		velocity += knockback * kb_res
 
@@ -262,6 +270,14 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 		_hit_scale_vel = Vector2.ZERO
 		_hit_tilt = 0.0
 		_hit_jiggle_amp = 3.5 if is_heavy_hit else 2.0
+	elif is_backstab:
+		var ef := float(get("_facing"))
+		_hit_scale = Vector2(1.16, 0.86)
+		_hit_scale_vel = Vector2(0.8, -0.7)
+		_hit_tilt = ef * 0.34
+		_backstab_lurch_x = ef * 20.0
+		_hit_jiggle_amp = 7.0
+		_spawn_hit_sparks(global_position + Vector2(-ef * 18.0, -40.0), Color(1.0, 0.72, 0.28))
 	elif hit_power == "up":
 		_hit_scale = Vector2(0.88, 1.12)
 		_hit_scale_vel = Vector2(-0.5, 0.9)
@@ -287,7 +303,7 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 	_hit_jiggle_frames = 6 if is_heavy_hit else 4
 	_last_hit_heavy = is_heavy_hit
 
-	_spawn_damage_number(final_dmg, is_crit or shatter_bonus > 0.0)
+	_spawn_damage_number(final_dmg, is_crit or shatter_bonus > 0.0 or is_backstab, LocaleManager.t("ui.combat.backstab", "BACKSTAB!") if is_backstab else "")
 	_spawn_directional_hit_fx(global_position + Vector2(0, -36), hit_dir, hit_power, is_crit or shatter_bonus > 0.0)
 
 	if hp <= 0.0:

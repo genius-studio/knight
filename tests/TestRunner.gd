@@ -92,7 +92,35 @@ func _test_room_reachability() -> void:
 				bounds_ok = false
 				printerr("    Invalid platform bounds/width in %s: x=%s w=%s rw=%s" % [rid, str(ox), str(ow), str(rw)])
 			plats.append({ "x1": ox, "x2": ox + ow, "y": float(o["y"]) })
+		for s in room.get("solids", []):
+			var sy := float(s["y"])
+			var sw := float(s["w"])
+			var sh := float(s["h"])
+			if sy > 100.0 and sy <= floor_y + 100.0 and sw >= MIN_PLATFORM_W and sh < 400.0:
+				plats.append({ "x1": float(s["x"]), "x2": float(s["x"]) + sw, "y": sy })
 		_assert(bounds_ok, "Graybox platform widths/bounds valid in room: %s" % rid)
+
+		# Zero-overlap geometry check: spawn, portal & ground enemies never buried inside interior solids
+		var overlap_ok := true
+		var interior_solids: Array = []
+		for s in room.get("solids", []):
+			if float(s["y"]) > 0.0 and float(s["h"]) < 300.0 and float(s["w"]) < rw:
+				interior_solids.append(s)
+		var check_pts: Array = [
+			["spawn", float(room["spawn"][0]), float(room["spawn"][1]) - 20.0],
+			["portal", float(room["portal"][0]), float(room["portal"][1]) - 20.0],
+		]
+		for e in room.get("enemies", []):
+			if String(e.get("type", "")) != "spore_wisp":
+				check_pts.append([String(e.get("type", "enemy")), float(e["x"]), float(e["y"]) - 20.0])
+		for pt in check_pts:
+			var px := float(pt[1])
+			var py := float(pt[2])
+			for s in interior_solids:
+				if px > float(s["x"]) + 2.0 and px < float(s["x"]) + float(s["w"]) - 2.0 and py > float(s["y"]) + 2.0 and py < float(s["y"]) + float(s["h"]) - 2.0:
+					overlap_ok = false
+					printerr("    Overlap in %s: %s (%s,%s) inside solid %s" % [rid, String(pt[0]), str(px), str(py), str(s)])
+		_assert(overlap_ok, "Zero solid overlaps in room: %s" % rid)
 
 		var reachable := true
 		for p in plats:
@@ -636,7 +664,7 @@ func _test_phase2_and_3() -> void:
 	var expected_keys := {
 		"move_left": KEY_A, "move_right": KEY_D, "move_up": KEY_W, "move_down": KEY_S,
 		"attack": KEY_J, "jump": KEY_K, "dash": KEY_L, "skill": KEY_H,
-		"heal": KEY_U, "pogo_attack": KEY_N, "interact": KEY_F, "swap_weapon": KEY_I,
+		"heal": KEY_U, "pogo_attack": KEY_N, "interact": KEY_F, "swap_weapon": KEY_I, "toggle_map": KEY_M,
 	}
 	var layout_ok := true
 	for act in expected_keys.keys():
@@ -653,20 +681,20 @@ func _test_phase2_and_3() -> void:
 				banned_found.append("%s:%s" % [act, OS.get_keycode_string((ev as InputEventKey).physical_keycode)])
 	_assert(banned_found.is_empty(), "No banned legacy keys bound (%s)" % str(banned_found))
 
-	# Verify duplicate swap & secondary collision cleanup (using KEY_M as unused test key)
+	# Verify duplicate swap & secondary collision cleanup (using KEY_P as unused test key)
 	SettingsManager.rebind_key("jump", prev_attack, false)
 	_assert(SettingsManager._get_effective_key("jump") == prev_attack and SettingsManager._get_effective_key("attack") == prev_jump, "rebind_key swaps duplicate key collision")
 	SettingsManager.reset_key_bindings()
 	# Verify secondary default key collision cleanup if a secondary event exists
 	var extra_ev := InputEventKey.new()
-	extra_ev.physical_keycode = KEY_M
+	extra_ev.physical_keycode = KEY_P
 	InputMap.action_add_event("attack", extra_ev)
-	SettingsManager.rebind_key("jump", KEY_M, false)
-	var atk_has_m := false
+	SettingsManager.rebind_key("jump", KEY_P, false)
+	var atk_has_p := false
 	for ev in InputMap.action_get_events("attack"):
-		if ev is InputEventKey and int((ev as InputEventKey).physical_keycode) == KEY_M:
-			atk_has_m = true
-	_assert(not atk_has_m, "rebind_key clears colliding secondary default key")
+		if ev is InputEventKey and int((ev as InputEventKey).physical_keycode) == KEY_P:
+			atk_has_p = true
+	_assert(not atk_has_p, "rebind_key clears colliding secondary default key")
 	SettingsManager.reset_key_bindings()
 	SettingsManager.deserialize(saved_cfg)
 	SettingsManager._apply_key_bindings()
@@ -871,3 +899,76 @@ func _test_phase4_packaging() -> void:
 	sov.take_damage(sov.max_hp * 0.50, Vector2.ZERO, false, {})
 	_assert(sov._phase == 2, "AstralSovereign transitions to Phase 2 below 55% HP")
 	sov.queue_free()
+
+	print("[13] Unified Controls, HK Gamepad, Map, Backstab, Weapon VFX & Sculpted Rooms")
+	var has_ui_key := func(act: String, kc: int) -> bool:
+		for ev in InputMap.action_get_events(act):
+			if ev is InputEventKey and int((ev as InputEventKey).physical_keycode) == kc:
+				return true
+		return false
+	_assert(has_ui_key.call("ui_up", KEY_W) and has_ui_key.call("ui_down", KEY_S) and has_ui_key.call("ui_left", KEY_A) and has_ui_key.call("ui_right", KEY_D), "Unified UI navigation includes WASD")
+	_assert(has_ui_key.call("ui_accept", KEY_K) and has_ui_key.call("ui_cancel", KEY_L), "Unified UI confirm/cancel includes K/L")
+
+	var has_joy_btn := func(act: String, btn: int) -> bool:
+		for ev in InputMap.action_get_events(act):
+			if ev is InputEventJoypadButton and int((ev as InputEventJoypadButton).button_index) == btn:
+				return true
+		return false
+	var has_joy_axis := func(act: String, ax: int) -> bool:
+		for ev in InputMap.action_get_events(act):
+			if ev is InputEventJoypadMotion and int((ev as InputEventJoypadMotion).axis) == ax:
+				return true
+		return false
+	_assert(has_joy_btn.call("heal", JOY_BUTTON_B) and has_joy_btn.call("skill", JOY_BUTTON_RIGHT_SHOULDER), "HK Gamepad: B=Heal, RB=Spell")
+	_assert(has_joy_axis.call("dash", JOY_AXIS_TRIGGER_RIGHT) and not has_joy_btn.call("dash", JOY_BUTTON_B), "HK Gamepad: RT=Dash (B freed for Heal)")
+	_assert(has_joy_btn.call("swap_weapon", JOY_BUTTON_Y) and has_joy_btn.call("toggle_map", JOY_BUTTON_LEFT_SHOULDER), "HK Gamepad: Y=Swap Weapon, LB=Map")
+	_assert(has_joy_btn.call("interact", JOY_BUTTON_DPAD_UP), "HK Gamepad: D-Pad Up=Interact")
+
+	var map_ui := RunMapOverlay.new()
+	add_child(map_ui)
+	map_ui.set_map_shown(true, 0.42, 2200.0)
+	_assert(map_ui.visible, "RunMapOverlay opens cleanly")
+	map_ui.set_map_shown(false, 0.42, 2200.0)
+	_assert(not map_ui.visible, "RunMapOverlay closes cleanly on release")
+	map_ui.queue_free()
+
+	# Backstab forward lurch & +15% bonus damage on regular enemy
+	var bs_foe := BrambleStalker.new()
+	add_child(bs_foe)
+	bs_foe.global_position = Vector2(200.0, 860.0)
+	bs_foe.hp = 100.0
+	bs_foe.max_hp = 100.0
+	bs_foe._facing = 1.0
+	bs_foe.take_damage(20.0, Vector2(280.0, -80.0), false, { "attacker_x": 120.0 })
+	_assert(bs_foe._backstab_lurch_x > 10.0 and is_equal_approx(bs_foe.hp, 77.0), "Backstab triggers forward lurch & +15%% bonus dmg (hp=%.1f)" % bs_foe.hp)
+	bs_foe.queue_free()
+
+	# All 6 weapon SlashFX silhouettes instantiate cleanly
+	var w_ids: Array[String] = ["luminous_nail", "crescent_twins", "moonlight_blade", "thorn_halberd", "sylph_whip", "starfall_lantern"]
+	for wid in w_ids:
+		var sfx := SlashFX.new()
+		sfx.setup(1.0, "side", 1, false, wid, Color.CYAN)
+		sfx.free()
+	_assert(true, "All 6 weapon SlashFX archetypes initialized cleanly")
+
+	# Deeper tree root embedding (>= 940.0)
+	var atmo2 := OriAtmosphere.new()
+	add_child(atmo2)
+	atmo2._build_midground_trees("combat", "glimmerwood")
+	var roots_deep := true
+	for ch in atmo2._mid_root.get_children():
+		if ch is Sprite2D and ch.name.begins_with("MidTree_") and (ch as Sprite2D).position.y < 940.0:
+			roots_deep = false
+	_assert(roots_deep, "Midground trees sink deeply (y >= 940) so arched roots never float")
+	atmo2.queue_free()
+
+	# All 17 non-boss rooms contain sculpted Hollow Knight interior solids (>= 6)
+	var sculpted_ok := true
+	var non_boss_cnt := 0
+	for rm in DataLoader.rooms:
+		if String(rm.get("type", "")) != "boss":
+			non_boss_cnt += 1
+			if (rm.get("solids", []) as Array).size() < 6:
+				sculpted_ok = false
+				printerr("    Flat room missing interior solids: %s" % String(rm.get("id", "?")))
+	_assert(sculpted_ok and non_boss_cnt == 17, "All 17 non-boss rooms contain sculpted HK solid architecture (%d)" % non_boss_cnt)

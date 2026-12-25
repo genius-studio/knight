@@ -66,6 +66,7 @@
 │   │   └── ExitPortal.gd
 │   ├── ui/
 │   │   ├── HUD.gd
+│   │   ├── RunMapOverlay.gd   # Hold M / LB semi-transparent 3-Act & room-progress route map
 │   │   ├── RelicChoiceUI.gd
 │   │   ├── ScrollChoiceUI.gd
 │   │   ├── MerchantUI.gd

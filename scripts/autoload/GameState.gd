@@ -104,6 +104,7 @@ var run_motes: int = 0
 var run_kills: int = 0
 var rooms_cleared: int = 0
 var run_bonus_flasks: int = 0
+var visited_rooms: Dictionary = {}
 var _osp_ready: bool = true
 var run_damage_taken: float = 0.0
 var damage_taken_by_room: Dictionary = {}
@@ -145,6 +146,10 @@ func _process(delta: float) -> void:
 		energy_regen_changed.emit(energy_regenerating)
 
 
+func mark_room_visited(d: int, idx: int, room_id: String) -> void:
+	visited_rooms["%d:%d" % [d, idx]] = room_id
+
+
 func set_room_combat_state(active: bool) -> void:
 	in_combat = active
 	if active:
@@ -165,6 +170,7 @@ func start_new_run(seed_value: int = 0) -> void:
 	run_kills = 0
 	rooms_cleared = 0
 	run_bonus_flasks = 0
+	visited_rooms.clear()
 	_osp_ready = true
 	run_damage_taken = 0.0
 	damage_taken_by_room.clear()

@@ -1,8 +1,25 @@
 {
   "ui": {
+    "combat": {
+      "backstab": "BACKSTAB!"
+    },
+    "map": {
+      "title": "ROUTE MAP",
+      "act_1": "Act I · Glimmerwood",
+      "act_2": "Act II · Glass Conservatory",
+      "act_3": "Act III · Ashen Spire",
+      "room_sanctuary": "Sanctuary",
+      "room_combat": "Combat",
+      "room_relic": "Shrine",
+      "room_boss": "Boss",
+      "you_are_here": "YOU ARE HERE",
+      "room_pos": "Current Room Position",
+      "branch_hint": "Alt Route",
+      "hold_hint": "Hold %s to view map • Release to close"
+    },
     "common": {
-      "hint_choose": "Move: Select  •  A / Enter: Confirm",
-      "hint_modal": "Move: Navigate  •  A / Enter: Select  •  B / Esc: Close"
+      "hint_choose": "WASD: Select  •  K / A: Confirm",
+      "hint_modal": "WASD: Navigate  •  K / A: Confirm  •  L / B: Back"
     },
     "curse_confirm": {
       "title": "CURSED CHEST",
@@ -26,7 +43,7 @@
       "cursed": "CURSED • %d KILLS LEFT",
       "osp_triggered": "LAST STAND! (1 HP)",
       "ascension_fmt": "ASC %d",
-      "controls_bar": "[%s] %s Move • %s Jump • %s Strike • %s Down Strike • %s Dash • %s Spell • %s Heal • %s Use • %s Pause",
+      "controls_bar": "[%s] %s Move • %s Jump • %s Strike • %s Down • %s Dash • %s Spell • %s Heal • %s Use • %s Map • %s Pause",
       "device_keyboard": "Keyboard",
       "device_touch": "Touch"
     },
@@ -59,7 +76,8 @@
       "act_heal": "Heal",
       "act_interact": "Interact",
       "act_swap_weapon": "Swap Weapon",
-      "controls_card": "Controls (%s)\nMove: %s  •  Jump / Double Jump: %s  •  Interact: %s\nAttack / Hold Charge Attack: %s  •  Down Strike: %s\nDash / Shadow Dash: %s\nSpells (33 Energy): %s Wave • ↑+%s Rising Blast • ↓+%s Ground Slam\nHeal: Tap %s Potion • Hold %s Heal",
+      "act_toggle_map": "Map",
+      "controls_card": "Controls (%s)\nMove: %s  •  Jump / Double Jump: %s  •  Interact: %s\nAttack / Hold Charge Attack: %s  •  Down Strike: %s\nDash: %s\nSpells (33 Energy): %s Wave • ↑+%s Rising Blast • ↓+%s Ground Slam\nHeal: Tap %s Potion • Hold %s Heal",
       "resume": "Resume",
       "restart": "Restart Run",
       "quit": "Quit Game"
@@ -166,7 +184,7 @@
       "portal_descend_fmt": "Descend to Depth %d"
     },
     "signposts": {
-      "combat_basics": "%s Attack / Hold for Charge Attack\n%s Down Strike  •  %s Shadow Dash",
+      "combat_basics": "%s Attack / Hold for Charge Attack\n%s Down Strike  •  %s Dash",
       "spells_basics": "Spells (Energy): %s Wave  •  ↑+%s Rising Blast\n↓+%s Ground Slam  •  Hold %s Heal",
       "wall_jump_parry": "Slide & %s to Wall-Jump to hidden ledges\nStrike golden glints with %s to Parry  •  %s Swap Weapon"
     }
@@ -278,7 +296,7 @@
     "crescent_twins": {
       "name": "Crescent Twins",
       "style": "Agile • Shadow Crit",
-      "desc": "Blistering twin moonlight blades. Deals critical strikes after Shadow Dash or behind foes."
+      "desc": "Blistering twin moonlight blades. Deals critical strikes after Dash or behind foes."
     },
     "moonlight_blade": {
       "name": "Moonlight Blade",

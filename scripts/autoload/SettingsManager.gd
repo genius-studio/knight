@@ -7,7 +7,7 @@ const SETTINGS_PATH := "user://settings.json"
 const KEY_LAYOUT_VERSION := 1
 const REBINDABLE_ACTIONS: Array[String] = [
 	"move_left", "move_right", "move_up", "move_down",
-	"jump", "attack", "pogo_attack", "dash", "skill", "heal", "interact", "swap_weapon"
+	"jump", "attack", "pogo_attack", "dash", "skill", "heal", "interact", "swap_weapon", "toggle_map"
 ]
 
 var locale: String = ""
@@ -26,8 +26,43 @@ var _default_key_events: Dictionary = {}
 
 func _ready() -> void:
 	_capture_default_keys()
+	_install_unified_ui_inputs()
 	load_settings()
 	_apply_key_bindings()
+
+
+func _ensure_ui_key(action: String, keycode: int) -> void:
+	if not InputMap.has_action(action):
+		return
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey and int((ev as InputEventKey).physical_keycode) == keycode:
+			return
+	var kev := InputEventKey.new()
+	kev.physical_keycode = keycode as Key
+	InputMap.action_add_event(action, kev)
+
+
+func _ensure_ui_joy_btn(action: String, button_index: int) -> void:
+	if not InputMap.has_action(action):
+		return
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadButton and int((ev as InputEventJoypadButton).button_index) == button_index:
+			return
+	var bev := InputEventJoypadButton.new()
+	bev.button_index = button_index as JoyButton
+	InputMap.action_add_event(action, bev)
+
+
+func _install_unified_ui_inputs() -> void:
+	# Global unified UI navigation: WASD + K/A confirm + L/B cancel
+	_ensure_ui_key("ui_up", KEY_W)
+	_ensure_ui_key("ui_down", KEY_S)
+	_ensure_ui_key("ui_left", KEY_A)
+	_ensure_ui_key("ui_right", KEY_D)
+	_ensure_ui_key("ui_accept", KEY_K)
+	_ensure_ui_joy_btn("ui_accept", JOY_BUTTON_A)
+	_ensure_ui_key("ui_cancel", KEY_L)
+	_ensure_ui_joy_btn("ui_cancel", JOY_BUTTON_B)
 
 
 func _capture_default_keys() -> void:

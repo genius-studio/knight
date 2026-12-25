@@ -741,6 +741,7 @@ func _update_controls_hint() -> void:
 		t.get_prompt("skill"),
 		t.get_prompt("heal"),
 		t.get_prompt("interact"),
+		t.get_prompt("toggle_map"),
 		t.get_prompt("pause"),
 	])
 

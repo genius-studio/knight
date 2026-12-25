@@ -7,6 +7,8 @@ var _player: Player
 var _camera: CameraRig
 
 var _hud: GameHUD
+var _map_overlay: RunMapOverlay
+var _current_room_width: float = 2200.0
 var _touch_ui: TouchControlsUI
 var _title_layer: CanvasLayer
 var _relic_ui: RelicChoiceUI
@@ -65,6 +67,8 @@ func _ready() -> void:
 
 	_hud = GameHUD.new()
 	add_child(_hud)
+	_map_overlay = RunMapOverlay.new()
+	add_child(_map_overlay)
 	_touch_ui = TouchControlsUI.new()
 	add_child(_touch_ui)
 	_player.interact_prompt_changed.connect(_hud.set_interact_prompt)
@@ -182,6 +186,15 @@ func _exit_tree() -> void:
 	if _camera != null:
 		_camera.clear_hitstop()
 	GlowTextureFactory.clear_cache()
+
+
+func _process(_delta: float) -> void:
+	if _map_overlay == null:
+		return
+	var modal_open := _in_title or get_tree().paused or _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _confirm_ui.visible or _codex_ui.visible or _run_end_ui.visible
+	var want_map := GameState.in_run and not modal_open and Input.is_action_pressed("toggle_map")
+	var ratio := clampf(_player.global_position.x / maxf(_current_room_width, 1.0), 0.0, 1.0) if (_player != null and is_instance_valid(_player)) else 0.5
+	_map_overlay.set_map_shown(want_map, ratio, _current_room_width)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -504,6 +517,8 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 	GameState.set_room_combat_state(_enemies_remaining > 0 and room_type != "sanctuary" and room_type != "relic")
 	AudioManager.set_combat_intensity(_enemies_remaining > 0 and room_type == "combat", 0.9)
 
+	_current_room_width = float(built["width"])
+	GameState.mark_room_visited(GameState.depth, idx, room_id)
 	_camera.set_bounds(float(built["width"]), float(built["height"]))
 	_player.reset_for_room(built["spawn"] as Vector2)
 	_camera.snap_to_target()

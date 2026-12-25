@@ -1,8 +1,25 @@
 {
   "ui": {
+    "combat": {
+      "backstab": "背击！"
+    },
+    "map": {
+      "title": "全局路线图",
+      "act_1": "第一章 · 微光森林",
+      "act_2": "第二章 · 琉璃温室",
+      "act_3": "第三章 · 烬光圣殿",
+      "room_sanctuary": "圣所",
+      "room_combat": "战斗",
+      "room_relic": "神庙",
+      "room_boss": "首领",
+      "you_are_here": "当前位置",
+      "room_pos": "当前房间进度",
+      "branch_hint": "备选分支",
+      "hold_hint": "按住 %s 查看地图 • 松开收起"
+    },
     "common": {
-      "hint_choose": "方向键：选择  •  A / 回车：确认",
-      "hint_modal": "方向键：移动  •  A / 回车：确认  •  B / Esc：关闭"
+      "hint_choose": "WASD：选择  •  K / A：确认",
+      "hint_modal": "WASD：移动  •  K / A：确认  •  L / B：返回"
     },
     "curse_confirm": {
       "title": "诅咒宝箱",
@@ -26,7 +43,7 @@
       "cursed": "诅咒中 • 还需击杀 %d",
       "osp_triggered": "绝境护体！(1 HP)",
       "ascension_fmt": "飞升 %d",
-      "controls_bar": "[%s] %s 移动 • %s 跳跃 • %s 斩击 • %s 下劈 • %s 冲刺 • %s 法术 • %s 治疗 • %s 交互 • %s 暂停",
+      "controls_bar": "[%s] %s 移动 • %s 跳 • %s 斩 • %s 下劈 • %s 冲刺 • %s 法术 • %s 治疗 • %s 交互 • %s 地图 • %s 暂停",
       "device_keyboard": "键盘",
       "device_touch": "触控"
     },
@@ -59,7 +76,8 @@
       "act_heal": "治疗",
       "act_interact": "交互",
       "act_swap_weapon": "切换武器",
-      "controls_card": "操作说明（%s）\n移动：%s  •  跳跃/二段跳：%s  •  交互：%s\n攻击 / 长按蓄力斩：%s  •  下劈：%s\n冲刺 / 暗影冲刺：%s\n法术（33 能量）：%s 能量波 • ↑+%s 升空冲击 • ↓+%s 下砸冲击\n治疗：短按 %s 治疗药水 • 长按 %s 蓄力回血",
+      "act_toggle_map": "地图",
+      "controls_card": "操作说明（%s）\n移动：%s  •  跳跃/二段跳：%s  •  交互：%s\n攻击 / 长按蓄力斩：%s  •  下劈：%s\n冲刺：%s\n法术（33 能量）：%s 能量波 • ↑+%s 升空冲击 • ↓+%s 下砸冲击\n治疗：短按 %s 治疗药水 • 长按 %s 蓄力回血",
       "resume": "继续游戏",
       "restart": "重新开始",
       "quit": "退出游戏"
@@ -166,7 +184,7 @@
       "portal_descend_fmt": "深入第 %d 层"
     },
     "signposts": {
-      "combat_basics": "%s 攻击 / 长按蓄力斩\n%s 下劈  •  %s 暗影冲刺",
+      "combat_basics": "%s 攻击 / 长按蓄力斩\n%s 下劈  •  %s 冲刺",
       "spells_basics": "能量法术：%s 能量波  •  ↑+%s 升空冲击\n↓+%s 下砸冲击  •  长按 %s 蓄力回血",
       "wall_jump_parry": "贴墙按 %s 蹬墙跳探索高台密室\n金色闪光时按 %s 拼刀弹反  •  %s 切换副武器"
     }
@@ -278,7 +296,7 @@
     "crescent_twins": {
       "name": "弦月双刃",
       "style": "敏捷 • 暗影暴击",
-      "desc": "迅疾的月光双匕首，暗影冲刺后或从背后袭击敌人时必定暴击。"
+      "desc": "迅疾的月光双匕首，冲刺后或从背后袭击敌人时必定暴击。"
     },
     "moonlight_blade": {
       "name": "月光大剑",

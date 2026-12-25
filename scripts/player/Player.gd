@@ -292,8 +292,8 @@ func _physics_process(delta: float) -> void:
 		if absf(move_x) > 0.12 and _wall_jump_lock <= 0.0 and _swing_facing_lock <= 0.0 and _hurt_lock_timer <= 0.0 and not _is_dashing and not _is_diving:
 			facing = 1.0 if move_x > 0.0 else -1.0
 
-		# Interact priority
-		if Input.is_action_just_pressed("interact"):
+		# Interact priority (guard so ↑ gamepad interact never hijacks Up-Slash or Rising Blast)
+		if Input.is_action_just_pressed("interact") and not Input.is_action_pressed("attack") and not Input.is_action_pressed("skill"):
 			var target := _get_nearest_interactable()
 			if target != null and target.has_method("interact"):
 				target.interact(self)

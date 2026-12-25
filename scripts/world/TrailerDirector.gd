@@ -86,7 +86,7 @@ func run(main: Node2D) -> void:
 	_camera.zoom = Vector2(1.0, 1.0)
 	_camera.snap_to_target()
 	await _fade_frames(24, 1.0, 0.0)
-	_set_caption("Precision Movement", "Double Jump  ·  Shadow Dash")
+	_set_caption("Precision Movement", "Double Jump  ·  Dash")
 
 	# Sprint right & leap into Monarch Wings double/triple jump arc!
 	_press("move_right")

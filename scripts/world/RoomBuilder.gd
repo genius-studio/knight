@@ -367,7 +367,24 @@ static func _build_solid_block(
 		poly.color = Color(0.032, 0.082, 0.118, 1.0)
 	parent.add_child(poly)
 
-	if y >= 650.0 and y <= 920.0 and w >= 180.0:
+	# Crisp dark carved masonry outline for interior sculpted stone terraces, pillars & buttresses
+	if y > -20.0 and h < 900.0 and w < 1800.0:
+		var outline := Line2D.new()
+		outline.points = PackedVector2Array([
+			Vector2(x, y + h), Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h)
+		])
+		outline.width = 2.0
+		outline.default_color = Color(0.02, 0.05, 0.09, 0.65)
+		outline.z_index = 1
+		parent.add_child(outline)
+		var hi := Line2D.new()
+		hi.points = PackedVector2Array([Vector2(x + 2.0, y + h), Vector2(x + 2.0, y + 2.0)])
+		hi.width = 1.4
+		hi.default_color = Color(0.55, 0.88, 0.92, 0.14)
+		hi.z_index = 1
+		parent.add_child(hi)
+
+	if y >= 240.0 and y <= 940.0 and w >= 120.0 and h >= 32.0:
 		# Drape painterly glowing moss trim strip seamlessly along floor edge
 		if moss_trim != null:
 			var ts := moss_trim.get_size()
