@@ -92,4 +92,4 @@ func open_summary(victory: bool, summary: Dictionary) -> void:
 	_last_summary = summary.duplicate()
 	_render()
 	visible = true
-	_retry_btn.grab_focus()
+	_retry_btn.call_deferred("grab_focus")

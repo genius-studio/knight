@@ -134,6 +134,8 @@ static func build_room(
 		var cc: Array = room_data["cursed_chest"]
 		var chest := CursedChest.new()
 		chest.position = Vector2(float(cc[0]), float(cc[1]))
+		if callbacks.has("on_curse_prompt_requested"):
+			chest.curse_prompt_requested.connect(callbacks["on_curse_prompt_requested"])
 		if callbacks.has("on_curse_accepted"):
 			chest.curse_accepted.connect(callbacks["on_curse_accepted"])
 		world_root.add_child(chest)

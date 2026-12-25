@@ -43,7 +43,14 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _rebinding_action == "" or not visible:
+	if not visible:
+		return
+	if _rebinding_action == "":
+		if event.is_action_pressed("ui_cancel"):
+			AudioManager.play_sfx("ui_move", -4.0, 0.0)
+			visible = false
+			resumed.emit()
+			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var kev := event as InputEventKey

@@ -15,7 +15,9 @@ var _merchant_ui: MerchantUI
 var _upgrade_ui: UpgradeUI
 var _pause_ui: PauseUI
 var _codex_ui: CodexUI
+var _confirm_ui: ConfirmChoiceUI
 var _run_end_ui: RunEndUI
+var _pending_curse_chest: CursedChest = null
 
 var _exit_portals: Array[ExitPortal] = []
 var _current_pedestal: RelicPedestal = null
@@ -86,6 +88,23 @@ func _ready() -> void:
 	_upgrade_ui = UpgradeUI.new()
 	_upgrade_ui.closed.connect(_on_overlay_closed)
 	add_child(_upgrade_ui)
+
+	_confirm_ui = ConfirmChoiceUI.new()
+	_confirm_ui.confirmed.connect(func():
+		var chest := _pending_curse_chest
+		_pending_curse_chest = null
+		if chest != null and is_instance_valid(chest):
+			chest.accept_curse(_player)
+		else:
+			get_tree().paused = false
+			_hud.set_prompt_suppressed(false)
+	)
+	_confirm_ui.cancelled.connect(func():
+		_pending_curse_chest = null
+		get_tree().paused = false
+		_hud.set_prompt_suppressed(false)
+	)
+	add_child(_confirm_ui)
 
 	_pause_ui = PauseUI.new()
 	_pause_ui.resumed.connect(_on_pause_resumed)
@@ -176,7 +195,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_codex_ui.visible = false
 			_pause_ui.open_pause()
 			return
-		if _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _run_end_ui.visible:
+		if _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _confirm_ui.visible or _run_end_ui.visible:
 			return
 		if get_tree().paused:
 			_on_pause_resumed()
@@ -392,6 +411,8 @@ func _start_fresh_run() -> void:
 	_upgrade_ui.visible = false
 	_scroll_ui.visible = false
 	_merchant_ui.visible = false
+	_confirm_ui.visible = false
+	_pending_curse_chest = null
 	_merchant_ui.reset_stock()
 	_hud.set_prompt_suppressed(false)
 	_in_title = false
@@ -452,6 +473,7 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 		"on_curse_accepted": _on_curse_accepted,
 		"on_challenge_won": _on_challenge_won,
 		"on_reward_door_opened": _on_reward_door_opened,
+		"on_curse_prompt_requested": _on_curse_prompt_requested,
 		"on_merchant_opened": _on_merchant_opened,
 		"on_altar_opened": _on_altar_opened,
 		"on_lore_read": func(lore_id: String): _hud.show_lore(lore_id),
@@ -605,6 +627,18 @@ func _on_scroll_chosen(stat_name: String) -> void:
 		_current_scroll_ped = null
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
+
+
+func _on_curse_prompt_requested(chest: CursedChest) -> void:
+	_pending_curse_chest = chest
+	get_tree().paused = true
+	_hud.set_prompt_suppressed(true)
+	_confirm_ui.open_confirm(
+		LocaleManager.t("ui.curse_confirm.title", "CURSED CHEST"),
+		LocaleManager.t("ui.curse_confirm.body", ""),
+		LocaleManager.t("ui.curse_confirm.accept", "Accept Curse"),
+		LocaleManager.t("ui.curse_confirm.cancel", "Leave")
+	)
 
 
 func _on_curse_accepted(_chest: CursedChest) -> void:

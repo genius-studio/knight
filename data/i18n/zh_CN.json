@@ -1,5 +1,15 @@
 {
   "ui": {
+    "common": {
+      "hint_choose": "方向键：选择  •  A / 回车：确认",
+      "hint_modal": "方向键：移动  •  A / 回车：确认  •  B / Esc：关闭"
+    },
+    "curse_confirm": {
+      "title": "诅咒宝箱",
+      "body": "开启可获得：史诗遗物 + 力量卷轴 + 40 微光。\n代价：承受诅咒，需连续击杀 2 名敌人解咒（期间受击即致命）。",
+      "accept": "接受诅咒",
+      "cancel": "暂不开启"
+    },
     "title": {
       "main": "K N I G H T",
       "subtitle": "微光之渊  ✦  展会体验版",

@@ -1,5 +1,15 @@
 {
   "ui": {
+    "common": {
+      "hint_choose": "Move: Select  •  A / Enter: Confirm",
+      "hint_modal": "Move: Navigate  •  A / Enter: Select  •  B / Esc: Close"
+    },
+    "curse_confirm": {
+      "title": "CURSED CHEST",
+      "body": "Open to claim an Epic Relic, a Power Scroll & +40 Motes.\nCurse: Next 2 kills must be taken without being hit (1-hit lethal while cursed).",
+      "accept": "Accept Curse",
+      "cancel": "Leave"
+    },
     "title": {
       "main": "K N I G H T",
       "subtitle": "Glimmerwood Depths  ✦  Exhibition Slice",

@@ -82,6 +82,13 @@ func _build_ui() -> void:
 	)
 	vb.add_child(_close_btn)
 
+	var hint := Label.new()
+	hint.text = LocaleManager.t("ui.common.hint_modal", "Move: Navigate  •  A / Enter: Select  •  B / Esc: Close")
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color(0.76, 0.84, 0.88, 0.78))
+	vb.add_child(hint)
+
 
 func reset_stock() -> void:
 	_relic_sold = false
@@ -92,7 +99,17 @@ func reset_stock() -> void:
 func open_shop() -> void:
 	_rebuild()
 	visible = true
-	_close_btn.grab_focus()
+	_close_btn.call_deferred("grab_focus")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		visible = false
+		closed.emit()
+		get_viewport().set_input_as_handled()
 
 
 func _rebuild() -> void:

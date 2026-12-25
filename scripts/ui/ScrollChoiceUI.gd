@@ -47,6 +47,13 @@ func _build_ui() -> void:
 	_row.add_theme_constant_override("separation", 26)
 	vb.add_child(_row)
 
+	var hint_lbl := Label.new()
+	hint_lbl.text = LocaleManager.t("ui.common.hint_choose", "Move: Select  •  A / Enter: Confirm")
+	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_lbl.add_theme_font_size_override("font_size", 14)
+	hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.88, 0.80))
+	vb.add_child(hint_lbl)
+
 	_rebuild_cards()
 
 
@@ -64,6 +71,7 @@ func _rebuild_cards() -> void:
 		{ "id": "tactics", "col": Color("#a98ae8") },
 		{ "id": "survival", "col": Color("#6cd9a0") },
 	]
+	var buttons: Array[Button] = []
 	for d in defs:
 		var sid := String(d["id"])
 		var col: Color = d["col"]
@@ -158,16 +166,33 @@ func _rebuild_cards() -> void:
 			scroll_chosen.emit(sid)
 		)
 		cvb.add_child(btn)
+		buttons.append(btn)
 		if _first_btn == null:
 			_first_btn = btn
 		_row.add_child(outer)
+
+	for i in range(buttons.size()):
+		if i > 0:
+			buttons[i].focus_neighbor_left = buttons[i - 1].get_path()
+		if i + 1 < buttons.size():
+			buttons[i].focus_neighbor_right = buttons[i + 1].get_path()
 
 
 func open_scroll() -> void:
 	_rebuild_cards()
 	visible = true
 	if _first_btn != null:
-		_first_btn.grab_focus()
+		_first_btn.call_deferred("grab_focus")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed("ui_accept") and _first_btn != null:
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused == null or not (focused is Button):
+			_first_btn.grab_focus()
+			get_viewport().set_input_as_handled()
 
 
 class ScrollCrestWidget extends Control:

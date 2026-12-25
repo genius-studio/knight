@@ -48,6 +48,13 @@ func _build_ui() -> void:
 	_cards_row.add_theme_constant_override("separation", 28)
 	vbox.add_child(_cards_row)
 
+	var hint_lbl := Label.new()
+	hint_lbl.text = LocaleManager.t("ui.common.hint_choose", "Move: Select  •  A / Enter: Confirm")
+	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_lbl.add_theme_font_size_override("font_size", 14)
+	hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.88, 0.80))
+	vbox.add_child(hint_lbl)
+
 
 func open_choices(choices: Array) -> void:
 	_last_choices = choices.duplicate()
@@ -56,6 +63,7 @@ func open_choices(choices: Array) -> void:
 		c.queue_free()
 	_first_button = null
 
+	var buttons: Array[Button] = []
 	for r in choices:
 		var rid := String(r["id"])
 		var col := Color(String(r.get("color", "#5ef2ff")))
@@ -111,11 +119,28 @@ func open_choices(choices: Array) -> void:
 			relic_chosen.emit(rid)
 		)
 		vb.add_child(btn)
+		buttons.append(btn)
 		if _first_button == null:
 			_first_button = btn
 
 		_cards_row.add_child(card)
 
+	for i in range(buttons.size()):
+		if i > 0:
+			buttons[i].focus_neighbor_left = buttons[i - 1].get_path()
+		if i + 1 < buttons.size():
+			buttons[i].focus_neighbor_right = buttons[i + 1].get_path()
+
 	visible = true
 	if _first_button != null:
-		_first_button.grab_focus()
+		_first_button.call_deferred("grab_focus")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed("ui_accept") and _first_button != null:
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused == null or not (focused is Button):
+			_first_button.grab_focus()
+			get_viewport().set_input_as_handled()

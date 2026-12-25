@@ -9,6 +9,7 @@ var color: Color = Color(1.0, 0.28, 0.56, 1.0)
 var deflected: bool = false
 var player_ref: Player = null
 var _pulse: float = 0.0
+var _homing_target: Node2D = null
 
 
 func _ready() -> void:
@@ -18,19 +19,60 @@ func _ready() -> void:
 	material = add_mat
 
 
+func _pick_deflect_target(dir_x: float) -> Node2D:
+	if not is_inside_tree():
+		return null
+	var best_dir: Node2D = null
+	var best_dir_d := INF
+	var best_any: Node2D = null
+	var best_any_d := INF
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or not (e is Node2D):
+			continue
+		var en := e as Node2D
+		var d := global_position.distance_to(en.global_position + Vector2(0, -44.0))
+		if d < best_any_d:
+			best_any_d = d
+			best_any = en
+		var dx := en.global_position.x - global_position.x
+		if (dir_x >= 0.0 and dx >= -40.0) or (dir_x < 0.0 and dx <= 40.0):
+			if d < best_dir_d:
+				best_dir_d = d
+				best_dir = en
+	return best_dir if best_dir != null else best_any
+
+
+func _get_enemy_center(e: Node2D) -> Vector2:
+	var h := 44.0
+	if e is EnemyBase:
+		h = maxf(44.0, (e as EnemyBase).hit_radius * 0.9)
+	return e.global_position + Vector2(0.0, -h)
+
+
 func deflect(dir_x: float) -> void:
 	if deflected:
 		return
 	deflected = true
-	remove_from_group("enemy_projectiles")
-	velocity = Vector2(dir_x * 680.0, -40.0)
+	if is_inside_tree():
+		remove_from_group("enemy_projectiles")
+	_homing_target = _pick_deflect_target(dir_x)
+	if _homing_target != null and is_instance_valid(_homing_target):
+		var target_pos := _get_enemy_center(_homing_target)
+		var dir := (target_pos - global_position).normalized()
+		velocity = dir * 760.0 if dir.length_squared() > 0.01 else Vector2(dir_x * 760.0, 0.0)
+	else:
+		velocity = Vector2(dir_x * 720.0, 0.0)
 	color = Color(0.35, 0.98, 1.0, 1.0)
 	damage *= 2.2
-	life = 1.6
+	life = 2.2
 
 
 func _process(delta: float) -> void:
 	_pulse += delta * 9.0
+	if deflected and _homing_target != null and is_instance_valid(_homing_target):
+		var desired := (_get_enemy_center(_homing_target) - global_position).normalized()
+		if desired.length_squared() > 0.01:
+			velocity = velocity.lerp(desired * 760.0, minf(1.0, delta * 8.0))
 	global_position += velocity * delta
 	life -= delta
 	if life <= 0.0:
@@ -41,9 +83,12 @@ func _process(delta: float) -> void:
 	if deflected:
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if is_instance_valid(e) and e is Node2D:
-				if global_position.distance_to((e as Node2D).global_position + Vector2(0, -28)) <= 40.0:
-					if e.has_method("take_damage"):
-						e.take_damage(damage, velocity.normalized() * 240.0, true, {})
+				var en := e as Node2D
+				var e_rad := (float((en as EnemyBase).hit_radius) + radius + 24.0) if en is EnemyBase else (radius + 48.0)
+				var e_center := en.global_position + Vector2(0.0, -maxf(38.0, e_rad * 0.65))
+				if global_position.distance_to(e_center) <= e_rad:
+					if en.has_method("take_damage"):
+						en.take_damage(damage, velocity.normalized() * 240.0, true, {})
 					queue_free()
 					return
 	else:

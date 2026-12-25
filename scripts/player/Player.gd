@@ -416,11 +416,13 @@ func _physics_process(delta: float) -> void:
 			_spawn_dust_burst(global_position, int(lerpf(5.0, 12.0, impact)))
 			if impact > 0.78 and camera_rig != null:
 				camera_rig.add_shake(0.18, Vector2.DOWN)
-		elif absf(move_x) > 0.25 and not _is_dashing:
+		elif absf(move_x) > 0.25 and absf(get_real_velocity().x) > 35.0 and not _is_dashing:
 			_footstep_timer -= delta
 			if _footstep_timer <= 0.0:
 				_footstep_timer = 0.24
 				AudioManager.play_sfx("footstep", -11.0, 0.14)
+		else:
+			_footstep_timer = 0.08
 		_coyote_timer = COYOTE_TIME
 		_jump_cut_active = false
 		_jumps_left = 2 + int(mods["extra_jumps"])
@@ -773,6 +775,7 @@ func _evaluate_active_slash() -> void:
 
 	var hit_center := global_position + offset
 	var hit_anything := false
+	var hit_enemy := false
 	var pogo_hit := false
 	var parried := false
 
@@ -824,6 +827,7 @@ func _evaluate_active_slash() -> void:
 			if e.has_method("take_damage"):
 				e.take_damage(final_dmg, kb, is_crit, hit_info)
 				hit_anything = true
+				hit_enemy = true
 				if slash_type == "down":
 					pogo_hit = true
 				# Energy gain on melee hit + mark combat activity + Survival-scaled Rally recovery
@@ -870,7 +874,7 @@ func _evaluate_active_slash() -> void:
 			if float(mods["pogo_energy_gain"]) > 0.0:
 				GameState.add_soul(float(mods["pogo_energy_gain"]))
 			AudioManager.play_sfx("pogo_bounce", -3.0, 0.05)
-		elif slash_type == "side" and not parried and not is_dash_slash and not bool(_active_slash["recoil_applied"]):
+		elif slash_type == "side" and hit_enemy and not parried and not is_dash_slash and not bool(_active_slash["recoil_applied"]):
 			# Crisp horizontal nail recoil scaled by swing weight
 			_active_slash["recoil_applied"] = true
 			_recoil_timer = 0.085

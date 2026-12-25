@@ -475,6 +475,30 @@ func _test_phase2_and_3() -> void:
 	_assert(e_shield.hp == s_hp and e_shield._elite_shield > 0.0, "Shielded elite absorbs incoming damage before HP")
 	e_shield.free()
 
+	# Wave 1 P0 fixes: CursedChest confirm-safe & airborne EnemyProjectile deflect aiming
+	GameState.curse_remaining = 0
+	var cc := CursedChest.new()
+	var dummy_p := Player.new()
+	cc.interact(dummy_p)
+	_assert(not cc.used and GameState.curse_remaining == 0, "CursedChest.interact() awaits confirmation before cursing")
+	cc.accept_curse(dummy_p)
+	_assert(cc.used and GameState.curse_remaining == 2, "CursedChest.accept_curse() applies curse cleanly")
+	cc.free()
+	dummy_p.free()
+
+	var boss_dummy := EnemyBase.new()
+	boss_dummy.add_to_group("enemies")
+	boss_dummy.hit_radius = 64.0
+	boss_dummy.global_position = Vector2(500.0, 860.0)
+	add_child(boss_dummy)
+	var proj := EnemyProjectile.new()
+	proj.global_position = Vector2(240.0, 620.0)
+	add_child(proj)
+	proj.deflect(1.0)
+	_assert(proj.deflected and proj.velocity.y > 100.0 and proj.velocity.x > 100.0, "Airborne projectile deflect aims downward toward Boss")
+	proj.free()
+	boss_dummy.free()
+
 	# Synergies & weapon affixes math
 	var saved_meta := GameState.serialize_meta()
 	GameState.start_new_run(777)

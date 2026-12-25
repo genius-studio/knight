@@ -1,6 +1,7 @@
 class_name CursedChest
 extends Area2D
 
+signal curse_prompt_requested(chest: CursedChest)
 signal curse_accepted(chest: CursedChest)
 
 var used: bool = false
@@ -40,11 +41,18 @@ func get_prompt_text() -> String:
 	return "%s  %s" % [InputDeviceTracker.get_prompt("interact"), LocaleManager.t("ui.prompts.cursed_chest", "Cursed Chest (+Epic Relic, +Scroll, 2-Kill Curse)")]
 
 
-func interact(player: Player) -> void:
+func interact(_player: Player) -> void:
+	if used:
+		return
+	curse_prompt_requested.emit(self)
+
+
+func accept_curse(player: Player = null) -> void:
 	if used:
 		return
 	used = true
-	player.unregister_interactable(self)
+	if player != null:
+		player.unregister_interactable(self)
 	AudioManager.play_sfx("curse_accept", -1.5, 0.03)
 	GameState.apply_curse(2)
 	GameState.add_motes(40)
