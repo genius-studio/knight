@@ -398,8 +398,10 @@ func _update_locale_text() -> void:
 		_vsync_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.vsync", "VSync"), on_s if SettingsManager.vsync_enabled else off_s]
 		var fps_lbl := LocaleManager.t("ui.pause.fps_uncapped", "Uncapped") if SettingsManager.fps_cap == 0 else "%d FPS" % SettingsManager.fps_cap
 		_fps_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.fps_cap", "FPS Cap"), fps_lbl]
-		_quality_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.quality", "Graphics Quality"), SettingsManager.graphics_quality.to_upper()]
-		_contrast_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.high_contrast", "High Contrast"), on_s if SettingsManager.colorblind_high_contrast else off_s]
+		var q_lbl := LocaleManager.t("ui.pause.q_" + SettingsManager.graphics_quality, SettingsManager.graphics_quality.to_upper())
+		_quality_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.quality", "Graphics Quality"), q_lbl]
+		# Hide dead high-contrast toggle until a dedicated post-process shader is implemented
+		_contrast_btn.visible = false
 	_update_tab_state()
 	_master_lbl.text = LocaleManager.t("ui.pause.master", "Master")
 	_music_lbl.text = LocaleManager.t("ui.pause.music", "Music")

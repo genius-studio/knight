@@ -111,7 +111,7 @@ func _rebuild_cards() -> void:
 		outer.custom_minimum_size = Vector2(276, 344)
 		var ost := StyleBoxFlat.new()
 		ost.bg_color = Color(0.035, 0.075, 0.125, 0.95)
-		ost.border_color = col.lerp(Color(0.86, 0.76, 0.50), 0.35)
+		ost.border_color = col.lerp(Color(0.32, 0.42, 0.50), 0.45)
 		ost.set_border_width_all(2)
 		ost.set_corner_radius_all(4)
 		ost.shadow_color = Color(0.0, 0.0, 0.0, 0.52)

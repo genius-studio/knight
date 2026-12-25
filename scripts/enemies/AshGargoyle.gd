@@ -117,7 +117,7 @@ func _physics_process(delta: float) -> void:
 					_state = State.TELEGRAPH_MORTAR
 					_state_timer = _telegraph_time
 					_telegraph_color = Color(1.0, 0.68, 0.28, 1.0)
-					AudioManager.play_sfx("telegraph_ranged", -3.8, -0.14)
+					AudioManager.play_sfx("telegraph_ranged", -3.8, 0.04, 0.86)
 
 		State.TELEGRAPH_MORTAR:
 			velocity = velocity.lerp(Vector2.ZERO, minf(1.0, delta * 8.0))
@@ -148,7 +148,7 @@ func _physics_process(delta: float) -> void:
 			if is_on_floor() or _state_timer <= 0.0:
 				if player_ref.camera_rig != null:
 					player_ref.camera_rig.add_shake(0.32, Vector2.DOWN)
-				AudioManager.play_sfx("hit_crit", -4.5, -0.22)
+				AudioManager.play_sfx("hit_crit", -4.5, 0.04, 0.78)
 				_fire_ground_embers()
 				_state = State.RECOVER
 				_state_timer = 0.72

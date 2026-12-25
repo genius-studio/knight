@@ -8,6 +8,7 @@ var _cd: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("pogo_hazards")
 	collision_layer = 64
 	collision_mask = 4
 	var col := CollisionShape2D.new()
@@ -28,12 +29,20 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func take_hit(_dmg: float) -> void:
+	_squash = 1.0
+	AudioManager.play_sfx("pogo_bounce", -3.0, 0.08)
+
+
 func _on_body_entered(body: Node) -> void:
 	if _cd > 0.0 or not (body is Player):
 		return
 	_cd = 0.24
 	_squash = 1.0
 	var p := body as Player
+	p._is_dashing = false
+	p._is_shade_dashing = false
+	p._is_diving = false
 	p.velocity.y = bounce_velocity
 	p._jump_cut_active = false
 	p._air_dash_available = true

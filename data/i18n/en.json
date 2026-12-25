@@ -49,7 +49,15 @@
       "ascension_fmt": "ASC %d",
       "controls_bar": "[%s] %s Move • %s Jump • %s Strike • %s Down • %s Dash • %s Spell • %s Heal • %s Use • %s Map • %s Pause",
       "device_keyboard": "Keyboard",
-      "device_touch": "Touch"
+      "device_touch": "Touch",
+      "scroll_abbr": {
+        "b": "B",
+        "t": "T",
+        "s": "S",
+        "g": "G",
+        "p": "P",
+        "v": "V"
+      }
     },
     "pause": {
       "title": "PAUSED",
@@ -96,7 +104,10 @@
       "quality": "Graphics Quality",
       "high_contrast": "High Contrast",
       "opt_on": "On",
-      "opt_off": "Off"
+      "opt_off": "Off",
+      "q_high": "High",
+      "q_medium": "Medium",
+      "q_low": "Low"
     },
     "codex": {
       "title": "✦  SANCTUARY ARCHIVE  ✦",
@@ -399,51 +410,51 @@
     },
     "thunder_pogo": {
       "name": "Thunder Sole",
-      "description": "Down Strikes deal +28% damage and restore +8 Energy."
+      "desc": "Down Strikes deal +28% damage and restore +8 Energy."
     },
     "vampiric_frenzy": {
       "name": "Sanguine Pulse",
-      "description": "+4 HP healed per kill and +20% bleed DPS, but -10% Max HP."
+      "desc": "+4 HP healed per kill and +20% bleed DPS, but -10% Max HP."
     },
     "aegis_counter": {
       "name": "Aegis Sigil",
-      "description": "Parrying restores +10 HP and boosts Rally recovery."
+      "desc": "Parrying restores +10 HP and boosts Rally recovery."
     },
     "glass_cannon_sigil": {
       "name": "Shattered Crest",
-      "description": "+40% all damage, but +28% damage taken."
+      "desc": "+40% all damage, but +28% damage taken."
     },
     "blink_reservoir": {
       "name": "Shadow Vessel",
-      "description": "Shadow Dash restores +12 Energy and lowers dash cooldown by 12%."
+      "desc": "Shadow Dash restores +12 Energy and lowers dash cooldown by 12%."
     },
     "berserk_band": {
       "name": "Crimson Vow",
-      "description": "+26% damage while below 50% HP and +25% Rally recovery."
+      "desc": "+26% damage while below 50% HP and +25% Rally recovery."
     },
     "venom_nova": {
       "name": "Blight Seed",
-      "description": "Slain foes erupt in a toxic cloud (32 dmg + poison)."
+      "desc": "Slain foes erupt in a toxic cloud (32 dmg + poison)."
     },
     "solar_mantle": {
       "name": "Solar Mantle",
-      "description": "+18% spell damage and grants +1.2s damage ward after casting."
+      "desc": "+18% spell damage and grants +1.2s damage ward after casting."
     },
     "cursed_chalice": {
       "name": "Cursed Chalice",
-      "description": "+1 Max Healing Potion & +35% cursed damage, but -15% Max HP."
+      "desc": "+1 Max Healing Potion & +35% cursed damage, but -15% Max HP."
     },
     "twin_spirit": {
       "name": "Twin Conduit",
-      "description": "Energy Wave chains to +2 extra foes and refunds +8 Energy."
+      "desc": "Energy Wave chains to +2 extra foes and refunds +8 Energy."
     },
     "stone_anchor": {
       "name": "Basalt Anchor",
-      "description": "+25% Max HP and +35% Wall-Slam damage, but -6% move speed."
+      "desc": "+25% Max HP and +35% Wall-Slam damage, but -6% move speed."
     },
     "phoenix_feather": {
       "name": "Phoenix Plume",
-      "description": "Once per run, lethal damage instead revives you at 45% HP."
+      "desc": "Once per run, lethal damage instead revives you at 45% HP."
     }
   },
   "weapons": {
@@ -495,17 +506,17 @@
     "astral_spear": {
       "name": "Astral Spear",
       "style": "Piercing • Air Crit",
-      "description": "Star-forged lance built for towering reach, precise crits, and effortless pogo chains."
+      "desc": "Star-forged lance built for towering reach, precise crits, and effortless pogo chains."
     },
     "sun_chakram": {
       "name": "Sun Chakram",
       "style": "Rapid • Shield Pierce",
-      "description": "Blazing golden ring that whips through guards and builds rapid Energy bursts."
+      "desc": "Blazing golden ring that whips through guards and builds rapid Energy bursts."
     },
     "void_sawblade": {
       "name": "Void Sawblade",
       "style": "Shred • Heavy Bleed",
-      "description": "Serrated abyssal blade that carves armor apart and leaves grievous bleeding wounds."
+      "desc": "Serrated abyssal blade that carves armor apart and leaves grievous bleeding wounds."
     }
   },
   "upgrades": {
@@ -547,15 +558,15 @@
     },
     "boss_slayer": {
       "name": "Giant's Bane",
-      "description": "+10% damage against Bosses & Mini-Bosses per rank."
+      "desc": "+10% damage against Bosses & Mini-Bosses per rank."
     },
     "second_wind": {
       "name": "Mender's Draft",
-      "description": "+15% Healing Potion restoration per rank."
+      "desc": "+15% Healing Potion restoration per rank."
     },
     "starting_gold": {
       "name": "Wayfarer's Purse",
-      "description": "Start every run with +25 Run Motes per rank."
+      "desc": "Start every run with +25 Run Motes per rank."
     }
   },
   "rooms": {

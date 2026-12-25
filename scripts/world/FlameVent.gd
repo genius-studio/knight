@@ -30,9 +30,9 @@ func _ready() -> void:
 	_cycle_time = fmod(maxf(0.0, phase_offset), CYCLE_TOTAL)
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(52.0, jet_height)
+	shape.size = Vector2(28.0, jet_height * 0.88)
 	col.shape = shape
-	col.position = Vector2(0.0, -jet_height * 0.5)
+	col.position = Vector2(0.0, -jet_height * 0.44)
 	add_child(col)
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
@@ -53,6 +53,7 @@ func is_erupting() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	var prev_state := _state
 	_cycle_time = fmod(_cycle_time + delta, CYCLE_TOTAL)
 	if _damage_cd > 0.0:
 		_damage_cd = maxf(0.0, _damage_cd - delta)
@@ -60,8 +61,12 @@ func _physics_process(delta: float) -> void:
 		_state = VentState.IDLE
 	elif _cycle_time < IDLE_DUR + TELEGRAPH_DUR:
 		_state = VentState.TELEGRAPH
+		if prev_state != VentState.TELEGRAPH:
+			AudioManager.play_sfx("telegraph_ranged", -8.0, 0.04, 0.78)
 	else:
 		_state = VentState.ERUPT
+		if prev_state != VentState.ERUPT:
+			AudioManager.play_sfx("slam_impact", -7.5, 0.06, 1.15)
 		if _inside_player != null and is_instance_valid(_inside_player) and _damage_cd <= 0.0:
 			_damage_cd = 0.55
 			var push_dir := 1.0 if _inside_player.global_position.x >= global_position.x else -1.0

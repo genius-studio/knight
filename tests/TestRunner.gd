@@ -1441,3 +1441,14 @@ func _test_milestone_c_expansion() -> void:
 			pk_room_count += 1
 	_assert(pk_room_count >= 6, "At least 6 tall rooms host optional parkour rewards (%d)" % pk_room_count)
 	_assert(FileAccess.file_exists("res://docs/LESSONS.md") and FileAccess.file_exists("res://docs/OVERVIEW.md") and FileAccess.file_exists("res://docs/ROADMAP.md"), "Three core developer docs exist: LESSONS / OVERVIEW / ROADMAP")
+	# Ensure every relic/weapon/upgrade i18n entry uses "desc" (never "description") so zh_CN never falls back to English
+	var desc_ok := true
+	for cat_name in ["relics", "weapons", "upgrades"]:
+		var list_data: Array = DataLoader.relics if cat_name == "relics" else (DataLoader.weapons if cat_name == "weapons" else DataLoader.upgrades)
+		for entry in list_data:
+			var eid := String(entry["id"])
+			var localized_desc := LocaleManager.entity_field(cat_name, eid, "desc", "")
+			if localized_desc == "" or localized_desc == "%s.%s.desc" % [cat_name, eid]:
+				desc_ok = false
+				printerr("    Missing i18n desc for %s.%s" % [cat_name, eid])
+	_assert(desc_ok, "All 40 relics, 12 weapons & 12 upgrades define localized 'desc' keys")

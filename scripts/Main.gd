@@ -159,8 +159,8 @@ func _ready() -> void:
 	_build_fade_overlay()
 	LocaleManager.locale_changed.connect(func(_l): _refresh_title_locale())
 
-	# Boot into shimmering Sanctuary for live animated title backdrop
-	GameState.start_new_run(0)
+	# Boot into shimmering Sanctuary for live animated title backdrop (preview_only keeps total_runs untouched!)
+	GameState.start_new_run(0, true)
 	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
 	_load_room_index(0, false)
 	_player.controls_enabled = false
@@ -730,8 +730,8 @@ func _on_portal_entered(target_room_id: String = "") -> void:
 		GameState.depth += 1
 		if GameState.depth > GameState.best_depth:
 			GameState.best_depth = GameState.depth
-		GameState.bank_motes += GameState.run_motes
-		GameState.run_motes = 0
+		# Preserve run_motes across Acts so gilded_greed stays active; grant +35 bank bonus per Act clear!
+		GameState.bank_motes += 35
 		GameState.motes_changed.emit(GameState.run_motes, GameState.bank_motes)
 		GameState.flasks = GameState.max_flasks
 		GameState.flasks_changed.emit(GameState.flasks, GameState.max_flasks)
@@ -753,6 +753,8 @@ func _set_signposts_title_hidden(hidden: bool) -> void:
 	for n in _world_root.get_children():
 		if n is WorldSignpost:
 			(n as WorldSignpost).set_title_hidden(hidden)
+		elif n is TrainingDummy:
+			(n as TrainingDummy).set_title_hidden(hidden)
 
 
 func _on_pedestal_opened(pedestal: RelicPedestal) -> void:
@@ -904,9 +906,12 @@ func _on_gamble_prompt_requested(shrine: GambleShrine) -> void:
 
 
 func _on_curse_accepted(_chest: CursedChest) -> void:
-	var epics := GameState.pick_relic_choices(1, null, "epic")
-	if not epics.is_empty():
-		GameState.add_relic(String(epics[0]["id"]))
+	if GameState.is_relics_full():
+		GameState.salvage_relic_reward()
+	else:
+		var epics := GameState.pick_relic_choices(1, null, "epic")
+		if not epics.is_empty():
+			GameState.add_relic(String(epics[0]["id"]))
 	# Let player pick THEIR build scroll (Brutality / Tactics / Survival)!
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)

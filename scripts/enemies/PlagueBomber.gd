@@ -89,7 +89,7 @@ func _physics_process(delta: float) -> void:
 				_state = State.TELEGRAPH
 				_state_timer = _telegraph_time
 				_telegraph_color = Color(0.56, 1.0, 0.36, 1.0)
-				AudioManager.play_sfx("telegraph_ranged", -4.0, -0.20)
+				AudioManager.play_sfx("telegraph_ranged", -4.0, 0.04, 0.8)
 			_check_contact_damage(38.0)
 
 		State.TELEGRAPH:

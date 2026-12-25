@@ -567,8 +567,8 @@ static func _build_solid_block(
 		rim.z_index = 2
 		parent.add_child(rim)
 
-		# Biome-specific vertical architectural accents on tall cliff blocks
-		if biome == "conservatory" and y > 100.0 and h >= 280.0 and w >= 180.0:
+		# Biome-specific vertical architectural accents on tall cliff blocks (never the full-width floor!)
+		if biome == "conservatory" and y > 100.0 and h >= 280.0 and w >= 180.0 and w <= 900.0:
 			var px := x + w * 0.5
 			var pillar := ColorRect.new()
 			pillar.position = Vector2(px - 10.0, y + 18.0)
@@ -576,7 +576,7 @@ static func _build_solid_block(
 			pillar.color = Color(0.60, 0.86, 1.0, 0.14)
 			pillar.z_index = 1
 			parent.add_child(pillar)
-		elif biome == "ashen_spire" and y > 100.0 and h >= 280.0 and w >= 180.0:
+		elif biome == "ashen_spire" and y > 100.0 and h >= 280.0 and w >= 180.0 and w <= 900.0:
 			var fil := Line2D.new()
 			fil.points = PackedVector2Array([Vector2(x + 24.0, y + 26.0), Vector2(x + w - 24.0, y + 26.0)])
 			fil.width = 2.0
@@ -586,6 +586,14 @@ static func _build_solid_block(
 
 		# Scattered painterly bioluminescent mushrooms & swaying ferns strictly inside [x + 42, x + w - 42]
 		var grass_shader := load("res://shaders/foliage_sway.gdshader")
+		var mush_tint := Color(1.0, 1.0, 1.0, 0.95)
+		var fern_tint := Color(0.86, 1.0, 0.94, 0.95)
+		if biome == "conservatory":
+			mush_tint = Color(0.76, 0.84, 1.0, 0.88)
+			fern_tint = Color(0.66, 0.78, 1.0, 0.86)
+		elif biome == "ashen_spire":
+			mush_tint = Color(0.95, 0.78, 0.52, 0.82)
+			fern_tint = Color(0.72, 0.62, 0.48, 0.76)
 		var x_cur := x + 56.0
 		while x_cur < x + w - 56.0:
 			if mush_tex != null and rng.randf() > 0.42:
@@ -597,6 +605,7 @@ static func _build_solid_block(
 				m.offset = Vector2(0, -ms.y * 0.46)
 				m.position = Vector2(x_cur, y + 4.0)
 				m.flip_h = rng.randf() > 0.5
+				m.modulate = mush_tint
 				m.z_index = 1
 				parent.add_child(m)
 			elif fern_tex != null:
@@ -608,7 +617,7 @@ static func _build_solid_block(
 				f.offset = Vector2(0, -fs.y * 0.46)
 				f.position = Vector2(x_cur, y + 4.0)
 				f.flip_h = rng.randf() > 0.5
-				f.modulate = Color(0.86, 1.0, 0.94, 0.95)
+				f.modulate = fern_tint
 				var fmat := ShaderMaterial.new()
 				fmat.shader = grass_shader
 				fmat.set_shader_parameter("sway_amount", rng.randf_range(3.5, 6.0))

@@ -74,7 +74,7 @@ func apply_config(config: Dictionary, depth: int) -> void:
 	_telegraph_time = float(config.get("telegraph_time", 0.56))
 	_attack_cooldown = float(config.get("attack_cooldown", 1.28))
 	GameState.boss_updated.emit(true, "mycelium_matriarch", hp, max_hp)
-	AudioManager.play_sfx("boss_roar", -2.0, -0.06)
+	AudioManager.play_sfx("boss_roar", -2.0, 0.04, 0.94)
 
 
 func is_parryable_attack() -> bool:
@@ -152,7 +152,7 @@ func _physics_process(delta: float) -> void:
 					_state = BossState.TELEGRAPH_VOLLEY
 					_state_timer = _telegraph_time / p_mult
 					_telegraph_color = Color(0.46, 1.0, 0.78, 1.0)
-					AudioManager.play_sfx("telegraph_ranged", -2.8, -0.10)
+					AudioManager.play_sfx("telegraph_ranged", -2.8, 0.04, 0.9)
 				elif _pattern_idx == 1:
 					_state = BossState.TELEGRAPH_SWEEP
 					_state_timer = _telegraph_time * 1.05 / p_mult
@@ -192,7 +192,7 @@ func _physics_process(delta: float) -> void:
 				if absf(dx) > 10.0:
 					_facing = signf(dx)
 				velocity = Vector2(_facing * _sweep_speed * p_mult * spd_f, 0.0)
-				AudioManager.play_sfx("slash_3", -2.0, -0.08)
+				AudioManager.play_sfx("slash_3", -2.0, 0.04, 0.92)
 
 		BossState.SWEEP:
 			_state_timer -= delta

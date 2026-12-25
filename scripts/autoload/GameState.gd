@@ -178,7 +178,7 @@ func mark_combat_activity(duration: float = 3.0) -> void:
 	_combat_activity_timer = maxf(_combat_activity_timer, duration)
 
 
-func start_new_run(seed_value: int = 0) -> void:
+func start_new_run(seed_value: int = 0, preview_only: bool = false) -> void:
 	is_boss_rush = false
 	is_daily_run = false
 	daily_date_str = ""
@@ -219,8 +219,9 @@ func start_new_run(seed_value: int = 0) -> void:
 	record_discovery("weapons", "luminous_nail")
 	relics.clear()
 	relic_ids.clear()
-	in_run = true
-	total_runs += 1
+	in_run = not preview_only
+	if not preview_only:
+		total_runs += 1
 
 	var mods := get_stat_modifiers()
 	max_hp = mods["max_hp"]
@@ -234,12 +235,13 @@ func start_new_run(seed_value: int = 0) -> void:
 			add_relic(String(bonus[0]["id"]))
 
 	_emit_all_stats()
-	save_meta()
-	DebugLogger.log_event("run_start", {
-		"seed": run_seed,
-		"ascension": ascension_level,
-		"weapon": current_weapon_id,
-	})
+	if not preview_only:
+		save_meta()
+		DebugLogger.log_event("run_start", {
+			"seed": run_seed,
+			"ascension": ascension_level,
+			"weapon": current_weapon_id,
+		})
 
 
 func end_run(victory: bool = false) -> void:
@@ -768,13 +770,36 @@ func pick_relic_choices(count: int = 3, rng: RandomNumberGenerator = null, min_r
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
-	var shuffled := pool.duplicate()
-	for i in range(shuffled.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp: Variant = shuffled[i]
-		shuffled[i] = shuffled[j]
-		shuffled[j] = tmp
-	return shuffled.slice(0, mini(count, shuffled.size()))
+	# Depth-weighted rarity sampling (avoid uniform legendary spam in Act 1)
+	var avail := pool.duplicate()
+	var picked: Array = []
+	while picked.size() < count and not avail.is_empty():
+		var total_w := 0.0
+		var weights: Array[float] = []
+		for item in avail:
+			var rar := String((item as Dictionary).get("rarity", "common")).to_lower()
+			var w := 1.0
+			match rar:
+				"common": w = 3.2
+				"uncommon": w = 2.6
+				"rare": w = 1.6 + float(depth - 1) * 0.4
+				"epic": w = 0.75 + float(depth - 1) * 0.55
+				"legendary": w = 0.25 + float(depth - 1) * 0.30
+			if min_rarity != "":
+				w = 1.0
+			weights.append(w)
+			total_w += w
+		var roll := rng.randf() * total_w
+		var acc := 0.0
+		var chosen_idx := 0
+		for i in range(avail.size()):
+			acc += weights[i]
+			if roll <= acc:
+				chosen_idx = i
+				break
+		picked.append(avail[chosen_idx])
+		avail.remove_at(chosen_idx)
+	return picked
 
 
 func get_stat_modifiers() -> Dictionary:

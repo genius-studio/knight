@@ -350,6 +350,8 @@ func _build_ui() -> void:
 	_onboarding_pill.add_theme_stylebox_override("panel", _onboarding_style)
 	_onboarding_lbl = Label.new()
 	_onboarding_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_onboarding_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_onboarding_lbl.custom_minimum_size = Vector2(280, 0)
 	_onboarding_lbl.add_theme_font_size_override("font_size", 14)
 	_onboarding_lbl.add_theme_color_override("font_color", Color(0.90, 1.0, 0.96))
 	_onboarding_pill.add_child(_onboarding_lbl)
@@ -721,14 +723,20 @@ func _on_weapon_changed(w: Dictionary) -> void:
 
 
 func _on_scrolls_changed(sc: Dictionary) -> void:
+	var ab_b := LocaleManager.t("ui.hud.scroll_abbr.b", "B")
+	var ab_t := LocaleManager.t("ui.hud.scroll_abbr.t", "T")
+	var ab_s := LocaleManager.t("ui.hud.scroll_abbr.s", "S")
+	var ab_g := LocaleManager.t("ui.hud.scroll_abbr.g", "G")
+	var ab_p := LocaleManager.t("ui.hud.scroll_abbr.p", "P")
+	var ab_v := LocaleManager.t("ui.hud.scroll_abbr.v", "V")
 	var adv_parts: Array[String] = []
 	if int(sc.get("tempest", 0)) > 0:
-		adv_parts.append("»G:%d" % int(sc["tempest"]))
+		adv_parts.append("»%s:%d" % [ab_g, int(sc["tempest"])])
 	if int(sc.get("precision", 0)) > 0:
-		adv_parts.append("◈P:%d" % int(sc["precision"]))
+		adv_parts.append("◈%s:%d" % [ab_p, int(sc["precision"])])
 	if int(sc.get("vitality_surge", 0)) > 0:
-		adv_parts.append("◉V:%d" % int(sc["vitality_surge"]))
-	var base := "⚔B:%d  ✦T:%d  ♥S:%d" % [int(sc.get("brutality", 0)), int(sc.get("tactics", 0)), int(sc.get("survival", 0))]
+		adv_parts.append("◉%s:%d" % [ab_v, int(sc["vitality_surge"])])
+	var base := "⚔%s:%d  ✦%s:%d  ♥%s:%d" % [ab_b, int(sc.get("brutality", 0)), ab_t, int(sc.get("tactics", 0)), ab_s, int(sc.get("survival", 0))]
 	_scrolls_label.text = base if adv_parts.is_empty() else (base + "  " + "  ".join(adv_parts))
 
 

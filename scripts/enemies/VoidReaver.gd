@@ -105,7 +105,7 @@ func _physics_process(delta: float) -> void:
 					_state = State.TELEGRAPH_THROW
 					_state_timer = _telegraph_time
 					_telegraph_color = Color(0.76, 0.48, 1.0, 1.0)
-					AudioManager.play_sfx("telegraph_ranged", -3.0, -0.06)
+					AudioManager.play_sfx("telegraph_ranged", -3.0, 0.04, 0.94)
 			_check_contact_damage(54.0)
 
 		State.BLINK:
@@ -143,7 +143,7 @@ func _physics_process(delta: float) -> void:
 				_state_timer = 0.28
 				_telegraph_alpha = 0.0
 				velocity.x = _facing * _reap_speed * spd_f
-				AudioManager.play_sfx("slash_3", -2.2, -0.06)
+				AudioManager.play_sfx("slash_3", -2.2, 0.04, 0.94)
 
 		State.REAP:
 			_state_timer -= delta
@@ -196,7 +196,7 @@ func _throw_boomerang_scythe() -> void:
 		fx_container.add_child(scythe)
 	else:
 		get_parent().add_child(scythe)
-	AudioManager.play_sfx("slash_2", -2.5, -0.10)
+	AudioManager.play_sfx("slash_2", -2.5, 0.04, 0.9)
 
 
 func _draw() -> void:

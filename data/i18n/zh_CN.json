@@ -49,7 +49,15 @@
       "ascension_fmt": "飞升 %d",
       "controls_bar": "[%s] %s 移动 • %s 跳 • %s 斩 • %s 下劈 • %s 冲刺 • %s 法术 • %s 治疗 • %s 交互 • %s 地图 • %s 暂停",
       "device_keyboard": "键盘",
-      "device_touch": "触控"
+      "device_touch": "触控",
+      "scroll_abbr": {
+        "b": "暴",
+        "t": "战",
+        "s": "生",
+        "g": "风",
+        "p": "洞",
+        "v": "泉"
+      }
     },
     "pause": {
       "title": "已暂停",
@@ -96,7 +104,10 @@
       "quality": "画质等级",
       "high_contrast": "高对比度",
       "opt_on": "开启",
-      "opt_off": "关闭"
+      "opt_off": "关闭",
+      "q_high": "高",
+      "q_medium": "中",
+      "q_low": "低"
     },
     "codex": {
       "title": "✦  圣 所 档 案  ✦",
@@ -221,7 +232,7 @@
     },
     "signposts": {
       "combat_basics": "%s 攻击 / 长按蓄力斩\n%s 下劈  •  %s 冲刺",
-      "spells_basics": "能量法术：%s 能量波  •  ↑+%s 升空冲击\n↓+%s 下砸冲击  •  长按 %s 蓄力回血",
+      "spells_basics": "能量法术：%s 能量波  •  ↑+%s 升空冲击\n↓+%s 下砸冲击  •  长按 %s 长按回血",
       "wall_jump_parry": "贴墙按 %s 蹬墙跳探索高台密室\n金色闪光时按 %s 拼刀弹反  •  %s 切换副武器"
     },
     "boss": {
@@ -243,7 +254,7 @@
       "step_pogo": "空中按 [%s] 下劈弹跳",
       "step_dash": "按 [%s] 快速冲刺闪避",
       "step_spell": "按 [%s] 释放能量法术",
-      "step_heal": "轻按 [%s] 喝药瓶 / 长按凝神回血",
+      "step_heal": "轻按 [%s] 喝药瓶 / 长按回血",
       "complete": "✦ 基础操作已全部掌握！"
     },
     "parkour": {
@@ -399,51 +410,51 @@
     },
     "thunder_pogo": {
       "name": "雷鸣踏羽",
-      "description": "下劈攻击伤害 +28%，命中额外回复 +8 能量。"
+      "desc": "下劈攻击伤害 +28%，命中额外回复 +8 能量。"
     },
     "vampiric_frenzy": {
       "name": "绯红脉动",
-      "description": "击杀回复 +4 生命并附加流血，但最大生命 -10%。"
+      "desc": "击杀回复 +4 生命并附加流血，但最大生命 -10%。"
     },
     "aegis_counter": {
       "name": "圣盾之印",
-      "description": "成功拼刀回复 +10 生命，并延长橙血挽回窗口。"
+      "desc": "成功拼刀回复 +10 生命，并延长橙血挽回窗口。"
     },
     "glass_cannon_sigil": {
       "name": "碎刃徽记",
-      "description": "全伤害 +40%，但承受伤害 +28%。"
+      "desc": "全伤害 +40%，但承受伤害 +28%。"
     },
     "blink_reservoir": {
       "name": "影潮容器",
-      "description": "暗影穿行额外回复 +12 能量，冲刺冷却 -12%。"
+      "desc": "暗影穿行额外回复 +12 能量，冲刺冷却 -12%。"
     },
     "berserk_band": {
       "name": "赤誓护腕",
-      "description": "生命低于 50% 时伤害 +26%，橙血挽回效果 +25%。"
+      "desc": "生命低于 50% 时伤害 +26%，橙血挽回效果 +25%。"
     },
     "venom_nova": {
       "name": "疫瘴之种",
-      "description": "击杀敌人会引发毒云爆发（32 伤害 + 中毒）。"
+      "desc": "击杀敌人会引发毒云爆发（32 伤害 + 中毒）。"
     },
     "solar_mantle": {
       "name": "耀阳披风",
-      "description": "法术伤害 +18%，施法后获得 1.2 秒护体微光。"
+      "desc": "法术伤害 +18%，施法后获得 1.2 秒护体微光。"
     },
     "cursed_chalice": {
       "name": "咒怨圣杯",
-      "description": "治疗药瓶上限 +1 且诅咒期间伤害 +35%，但最大生命 -15%。"
+      "desc": "治疗药瓶上限 +1 且诅咒期间伤害 +35%，但最大生命 -15%。"
     },
     "twin_spirit": {
       "name": "双生灵枢",
-      "description": "能量波额外连锁 +2 个目标，并返还 +8 能量。"
+      "desc": "能量波额外连锁 +2 个目标，并返还 +8 能量。"
     },
     "stone_anchor": {
       "name": "玄武之锚",
-      "description": "最大生命 +25% 且撞墙伤害 +35%，但移速 -6%。"
+      "desc": "最大生命 +25% 且撞墙伤害 +35%，但移速 -6%。"
     },
     "phoenix_feather": {
       "name": "不死凰羽",
-      "description": "每局一次，受到致命伤时立即以 45% 生命复生。"
+      "desc": "每局一次，受到致命伤时立即以 45% 生命复生。"
     }
   },
   "weapons": {
@@ -495,17 +506,17 @@
     "astral_spear": {
       "name": "星穹长枪",
       "style": "穿刺 • 凌空暴击",
-      "description": "星辉铸造的修长枪刃，拥有极远攻击距离、精准暴击与顺滑的下劈连跳。"
+      "desc": "星辉铸造的修长枪刃，拥有极远攻击距离、精准暴击与顺滑的下劈连跳。"
     },
     "sun_chakram": {
       "name": "烈阳战环",
       "style": "疾速 • 破盾",
-      "description": "炽烈旋转的黄金战环，可无视正面防御并迅速积蓄能量。"
+      "desc": "炽烈旋转的黄金战环，可无视正面防御并迅速积蓄能量。"
     },
     "void_sawblade": {
       "name": "虚空锯刃",
       "style": "撕裂 • 重流血",
-      "description": "锯齿纵横的深渊重刃，轻松撕碎护盾并造成强烈流血。"
+      "desc": "锯齿纵横的深渊重刃，轻松撕碎护盾并造成强烈流血。"
     }
   },
   "upgrades": {
@@ -547,15 +558,15 @@
     },
     "boss_slayer": {
       "name": "巨兽克星",
-      "description": "每级对首领与精英头目伤害 +10%。"
+      "desc": "每级对首领与精英头目伤害 +10%。"
     },
     "second_wind": {
       "name": "愈灵药酿",
-      "description": "每级提升治疗药瓶回复量 +15%。"
+      "desc": "每级提升治疗药瓶回复量 +15%。"
     },
     "starting_gold": {
       "name": "旅者行囊",
-      "description": "每级开局额外携带 +25 局内微光。"
+      "desc": "每级开局额外携带 +25 局内微光。"
     }
   },
   "rooms": {

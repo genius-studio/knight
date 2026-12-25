@@ -124,6 +124,7 @@ func _physics_process(delta: float) -> void:
 		State.BACKSTEP:
 			_state_timer -= delta
 			if _state_timer <= 0.0:
+				EnemyBase.release_attack_token(self)
 				_state = State.RECOVER
 				_state_timer = 0.36
 				_cd_timer = _attack_cooldown

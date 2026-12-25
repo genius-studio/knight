@@ -38,6 +38,11 @@ func _ready() -> void:
 	add_child(_dps_lbl)
 
 
+func set_title_hidden(hidden: bool) -> void:
+	if _dps_lbl != null:
+		_dps_lbl.visible = not hidden
+
+
 func _knockback_resistance() -> float:
 	return 0.0
 

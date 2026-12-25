@@ -97,12 +97,12 @@ func _physics_process(delta: float) -> void:
 					_state = State.TELEGRAPH_QUAKE
 					_state_timer = _telegraph_time
 					_telegraph_color = Color(1.0, 0.72, 0.28, 1.0)
-					AudioManager.play_sfx("telegraph_heavy", -2.5, -0.14)
+					AudioManager.play_sfx("telegraph_heavy", -2.5, 0.04, 0.86)
 				else:
 					_state = State.TELEGRAPH_BOULDER
 					_state_timer = _telegraph_time * 0.92
 					_telegraph_color = Color(0.56, 0.98, 0.64, 1.0)
-					AudioManager.play_sfx("telegraph_ranged", -3.0, -0.18)
+					AudioManager.play_sfx("telegraph_ranged", -3.0, 0.04, 0.82)
 			_check_contact_damage(62.0)
 
 		State.TELEGRAPH_QUAKE:
@@ -113,7 +113,7 @@ func _physics_process(delta: float) -> void:
 				_state = State.QUAKE
 				_state_timer = 0.34
 				_telegraph_alpha = 0.0
-				AudioManager.play_sfx("slam_impact", -1.5, -0.14)
+				AudioManager.play_sfx("slam_impact", -1.5, 0.04, 0.86)
 				if player_ref != null and player_ref.camera_rig != null:
 					player_ref.camera_rig.add_shake(0.52, Vector2.DOWN)
 				_spawn_quake_waves()
@@ -183,7 +183,7 @@ func _throw_boulder() -> void:
 		fx_container.add_child(b)
 	else:
 		get_parent().add_child(b)
-	AudioManager.play_sfx("slash_2", -2.5, -0.26)
+	AudioManager.play_sfx("slash_2", -2.5, 0.04, 0.74)
 
 
 func _draw() -> void:

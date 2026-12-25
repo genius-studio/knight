@@ -49,9 +49,8 @@ func _physics_process(delta: float) -> void:
 		if p == null or not is_instance_valid(p):
 			_inside_bodies.remove_at(i)
 			continue
-		p.velocity.y = move_toward(p.velocity.y, lift_force, 2800.0 * delta)
+		p.velocity.y = move_toward(p.velocity.y, lift_force, 5400.0 * delta)
 		p._jump_cut_active = false
-		p._air_dash_available = true
 	queue_redraw()
 
 

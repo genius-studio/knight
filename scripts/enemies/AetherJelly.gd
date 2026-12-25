@@ -105,7 +105,7 @@ func _physics_process(delta: float) -> void:
 				_charging = true
 				_charge_timer = _telegraph_time
 				_telegraph_color = Color(0.42, 0.98, 0.92, 1.0)
-				AudioManager.play_sfx("telegraph_ranged", -4.2, -0.10)
+				AudioManager.play_sfx("telegraph_ranged", -4.2, 0.04, 0.9)
 		elif _charging:
 			_charge_timer -= delta
 			_telegraph_alpha = clampf(1.0 - _charge_timer / maxf(_telegraph_time, 0.05), 0.2, 1.0)
@@ -127,7 +127,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _drop_lantern_orbs() -> void:
-	AudioManager.play_sfx("pogo_bounce", -5.5, -0.25)
+	AudioManager.play_sfx("pogo_bounce", -5.5, 0.04, 0.75)
 	var dirs: Array[Vector2] = [Vector2(-115.0, 125.0), Vector2(115.0, 125.0)]
 	for v in dirs:
 		var proj := EnemyProjectile.new()

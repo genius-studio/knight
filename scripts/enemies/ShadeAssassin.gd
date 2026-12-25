@@ -41,13 +41,13 @@ func _ready() -> void:
 		_sprite.offset = Vector2(0, -ts.y * 0.46)
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/sprite_living.gdshader")
-	_mat.set_shader_parameter("rim_color", Color(0.76, 0.42, 1.0, 1.0))
-	_mat.set_shader_parameter("rim_strength", 0.65)
+	_mat.set_shader_parameter("rim_color", Color(0.84, 0.56, 1.0, 1.0))
+	_mat.set_shader_parameter("rim_strength", 0.96)
 	_mat.set_shader_parameter("recolor_amount", 0.0 if use_bespoke else 0.85)
 	_mat.set_shader_parameter("recolor_dark", Color(0.08, 0.04, 0.16, 1.0))
 	_mat.set_shader_parameter("recolor_mid", Color(0.38, 0.18, 0.68, 1.0))
 	_mat.set_shader_parameter("recolor_bright", Color(0.88, 0.72, 1.0, 1.0))
-	_mat.set_shader_parameter("emissive_boost", 1.06)
+	_mat.set_shader_parameter("emissive_boost", 1.18)
 	_sprite.material = _mat
 	add_child(_sprite)
 
@@ -170,6 +170,7 @@ func _physics_process(delta: float) -> void:
 				_damage_cooldown = 0.65
 				player_ref.take_damage(_attack_damage, Vector2(_facing * 380.0, -220.0))
 			if _state_timer <= 0.0:
+				EnemyBase.release_attack_token(self)
 				_state = State.RECOVER
 				_state_timer = 0.42
 				_cd_timer = _attack_cooldown

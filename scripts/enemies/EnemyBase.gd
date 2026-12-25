@@ -174,7 +174,7 @@ func _process_base_timers(delta: float) -> void:
 		_flash_timer = 1.0
 		_spawn_hit_sparks(global_position + Vector2(signf(_prev_vx) * 20.0, -38.0), Color(1.0, 0.78, 0.32))
 		_spawn_damage_number(slam_dmg, true, LocaleManager.t("ui.combat.wall_slam", "WALL SLAM!"), Color(1.0, 0.80, 0.30))
-		AudioManager.play_sfx("hit_impact", -2.0, -0.14)
+		AudioManager.play_sfx("hit_impact", -2.0, 0.04, 0.86)
 		if player_ref != null and player_ref.camera_rig != null:
 			player_ref.camera_rig.add_shake(0.22, Vector2(-signf(_prev_vx), 0.0))
 		var slam_motes := int(mods.get("wall_slam_motes", 0))
@@ -535,17 +535,17 @@ func _draw_health_bar(y_offset: float, width: float = 56.0) -> void:
 
 
 func _draw_telegraph_ring(center: Vector2, radius: float) -> void:
-	if _telegraph_alpha <= 0.01:
-		return
-	var col := Color(_telegraph_color.r, _telegraph_color.g, _telegraph_color.b, _telegraph_alpha * 0.9)
-	draw_arc(center, radius * (0.8 + 0.35 * (1.0 - _telegraph_alpha)), 0.0, TAU, 24, col, 3.0, true)
-	draw_circle(center, 7.0 * _telegraph_alpha, Color(1.3, 0.95, 0.5, _telegraph_alpha))
+	if _telegraph_alpha > 0.01:
+		var col := Color(_telegraph_color.r, _telegraph_color.g, _telegraph_color.b, _telegraph_alpha * 0.9)
+		draw_arc(center, radius * (0.8 + 0.35 * (1.0 - _telegraph_alpha)), 0.0, TAU, 24, col, 3.0, true)
+		draw_circle(center, 7.0 * _telegraph_alpha, Color(1.3, 0.95, 0.5, _telegraph_alpha))
+	# Always show the golden parry star during active parryable frames (even if _telegraph_alpha faded!)
 	if is_parryable_attack():
 		var gp := center + Vector2(0, -radius * 0.45)
 		var gcol := Color(1.0, 0.96, 0.56, 0.98)
 		draw_colored_polygon(PackedVector2Array([
-			gp + Vector2(0, -13), gp + Vector2(4, -3), gp + Vector2(13, 0), gp + Vector2(4, 3),
-			gp + Vector2(0, 13), gp + Vector2(-4, 3), gp + Vector2(-13, 0), gp + Vector2(-4, -3),
+			gp + Vector2(0, -14), gp + Vector2(4.5, -3.5), gp + Vector2(14, 0), gp + Vector2(4.5, 3.5),
+			gp + Vector2(0, 14), gp + Vector2(-4.5, 3.5), gp + Vector2(-14, 0), gp + Vector2(-4.5, -3.5),
 		]), gcol)
 
 

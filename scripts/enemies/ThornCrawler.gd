@@ -99,7 +99,7 @@ func _physics_process(delta: float) -> void:
 				_state = State.TELEGRAPH
 				_state_timer = _telegraph_time
 				_telegraph_color = Color(1.0, 0.84, 0.36, 1.0)
-				AudioManager.play_sfx("telegraph_melee", -4.2, -0.18)
+				AudioManager.play_sfx("telegraph_melee", -4.2, 0.04, 0.82)
 
 		State.TELEGRAPH:
 			velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
@@ -110,7 +110,7 @@ func _physics_process(delta: float) -> void:
 				_state = State.ROLL
 				_state_timer = 0.72
 				velocity.x = _facing * _roll_speed * spd_f
-				AudioManager.play_sfx("slash_1", -4.0, -0.22)
+				AudioManager.play_sfx("slash_1", -4.0, 0.04, 0.78)
 
 		State.ROLL:
 			_telegraph_alpha = 0.0
@@ -122,6 +122,7 @@ func _physics_process(delta: float) -> void:
 				player_ref.take_damage(_attack_damage, Vector2(_facing * 360.0, -200.0))
 			if is_on_wall() or _state_timer <= 0.0:
 				_spawn_hit_sparks(global_position + Vector2(_facing * 18.0, -20.0), Color(0.92, 0.72, 0.42))
+				EnemyBase.release_attack_token(self)
 				_state = State.RECOVER
 				_state_timer = 0.56
 				_cd_timer = _attack_cooldown

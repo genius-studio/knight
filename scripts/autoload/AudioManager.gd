@@ -211,7 +211,6 @@ func set_combat_intensity(active: bool, fade_sec: float = 0.85) -> void:
 	if _combat_tween != null and _combat_tween.is_valid():
 		_combat_tween.kill()
 	_combat_tween = create_tween().set_ignore_time_scale(true)
-	var start_gain := db_to_linear(_combat_layer.volume_db - _duck_db) if _combat_layer.playing else 0.0
 	var end_db := _combat_target_db if active else -60.0
 	var start_db := _combat_layer.volume_db - _duck_db if _combat_layer.playing else -60.0
 	_combat_tween.tween_method(func(v: float):
@@ -281,7 +280,7 @@ func _exit_tree() -> void:
 	prepare_for_quit()
 
 
-func play_sfx(sfx_name: String, volume_db: float = -4.0, pitch_variance: float = 0.06) -> void:
+func play_sfx(sfx_name: String, volume_db: float = -4.0, pitch_variance: float = 0.06, base_pitch: float = 1.0) -> void:
 	if muted or DisplayServer.get_name() == "headless":
 		return
 	# Rate-limit bursty SFX so multi-kills & multi-hits never clip the Master limiter
@@ -312,5 +311,6 @@ func play_sfx(sfx_name: String, volume_db: float = -4.0, pitch_variance: float =
 		_sfx_cursor = (_sfx_cursor + 1) % POOL_SIZE
 	p.stream = stream
 	p.volume_db = volume_db
-	p.pitch_scale = randf_range(1.0 - pitch_variance, 1.0 + pitch_variance) if pitch_variance > 0.0 else 1.0
+	var jitter := randf_range(1.0 - pitch_variance, 1.0 + pitch_variance) if pitch_variance > 0.0 else 1.0
+	p.pitch_scale = clampf(base_pitch * jitter, 0.25, 4.0)
 	p.play()

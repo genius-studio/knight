@@ -112,7 +112,10 @@ func _collect_coin(idx: int, world_pos: Vector2) -> void:
 	_collected_mask[idx] = true
 	_collected_count += 1
 	GameState.add_motes(motes_per_coin)
-	AudioManager.play_sfx("mote_pickup", -2.0, clampf(float(_collected_count) * 0.05, 0.0, 0.45))
+	const PENTA_SEMITONES: Array[float] = [0.0, 2.0, 4.0, 7.0, 9.0, 12.0, 14.0, 16.0, 19.0, 21.0]
+	var semi: float = PENTA_SEMITONES[mini(_collected_count - 1, PENTA_SEMITONES.size() - 1)]
+	var ascending_pitch := pow(2.0, semi / 12.0)
+	AudioManager.play_sfx("mote_pickup", -1.5, 0.0, ascending_pitch)
 	_spawn_sparks(world_pos, Color(1.0, 0.92, 0.48))
 	if _collected_count >= coin_offsets.size():
 		_complete_trail()

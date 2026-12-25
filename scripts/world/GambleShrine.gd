@@ -57,7 +57,9 @@ func accept_gamble() -> Dictionary:
 		_interacting_player.unregister_interactable(self)
 	_interacting_player = null
 
-	var cost_hp := maxf(1.0, GameState.hp * 0.25)
+	var cost_hp := maxf(1.0, roundf(GameState.max_hp * 0.25))
+	if GameState.hp <= cost_hp:
+		return { "kind": "insufficient_hp", "hp_cost": cost_hp }
 	GameState.hp = maxf(1.0, GameState.hp - cost_hp)
 	GameState.hp_changed.emit(GameState.hp, GameState.max_hp)
 	AudioManager.play_sfx("curse_accept", -2.0, 0.08)
