@@ -472,7 +472,8 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 	if idx + 1 < GameState.run_rooms.size():
 		var next_id := String(GameState.run_rooms[idx + 1])
 		var next_data := DataLoader.get_room(next_id)
-		if String(next_data.get("type", "")) == "combat":
+		var next_type := String(next_data.get("type", ""))
+		if next_type == "combat":
 			branch_options.append(next_id)
 			var exclude: Array = GameState.run_rooms.duplicate()
 			var alt_id := RunGenerator.pick_alternate_combat_room(
@@ -482,6 +483,14 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 			)
 			if alt_id != "":
 				branch_options.append(alt_id)
+		elif next_type == "boss":
+			branch_options.append(next_id)
+			var alt_boss := RunGenerator.pick_alternate_boss_room(
+				String(next_data.get("biome", room_biome)),
+				next_id
+			)
+			if alt_boss != "":
+				branch_options.append(alt_boss)
 
 	var built := RoomBuilder.build_room(room_data, GameState.depth, _world_root, _fx_container, _player, {
 		"on_enemy_defeated": _on_enemy_defeated,
@@ -552,7 +561,11 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 
 
 func _on_enemy_defeated(enemy: EnemyBase) -> void:
-	if enemy != null and (enemy.elite_affix != "" or enemy.enemy_id == "root_warden" or enemy.enemy_id == "mirror_warden"):
+	const BP_DROP_IDS: Array[String] = [
+		"root_warden", "mycelium_matriarch", "mirror_warden", "prism_seraph",
+		"astral_sovereign", "eclipse_sol", "eclipse_umbra", "moss_colossus", "void_reaver",
+	]
+	if enemy != null and (enemy.elite_affix != "" or BP_DROP_IDS.has(enemy.enemy_id)):
 		GameState.grant_next_blueprint()
 	_enemies_remaining = maxi(0, _enemies_remaining - 1)
 	if _enemies_remaining == 0 and not _room_cleared:
@@ -888,7 +901,7 @@ func _run_preview_capture() -> void:
 
 	# 7. Biome 2 — Sunken Glass Conservatory Mirror Sanctum & Warden of Mirrors
 	GameState.depth = 2
-	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed + 62, [], 2)
+	GameState.run_rooms = ["conservatory_foyer", "conservatory_gallery", "moonlit_reliquary", "prism_vault", "mirror_sanctum"]
 	await _load_room_index(4, false)
 	_player.global_position = Vector2(680, 860)
 	_camera.snap_to_target()
@@ -897,12 +910,21 @@ func _run_preview_capture() -> void:
 
 	# 8. Biome 3 — Ashen Spire Sovereign Throne & Astral Sovereign
 	GameState.depth = 3
-	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed + 93, [], 3)
+	GameState.run_rooms = ["spire_vestibule", "gilded_nave", "astral_reliquary", "ember_cloister", "sovereign_throne"]
 	await _load_room_index(4, false)
 	_player.global_position = Vector2(680, 860)
 	_camera.snap_to_target()
 	await _wait_frames(8)
 	_save_screenshot(out_dir + "/08_ashen_spire_sovereign.png")
+
+	# 9. Biome 3 Alt Dual Boss — Eclipse Altar & Eclipse Twins
+	GameState.depth = 3
+	GameState.run_rooms = ["spire_vestibule", "gilded_nave", "astral_reliquary", "ember_cloister", "eclipse_altar"]
+	await _load_room_index(4, false)
+	_player.global_position = Vector2(680, 860)
+	_camera.snap_to_target()
+	await _wait_frames(8)
+	_save_screenshot(out_dir + "/09_eclipse_twins_boss.png")
 
 	print("PREVIEW_CAPTURE_COMPLETE: " + out_dir)
 	await quit_game_cleanly(0)

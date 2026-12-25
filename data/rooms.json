@@ -232,7 +232,7 @@
       ],
       "enemies": [
         {
-          "type": "bramble_stalker",
+          "type": "frost_lancer",
           "x": 690,
           "y": 1020
         },
@@ -242,7 +242,7 @@
           "y": 640
         },
         {
-          "type": "thorn_crawler",
+          "type": "plague_bomber",
           "x": 1430,
           "y": 1000
         },
@@ -393,7 +393,7 @@
           "y": 760
         },
         {
-          "type": "shade_assassin",
+          "type": "frost_lancer",
           "x": 2000,
           "y": 860
         },
@@ -515,7 +515,7 @@
           "y": 760
         },
         {
-          "type": "vine_hopper",
+          "type": "plague_bomber",
           "x": 1340,
           "y": 1080
         },
@@ -902,12 +902,12 @@
       ],
       "enemies": [
         {
-          "type": "vine_hopper",
+          "type": "frost_lancer",
           "x": 640,
           "y": 1050
         },
         {
-          "type": "crystal_weaver",
+          "type": "rune_sentinel",
           "x": 1180,
           "y": 690
         },
@@ -1438,12 +1438,12 @@
           "y": 620
         },
         {
-          "type": "shade_assassin",
+          "type": "plague_bomber",
           "x": 1690,
           "y": 870
         },
         {
-          "type": "ember_juggernaut",
+          "type": "moss_colossus",
           "x": 2020,
           "y": 1040
         }
@@ -1596,7 +1596,7 @@
           "y": 720
         },
         {
-          "type": "thorn_sentinel",
+          "type": "moss_colossus",
           "x": 1820,
           "y": 920
         }
@@ -1731,12 +1731,12 @@
       ],
       "enemies": [
         {
-          "type": "shade_assassin",
+          "type": "frost_lancer",
           "x": 600,
           "y": 1080
         },
         {
-          "type": "aether_jelly",
+          "type": "rune_sentinel",
           "x": 960,
           "y": 640
         },
@@ -2281,19 +2281,19 @@
           "y": 920
         },
         {
-          "type": "ash_gargoyle",
+          "type": "rune_sentinel",
           "x": 1320,
           "y": 680
         },
         {
-          "type": "aether_jelly",
-          "x": 760,
-          "y": 640
-        },
-        {
-          "type": "thorn_sentinel",
+          "type": "plague_bomber",
           "x": 1820,
           "y": 820
+        },
+        {
+          "type": "ash_gargoyle",
+          "x": 760,
+          "y": 640
         }
       ],
       "lights": [
@@ -2402,12 +2402,12 @@
       "crystals": [],
       "enemies": [
         {
-          "type": "hollowed_stag",
+          "type": "void_reaver",
           "x": 980,
           "y": 860
         },
         {
-          "type": "ash_gargoyle",
+          "type": "rune_sentinel",
           "x": 1420,
           "y": 640
         },
@@ -2663,6 +2663,277 @@
           "color": "#ffd27a",
           "energy": 1.45,
           "scale": 3.6
+        }
+      ]
+    },
+    {
+      "id": "mycelium_sanctuary",
+      "name": "Mycelium Sanctuary",
+      "type": "boss",
+      "biome": "glimmerwood",
+      "width": 2200,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [
+        220,
+        810
+      ],
+      "portal": [
+        1960,
+        860
+      ],
+      "solids": [
+        {
+          "x": -60,
+          "y": -60,
+          "w": 60,
+          "h": 1300
+        },
+        {
+          "x": 2200,
+          "y": -60,
+          "w": 60,
+          "h": 1300
+        },
+        {
+          "x": -60,
+          "y": -60,
+          "w": 2320,
+          "h": 60
+        },
+        {
+          "x": -60,
+          "y": 860,
+          "w": 2320,
+          "h": 260
+        }
+      ],
+      "one_way": [
+        {
+          "x": 280,
+          "y": 650,
+          "w": 260
+        },
+        {
+          "x": 1660,
+          "y": 650,
+          "w": 260
+        }
+      ],
+      "lights": [
+        {
+          "x": 620,
+          "y": 600,
+          "color": "#5ef2c8",
+          "energy": 1.45,
+          "scale": 3.8
+        },
+        {
+          "x": 1100,
+          "y": 480,
+          "color": "#a98ae8",
+          "energy": 1.4,
+          "scale": 4.0
+        },
+        {
+          "x": 1620,
+          "y": 600,
+          "color": "#6cd9a0",
+          "energy": 1.45,
+          "scale": 3.8
+        }
+      ],
+      "crystals": [],
+      "water_pools": [
+        {
+          "x": 760,
+          "w": 680
+        }
+      ],
+      "enemies": [
+        {
+          "type": "mycelium_matriarch",
+          "x": 1520,
+          "y": 540
+        }
+      ]
+    },
+    {
+      "id": "prism_cathedral",
+      "name": "Prism Cathedral",
+      "type": "boss",
+      "biome": "conservatory",
+      "width": 2240,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [
+        220,
+        810
+      ],
+      "portal": [
+        1990,
+        860
+      ],
+      "solids": [
+        {
+          "x": -60,
+          "y": -60,
+          "w": 60,
+          "h": 1300
+        },
+        {
+          "x": 2240,
+          "y": -60,
+          "w": 60,
+          "h": 1300
+        },
+        {
+          "x": -60,
+          "y": -60,
+          "w": 2360,
+          "h": 60
+        },
+        {
+          "x": -60,
+          "y": 860,
+          "w": 2360,
+          "h": 260
+        }
+      ],
+      "one_way": [
+        {
+          "x": 280,
+          "y": 650,
+          "w": 260
+        },
+        {
+          "x": 1700,
+          "y": 650,
+          "w": 260
+        }
+      ],
+      "lights": [
+        {
+          "x": 640,
+          "y": 560,
+          "color": "#7ce8ff",
+          "energy": 1.5,
+          "scale": 3.8
+        },
+        {
+          "x": 1120,
+          "y": 450,
+          "color": "#c9aaff",
+          "energy": 1.45,
+          "scale": 4.0
+        },
+        {
+          "x": 1660,
+          "y": 560,
+          "color": "#ffe27a",
+          "energy": 1.45,
+          "scale": 3.8
+        }
+      ],
+      "crystals": [],
+      "water_pools": [],
+      "enemies": [
+        {
+          "type": "prism_seraph",
+          "x": 1560,
+          "y": 520
+        }
+      ]
+    },
+    {
+      "id": "eclipse_altar",
+      "name": "Eclipse Altar",
+      "type": "boss",
+      "biome": "ashen_spire",
+      "width": 2240,
+      "height": 1080,
+      "floor_y": 860,
+      "spawn": [
+        220,
+        810
+      ],
+      "portal": [
+        1990,
+        860
+      ],
+      "solids": [
+        {
+          "x": -60,
+          "y": -60,
+          "w": 60,
+          "h": 1300
+        },
+        {
+          "x": 2240,
+          "y": -60,
+          "w": 60,
+          "h": 1300
+        },
+        {
+          "x": -60,
+          "y": -60,
+          "w": 2360,
+          "h": 60
+        },
+        {
+          "x": -60,
+          "y": 860,
+          "w": 2360,
+          "h": 260
+        }
+      ],
+      "one_way": [
+        {
+          "x": 280,
+          "y": 650,
+          "w": 260
+        },
+        {
+          "x": 1700,
+          "y": 650,
+          "w": 260
+        }
+      ],
+      "lights": [
+        {
+          "x": 660,
+          "y": 580,
+          "color": "#ffcf66",
+          "energy": 1.5,
+          "scale": 3.9
+        },
+        {
+          "x": 1120,
+          "y": 460,
+          "color": "#ff6a42",
+          "energy": 1.4,
+          "scale": 4.1
+        },
+        {
+          "x": 1680,
+          "y": 580,
+          "color": "#a98ae8",
+          "energy": 1.5,
+          "scale": 3.9
+        }
+      ],
+      "crystals": [],
+      "water_pools": [],
+      "enemies": [
+        {
+          "type": "eclipse_sol",
+          "x": 1460,
+          "y": 860
+        },
+        {
+          "type": "eclipse_umbra",
+          "x": 1760,
+          "y": 860
         }
       ]
     }

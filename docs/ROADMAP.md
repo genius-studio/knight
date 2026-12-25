@@ -55,7 +55,16 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
   - `assets/art/char_gale_harpy.png` (+ `_n.png`)
   - `assets/art/char_aether_jelly.png` (+ `_n.png`)
   - `assets/art/char_ash_gargoyle.png` (+ `_n.png`)
-  - (Note: `thorn_crawler` uses custom rolling spike-wheel beetle vector art.)
+  - (Note: `thorn_crawler`, `moss_colossus`, `void_reaver`, `frost_lancer`, `plague_bomber`, `rune_sentinel` use custom vector/shader art.)
+  - Queued new Boss sprites: `char_mycelium_matriarch.png`, `char_prism_seraph.png`, `char_eclipse_sol.png`, `char_eclipse_umbra.png` (+ `_n.png`).
+- [x] **Dual Boss Pool Expansion (6 Full Bosses, 3 Mini-Bosses, 24 Enemy Entries)**:
+  - Added **3 new full Bosses + 3 dedicated Boss arenas** (dual exit portals before Room 5 so players can pick either Biome Boss, deterministic per-seed default):
+    - Biome 1: `MyceliumMatriarch` (`mycelium_sanctuary`, `660 HP`, 5-way spore fan + parryable tentacle sweep + lantern bomb rain + Phase 2 homing wisps).
+    - Biome 2: `PrismSeraph` (`prism_cathedral`, `740 HP`, 6-winged diagonal parryable swoop chain + 8-way feather rings + horizontal mirage blade).
+    - Biome 3: `EclipseTwin` Sol & Umbra (`eclipse_altar`, `480 + 480 HP`, combined Boss HP bar, safe blink slashes, floor-wave plunge, surviving twin Phase 2 frenzy).
+  - Added **2 new Mini-Bosses**: `MossColossus` (`320 HP`, front rock shield, quake + gravity boulder) & `VoidReaver` (`340 HP`, safe blink parryable reap + returning boomerang scythe).
+  - Added **3 new regular enemies**: `FrostLancer` (parryable lunge + backstep), `PlagueBomber` (arcing toxin vials), `RuneSentinel` (locked-line 3-shot rune turret).
+  - Upgraded `EnemyProjectile` with `gravity_y`, `homing_strength`, and `boomerang_owner` (all reset cleanly on `deflect()`).
 - [x] **Vertical Playtest Overhaul, Modal Cancel/Consecutive Confirm, Teleport Safety & DebugLogger**:
   - Added `DebugLogger` autoload (`.playtest_logs/latest.jsonl`, frame-time p50/p95/hitches, combat/UI/teleport diagnostics) + `tools/analyze_playtest_log.py`.
   - Fixed consecutive Confirm focus loss across `MerchantUI`, `UpgradeUI`, and `CodexUI` (kept all rows focusable, synchronous child removal, preserved row key, wired vertical neighbors); added Cancel/Close/Return-to-Title to `RunEndUI`, `RelicChoiceUI`, and `ScrollChoiceUI` (without consuming unpicked pedestals/rewards).

@@ -51,12 +51,15 @@ func _test_run_generator() -> void:
 	print("[2] RunGenerator Seeded Determinism & Invariants (50 seeds)")
 	var all_valid := true
 	var no_dupes := true
+	var d1_bosses: Dictionary = {}
+	var d1_pool: Array[String] = ["warden_glade", "mycelium_sanctuary"]
 	for s in range(1, 51):
 		var seq: Array = RunGenerator.generate_run(s * 7919)
 		if seq.size() != 5:
 			all_valid = false
-		if seq[0] != "sanctuary_start" or seq[2] != "relic_shrine" or seq[4] != "warden_glade":
+		if seq[0] != "sanctuary_start" or seq[2] != "relic_shrine" or not d1_pool.has(String(seq[4])):
 			all_valid = false
+		d1_bosses[String(seq[4])] = true
 		if seq[1] == seq[3]:
 			no_dupes = false
 		for rid in seq:
@@ -69,6 +72,7 @@ func _test_run_generator() -> void:
 	_assert(a == b, "RunGenerator is deterministic for identical seeds")
 	_assert(all_valid, "All 50 seeded runs have valid 5-room structure & existing IDs")
 	_assert(no_dupes, "All 50 seeded runs avoid duplicate combat rooms")
+	_assert(d1_bosses.size() == 2, "Depth 1 50 seeds draw BOTH bosses (warden_glade & mycelium_sanctuary)")
 
 
 func _test_room_reachability() -> void:
@@ -136,7 +140,7 @@ func _test_room_reachability() -> void:
 			["spawn", float(room["spawn"][0]), float(room["spawn"][1]) - 20.0],
 			["portal", float(room["portal"][0]), float(room["portal"][1]) - 20.0],
 		]
-		var air_types: Array[String] = ["spore_wisp", "crystal_weaver", "gale_harpy", "aether_jelly", "ash_gargoyle"]
+		var air_types: Array[String] = ["spore_wisp", "crystal_weaver", "gale_harpy", "aether_jelly", "ash_gargoyle", "rune_sentinel", "mycelium_matriarch", "prism_seraph"]
 		for e in room.get("enemies", []):
 			if not air_types.has(String(e.get("type", ""))):
 				check_pts.append([String(e.get("type", "enemy")), float(e["x"]), float(e["y"]) - 20.0])
@@ -420,8 +424,9 @@ func _test_phase2_and_3() -> void:
 	var cons_pool := ["conservatory_gallery", "prism_vault", "shattered_atrium", "astral_spire"]
 	var d2 := RunGenerator.generate_run(999, [], 2)
 	var d2_same := RunGenerator.generate_run(999, [], 2)
+	var d2_pool: Array[String] = ["mirror_sanctum", "prism_cathedral"]
 	_assert(d2 == d2_same, "Depth 2 Conservatory generation is deterministic for identical seed")
-	_assert(d2.size() == 5 and d2[0] == "conservatory_foyer" and d2[2] == "moonlit_reliquary" and d2[4] == "mirror_sanctum", "Depth 2 has valid Conservatory structure")
+	_assert(d2.size() == 5 and d2[0] == "conservatory_foyer" and d2[2] == "moonlit_reliquary" and d2_pool.has(String(d2[4])), "Depth 2 has valid Conservatory structure")
 	_assert(d2[1] != d2[3] and cons_pool.has(d2[1]) and cons_pool.has(d2[3]), "Depth 2 shuffles distinct Conservatory combat rooms")
 	_assert(DataLoader.rooms.size() >= 15, "At least 15 room templates defined (%d)" % DataLoader.rooms.size())
 	_assert(DataLoader.get_rooms_by_biome_and_type("glimmerwood", "combat").size() >= 5, "Glimmerwood combat pool expanded (>= 5)")
@@ -912,7 +917,8 @@ func _test_phase4_packaging() -> void:
 	_assert(DataLoader.enemies.has("astral_sovereign"), "Final Boss astral_sovereign defined")
 
 	var d3 := RunGenerator.generate_run(999, [], 3)
-	_assert(d3.size() == 5 and d3[0] == "spire_vestibule" and d3[2] == "astral_reliquary" and d3[4] == "sovereign_throne", "Depth 3 generates Ashen Spire 5-room sequence")
+	var d3_pool: Array[String] = ["sovereign_throne", "eclipse_altar"]
+	_assert(d3.size() == 5 and d3[0] == "spire_vestibule" and d3[2] == "astral_reliquary" and d3_pool.has(String(d3[4])), "Depth 3 generates Ashen Spire 5-room sequence")
 	_assert(d3[1] != d3[3] and (d3[1] == "gilded_nave" or d3[1] == "ember_cloister"), "Depth 3 shuffles distinct Ashen Spire combat rooms")
 
 	var sov := AstralSovereign.new()
@@ -1171,3 +1177,71 @@ func _test_phase4_packaging() -> void:
 	var dl_dir := DirAccess.open("user://")
 	if dl_dir != null and FileAccess.file_exists(dl_path):
 		dl_dir.remove("test_playtest_log.jsonl")
+
+	print("[16] Dual Boss Pool (6 Bosses), 2 Mini-Bosses, 3 New Regular Enemies & Projectile Modes")
+	_assert(DataLoader.rooms.size() >= 23, "At least 23 rooms with 6 boss arenas (%d)" % DataLoader.rooms.size())
+	_assert(DataLoader.enemies.size() >= 24, "At least 24 enemy entries defined (%d)" % DataLoader.enemies.size())
+	_assert(RunGenerator.pick_alternate_boss_room("glimmerwood", "warden_glade") == "mycelium_sanctuary", "Dual boss pool pairs Glimmerwood bosses")
+	_assert(RunGenerator.pick_alternate_boss_room("conservatory", "mirror_sanctum") == "prism_cathedral", "Dual boss pool pairs Conservatory bosses")
+	_assert(RunGenerator.pick_alternate_boss_room("ashen_spire", "sovereign_throne") == "eclipse_altar", "Dual boss pool pairs Ashen Spire bosses")
+
+	# Confirm both bosses appear in 50 seeds for Depth 2 & Depth 3 as well
+	var d2_seen: Dictionary = {}
+	var d3_seen: Dictionary = {}
+	for sd in range(1, 51):
+		d2_seen[String(RunGenerator.generate_run(sd * 3571, [], 2)[4])] = true
+		d3_seen[String(RunGenerator.generate_run(sd * 5381, [], 3)[4])] = true
+	_assert(d2_seen.size() == 2 and d3_seen.size() == 2, "50 seeds cover both Conservatory & Ashen Spire bosses")
+
+	# New 3 full bosses
+	var mm := MyceliumMatriarch.new(); add_child(mm); mm.apply_config(DataLoader.get_enemy("mycelium_matriarch"), 1)
+	_assert(mm.hp >= 650.0 and mm._knockback_resistance() <= 0.12, "MyceliumMatriarch configures cleanly")
+	mm._state = MyceliumMatriarch.BossState.SWEEP
+	_assert(mm.is_parryable_attack(), "MyceliumMatriarch SWEEP is parryable")
+	mm.take_damage(mm.max_hp * 0.50, Vector2.ZERO, false, {})
+	_assert(mm._phase == 2, "MyceliumMatriarch enters Phase 2 below 55% HP")
+	mm.queue_free()
+
+	var ps := PrismSeraph.new(); add_child(ps); ps.apply_config(DataLoader.get_enemy("prism_seraph"), 2)
+	_assert(ps.hp >= 700.0 and ps._knockback_resistance() <= 0.12, "PrismSeraph configures cleanly")
+	ps._state = PrismSeraph.BossState.SWOOP
+	_assert(ps.is_parryable_attack(), "PrismSeraph SWOOP is parryable")
+	ps.take_damage(ps.max_hp * 0.50, Vector2.ZERO, false, {})
+	_assert(ps._phase == 2, "PrismSeraph enters Phase 2 below 55% HP")
+	ps.queue_free()
+
+	var es := EclipseTwin.new(); add_child(es); es.apply_config(DataLoader.get_enemy("eclipse_sol"), 3)
+	var eu := EclipseTwin.new(); add_child(eu); eu.apply_config(DataLoader.get_enemy("eclipse_umbra"), 3)
+	es.partner = eu; eu.partner = es
+	_assert(not es.is_umbra and eu.is_umbra and es.hp > 450.0 and eu.hp > 450.0, "EclipseTwins Sol & Umbra configure cleanly")
+	eu.on_partner_fallen()
+	_assert(eu._phase == 2, "Surviving EclipseTwin enters Phase 2 frenzy when partner falls")
+	es.queue_free(); eu.queue_free()
+
+	# New 2 mini-bosses + 3 regular enemies
+	var mc := MossColossus.new(); add_child(mc); mc.apply_config(DataLoader.get_enemy("moss_colossus"), 1)
+	_assert(mc.hp >= 300.0 and mc.blocks_front, "MossColossus configures cleanly with front shield")
+	mc.queue_free()
+	var vr := VoidReaver.new(); add_child(vr); vr.apply_config(DataLoader.get_enemy("void_reaver"), 3)
+	vr._state = VoidReaver.State.REAP
+	_assert(vr.hp >= 320.0 and vr.is_parryable_attack(), "VoidReaver configures cleanly with parryable REAP")
+	vr.queue_free()
+	var fl := FrostLancer.new(); add_child(fl); fl.apply_config(DataLoader.get_enemy("frost_lancer"), 1)
+	fl._state = FrostLancer.State.LUNGE
+	_assert(fl.hp >= 90.0 and fl.is_parryable_attack(), "FrostLancer configures cleanly")
+	fl.queue_free()
+	var pb := PlagueBomber.new(); add_child(pb); pb.apply_config(DataLoader.get_enemy("plague_bomber"), 1)
+	_assert(pb.hp >= 75.0, "PlagueBomber configures cleanly")
+	pb.queue_free()
+	var rs := RuneSentinel.new(); add_child(rs); rs.apply_config(DataLoader.get_enemy("rune_sentinel"), 2)
+	_assert(rs.hp >= 100.0, "RuneSentinel configures cleanly")
+	rs.queue_free()
+
+	# EnemyProjectile advanced modes & clean reset on deflect
+	var ep := EnemyProjectile.new(); add_child(ep)
+	ep.gravity_y = 680.0
+	ep.homing_strength = 2.6
+	ep.boomerang_owner = ep
+	ep.deflect(1.0)
+	_assert(ep.deflected and is_equal_approx(ep.gravity_y, 0.0) and is_equal_approx(ep.homing_strength, 0.0) and ep.boomerang_owner == null, "EnemyProjectile resets gravity/homing/boomerang on deflect")
+	ep.queue_free()

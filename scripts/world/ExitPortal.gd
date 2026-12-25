@@ -62,6 +62,8 @@ func _ready() -> void:
 
 func _get_route_color() -> Color:
 	match route_tag:
+		"boss":
+			return Color(1.0, 0.42, 0.36, 1.0)
 		"trial":
 			return Color(1.0, 0.84, 0.36, 1.0)
 		"cursed":

@@ -193,6 +193,7 @@
       "route_tag_cursed": "诅咒宝箱",
       "route_tag_scroll": "力量卷轴",
       "route_tag_combat": "战斗",
+      "route_tag_boss": "首领",
       "portal_descend_fmt": "深入第 %d 层"
     },
     "signposts": {
@@ -365,7 +366,10 @@
     "gilded_nave": "鎏金中殿",
     "ember_cloister": "余烬回廊",
     "astral_reliquary": "星辉圣物匣",
-    "sovereign_throne": "星穹王座"
+    "sovereign_throne": "星穹王座",
+    "mycelium_sanctuary": "菌丝圣殿",
+    "prism_cathedral": "棱镜大教堂",
+    "eclipse_altar": "日蚀祭坛"
   },
   "enemies": {
     "root_warden": {
@@ -400,6 +404,36 @@
     },
     "thorn_crawler": {
       "name": "荆棘滚甲虫"
+    },
+    "mycelium_matriarch": {
+      "name": "菌 丝 主 母"
+    },
+    "prism_seraph": {
+      "name": "棱 镜 炽 天 使"
+    },
+    "eclipse_twins": {
+      "name": "日 蚀 双 子"
+    },
+    "eclipse_sol": {
+      "name": "日蚀·曜"
+    },
+    "eclipse_umbra": {
+      "name": "日蚀·影"
+    },
+    "moss_colossus": {
+      "name": "苔岩巨像"
+    },
+    "void_reaver": {
+      "name": "虚空收割者"
+    },
+    "frost_lancer": {
+      "name": "霜枪骑士"
+    },
+    "plague_bomber": {
+      "name": "瘴毒投弹者"
+    },
+    "rune_sentinel": {
+      "name": "符文浮塔"
     }
   },
   "elite_affixes": {

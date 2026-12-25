@@ -8,6 +8,12 @@ var life: float = 3.2
 var color: Color = Color(1.0, 0.28, 0.56, 1.0)
 var deflected: bool = false
 var player_ref: Player = null
+var gravity_y: float = 0.0
+var homing_strength: float = 0.0
+var boomerang_owner: Node2D = null
+var boomerang_delay: float = 0.0
+var _boomerang_elapsed: float = 0.0
+var _boomerang_returning: bool = false
 var _pulse: float = 0.0
 var _homing_target: Node2D = null
 
@@ -53,6 +59,10 @@ func deflect(dir_x: float) -> void:
 	if deflected:
 		return
 	deflected = true
+	gravity_y = 0.0
+	homing_strength = 0.0
+	boomerang_owner = null
+	_boomerang_returning = false
 	if is_inside_tree():
 		remove_from_group("enemy_projectiles")
 	_homing_target = _pick_deflect_target(dir_x)
@@ -73,6 +83,27 @@ func _process(delta: float) -> void:
 		var desired := (_get_enemy_center(_homing_target) - global_position).normalized()
 		if desired.length_squared() > 0.01:
 			velocity = velocity.lerp(desired * 760.0, minf(1.0, delta * 8.0))
+	elif not deflected:
+		if gravity_y > 0.0:
+			velocity.y += gravity_y * delta
+		if homing_strength > 0.0 and player_ref != null and is_instance_valid(player_ref):
+			var spd := maxf(velocity.length(), 180.0)
+			var to_p := ((player_ref.global_position + Vector2(0.0, -34.0)) - global_position).normalized()
+			if to_p.length_squared() > 0.01:
+				velocity = velocity.lerp(to_p * spd, minf(1.0, delta * homing_strength))
+		if boomerang_owner != null and boomerang_delay > 0.0:
+			_boomerang_elapsed += delta
+			if _boomerang_elapsed >= boomerang_delay:
+				_boomerang_returning = true
+			if _boomerang_returning:
+				if not is_instance_valid(boomerang_owner):
+					queue_free()
+					return
+				var back_dir := (boomerang_owner.global_position + Vector2(0.0, -48.0)) - global_position
+				if back_dir.length() <= 38.0:
+					queue_free()
+					return
+				velocity = velocity.lerp(back_dir.normalized() * 620.0, minf(1.0, delta * 7.5))
 	global_position += velocity * delta
 	life -= delta
 	if life <= 0.0:

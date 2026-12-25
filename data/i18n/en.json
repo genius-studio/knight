@@ -193,6 +193,7 @@
       "route_tag_cursed": "Cursed Chest",
       "route_tag_scroll": "Power Scroll",
       "route_tag_combat": "Combat",
+      "route_tag_boss": "Boss",
       "portal_descend_fmt": "Descend to Depth %d"
     },
     "signposts": {
@@ -365,7 +366,10 @@
     "gilded_nave": "Gilded Nave",
     "ember_cloister": "Ember Cloister",
     "astral_reliquary": "Astral Reliquary",
-    "sovereign_throne": "Sovereign Throne"
+    "sovereign_throne": "Sovereign Throne",
+    "mycelium_sanctuary": "Mycelium Sanctuary",
+    "prism_cathedral": "Prism Cathedral",
+    "eclipse_altar": "Eclipse Altar"
   },
   "enemies": {
     "root_warden": {
@@ -400,6 +404,36 @@
     },
     "thorn_crawler": {
       "name": "Thorn Crawler"
+    },
+    "mycelium_matriarch": {
+      "name": "MYCELIUM MATRIARCH"
+    },
+    "prism_seraph": {
+      "name": "PRISM SERAPH"
+    },
+    "eclipse_twins": {
+      "name": "ECLIPSE TWINS"
+    },
+    "eclipse_sol": {
+      "name": "Eclipse Sol"
+    },
+    "eclipse_umbra": {
+      "name": "Eclipse Umbra"
+    },
+    "moss_colossus": {
+      "name": "Moss Colossus"
+    },
+    "void_reaver": {
+      "name": "Void Reaver"
+    },
+    "frost_lancer": {
+      "name": "Frost Lancer"
+    },
+    "plague_bomber": {
+      "name": "Plague Bomber"
+    },
+    "rune_sentinel": {
+      "name": "Rune Sentinel"
     }
   },
   "elite_affixes": {

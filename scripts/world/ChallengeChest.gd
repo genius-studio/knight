@@ -113,11 +113,11 @@ func interact(player: Player) -> void:
 	if world_root != null:
 		var enemy_types: Array[String] = []
 		if biome == "ashen_spire":
-			enemy_types = ["ember_juggernaut", "ash_gargoyle"]
+			enemy_types = ["ember_juggernaut", "rune_sentinel"]
 		elif biome == "conservatory":
-			enemy_types = ["thorn_crawler", "aether_jelly"]
+			enemy_types = ["frost_lancer", "aether_jelly"]
 		else:
-			enemy_types = ["shade_assassin", "gale_harpy"]
+			enemy_types = ["plague_bomber", "gale_harpy"]
 		var offsets: Array[Vector2] = [Vector2(-170.0, 0.0), Vector2(170.0, -60.0)]
 		for i in range(enemy_types.size()):
 			var e_type := enemy_types[i]
@@ -146,6 +146,12 @@ func interact(player: Player) -> void:
 					enemy = AshGargoyle.new()
 				"thorn_crawler":
 					enemy = ThornCrawler.new()
+				"frost_lancer":
+					enemy = FrostLancer.new()
+				"plague_bomber":
+					enemy = PlagueBomber.new()
+				"rune_sentinel":
+					enemy = RuneSentinel.new()
 				_:
 					continue
 			var target_pos := global_position + offsets[i]

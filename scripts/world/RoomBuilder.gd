@@ -254,6 +254,22 @@ static func build_room(
 				enemy = AshGargoyle.new()
 			"thorn_crawler":
 				enemy = ThornCrawler.new()
+			"mycelium_matriarch":
+				enemy = MyceliumMatriarch.new()
+			"prism_seraph":
+				enemy = PrismSeraph.new()
+			"eclipse_sol", "eclipse_umbra":
+				enemy = EclipseTwin.new()
+			"moss_colossus":
+				enemy = MossColossus.new()
+			"void_reaver":
+				enemy = VoidReaver.new()
+			"frost_lancer":
+				enemy = FrostLancer.new()
+			"plague_bomber":
+				enemy = PlagueBomber.new()
+			"rune_sentinel":
+				enemy = RuneSentinel.new()
 			"root_warden":
 				enemy = RootWarden.new()
 			_:
@@ -268,6 +284,16 @@ static func build_room(
 			enemy.enemy_defeated.connect(callbacks["on_enemy_defeated"])
 		world_root.add_child(enemy)
 		enemy_nodes.append(enemy)
+
+	# Link Eclipse Twin dual-boss partners for combined HP bar & Phase 2 frenzy!
+	var twin_nodes: Array[EclipseTwin] = []
+	for en in enemy_nodes:
+		if en is EclipseTwin:
+			twin_nodes.append(en as EclipseTwin)
+	if twin_nodes.size() >= 2:
+		twin_nodes[0].partner = twin_nodes[1]
+		twin_nodes[1].partner = twin_nodes[0]
+		twin_nodes[0]._emit_combined_boss_bar()
 
 	# Promote one combat room foe into an Elite with a random aura affix (Depth 2+ or trial rooms)
 	var rid_str := String(room_data.get("id", ""))
@@ -334,6 +360,8 @@ static func build_room(
 
 static func _detect_route_tag(room_id: String) -> String:
 	var r := DataLoader.get_room(room_id)
+	if String(r.get("type", "")) == "boss":
+		return "boss"
 	if r.has("challenge_chest"):
 		return "trial"
 	if r.has("cursed_chest"):

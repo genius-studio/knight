@@ -18,8 +18,8 @@
 │   ├── weapons.json           # 6 melee weapons
 │   ├── affixes.json           # 6 Dead Cells-style weapon affixes
 │   ├── upgrades.json          # 3 permanent Sanctuary meta-upgrades
-│   ├── enemies.json           # 15 archetypes (incl. GaleHarpy, AetherJelly, AshGargoyle, ThornCrawler & 3 Bosses)
-│   └── rooms.json             # 20 rooms across 3 biomes (all 11 combat rooms tall 1380–1540px, 0 floating islands)
+│   ├── enemies.json           # 24 entries (6 Bosses across 3 biomes, 3 Mini-Bosses, 15 regular archetypes)
+│   └── rooms.json             # 23 rooms across 3 biomes (6 boss arenas, 11 tall zero-float combat rooms)
 ├── docs/
 │   ├── GDD.md
 │   ├── ARCHITECTURE.md
