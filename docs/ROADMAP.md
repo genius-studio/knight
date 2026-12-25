@@ -26,12 +26,12 @@
 | 关卡与流程 | `42` 个房间（3 大生态区、**6 座 Boss 竞技场 / 双 Boss 池**、**30 个高纵深无浮岛战斗房**、Boss Rush + 每日固定种子挑战 + 3 独立存档槽） |
 | 敌人矩阵 | `24` 个敌人条目（6 位正式 Boss、3 位中 Boss、15 种常规怪） |
 | 肉鸽构筑 | `12` 把武器、`40` 件遗物、`6` 条词缀、`6` 种力量卷轴、`12` 项圣所永久升级、`0–3` 飞升难度 |
-| **敌人美术现状** | **手绘立绘 `16` 个** / **着色换皮 `1` 个** / **纯矢量占位 `7` 个** |
+| **敌人美术现状** | **手绘立绘 `17` 个** / **着色换皮 `1` 个** / **纯矢量占位 `6` 个** |
 
 **敌人美术明细**：
-- **已有独立手绘立绘 (`16`)**：`bramble_stalker`, `spore_wisp`, `thorn_sentinel`, `vine_hopper`, `root_warden`, `mirror_warden`, `astral_sovereign`, `mycelium_matriarch`, `prism_seraph`, `eclipse_sol`, `eclipse_umbra`, `moss_colossus`, `void_reaver`, `hollowed_stag`, `shade_assassin`, `gale_harpy`
+- **已有独立手绘立绘 (`17`)**：`bramble_stalker`, `spore_wisp`, `thorn_sentinel`, `vine_hopper`, `root_warden`, `mirror_warden`, `astral_sovereign`, `mycelium_matriarch`, `prism_seraph`, `eclipse_sol`, `eclipse_umbra`, `moss_colossus`, `void_reaver`, `hollowed_stag`, `shade_assassin`, `gale_harpy`, `crystal_weaver`
 - **着色换皮复用 (`1`)**：`ember_juggernaut`
-- **纯矢量占位 (`7`)**：`crystal_weaver`, `aether_jelly`, `ash_gargoyle`, `thorn_crawler`, `frost_lancer`, `plague_bomber`, `rune_sentinel`
+- **纯矢量占位 (`6`)**：`aether_jelly`, `ash_gargoyle`, `thorn_crawler`, `frost_lancer`, `plague_bomber`, `rune_sentinel`
 
 ### 1.2 六大维度商业就绪度评分
 
