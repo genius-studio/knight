@@ -35,7 +35,7 @@ const SFX_NAMES := [
 	"mote_pickup", "relic_select", "scroll_pickup", "curse_accept",
 	"weapon_equip", "streak_bonus", "heal_flask",
 	"ui_move", "ui_confirm", "boss_roar",
-	"bgm_sanctuary", "bgm_explore", "bgm_boss", "bgm_conservatory", "bgm_combat_layer",
+	"bgm_sanctuary", "bgm_explore", "bgm_boss", "bgm_conservatory", "bgm_ashen_spire", "bgm_combat_layer",
 ]
 
 

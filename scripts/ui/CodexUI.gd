@@ -152,9 +152,9 @@ func _refresh() -> void:
 		_add_info_line(LocaleManager.tf("ui.codex.relics_fmt", [GameState.discovered_relics.size(), DataLoader.relics.size()]), Color("#64f8ff"))
 		_add_info_line(LocaleManager.tf("ui.codex.weapons_fmt", [GameState.discovered_weapons.size(), DataLoader.weapons.size()]), Color("#ffe27a"))
 		_add_info_line(LocaleManager.tf("ui.codex.enemies_fmt", [GameState.discovered_enemies.size(), DataLoader.enemies.size()]), Color("#ff8899"))
-		_add_info_line(LocaleManager.tf("ui.codex.lore_fmt", [GameState.discovered_lore.size(), 3]), Color("#c9aaff"))
+		_add_info_line(LocaleManager.tf("ui.codex.lore_fmt", [GameState.discovered_lore.size(), 4]), Color("#c9aaff"))
 		_add_info_line(LocaleManager.tf("ui.codex.stats_fmt", [GameState.best_depth, GameState.best_streak, GameState.total_kills]), Color(0.90, 0.94, 0.92))
-		for lid in ["lore_sanctuary", "lore_conservatory", "lore_reliquary"]:
+		for lid in ["lore_sanctuary", "lore_conservatory", "lore_reliquary", "lore_ashen_spire"]:
 			if GameState.discovered_lore.has(lid):
 				_add_info_line("✦ %s: %s" % [LocaleManager.t("lore.%s.title" % lid), LocaleManager.t("lore.%s.text" % lid)], Color(0.76, 0.92, 0.98), 14)
 	elif _active_tab == 1:

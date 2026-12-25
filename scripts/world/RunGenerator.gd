@@ -2,11 +2,16 @@ class_name RunGenerator
 extends RefCounted
 
 const EXPECTED_RUN_LENGTH := 5
+const MAX_ACT_DEPTH := 3
 
 
 static func generate_run(seed_value: int, combat_room_ids: Array = [], depth: int = 1) -> Array[String]:
-	# Even depths enter the Sunken Glass Conservatory biome; odd depths play Glimmerwood
-	var biome := "conservatory" if (depth > 1 and depth % 2 == 0) else "glimmerwood"
+	# 3-Act structure: Depth 1 = Glimmerwood, Depth 2 = Glass Conservatory, Depth 3+ = Ashen Spire
+	var biome := "glimmerwood"
+	if depth >= 3 and (depth - 1) % 3 == 2:
+		biome = "ashen_spire"
+	elif depth > 1 and (depth - 1) % 3 == 1:
+		biome = "conservatory"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 
@@ -23,6 +28,18 @@ static func generate_run(seed_value: int, combat_room_ids: Array = [], depth: in
 		var tmp: Variant = pool[i]
 		pool[i] = pool[j]
 		pool[j] = tmp
+
+	if biome == "ashen_spire":
+		var sa := String(pool[0]) if pool.size() >= 1 else "gilded_nave"
+		var sb := String(pool[1]) if pool.size() >= 2 else "ember_cloister"
+		var spire_seq: Array[String] = [
+			"spire_vestibule",
+			sa,
+			"astral_reliquary",
+			sb,
+			"sovereign_throne",
+		]
+		return spire_seq
 
 	if biome == "conservatory":
 		var ca := String(pool[0]) if pool.size() >= 1 else "conservatory_gallery"

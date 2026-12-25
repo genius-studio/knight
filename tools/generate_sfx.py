@@ -714,6 +714,41 @@ def gen_bgm_conservatory() -> None:
     write_wav_stereo_bgm("bgm_conservatory.wav", L, R, target_rms=0.135)
 
 
+def gen_bgm_ashen_spire() -> None:
+    """16s seamless stereo orchestral loop for Biome 3 (Ashen Spire) in D Dorian/Phrygian."""
+    dur = 16.0
+    n = int(SR * dur)
+    L, R = [0.0] * n, [0.0] * n
+    # Dm -> Bb -> Gm -> A7 regal gilded-cathedral progression
+    chords = [
+        (0.0, [146.83, 174.61, 220.00, 293.66]),
+        (4.0, [116.54, 174.61, 233.08, 293.66]),
+        (8.0, [196.00, 233.08, 293.66, 392.00]),
+        (12.0, [110.00, 164.81, 220.00, 277.18]),
+    ]
+    for start, notes in chords:
+        for i, f in enumerate(notes):
+            add_stereo_note(L, R, start, 4.18, f, 0.064 if i == 0 else 0.044, 0.14 + i * 0.24, "string")
+        # Deep obsidian cello ostinato
+        for beat in range(8):
+            add_stereo_note(L, R, start + beat * 0.5, 0.42, notes[0] * (0.5 if beat % 2 == 0 else 1.0), 0.072, 0.36, "string")
+        # Celestial golden chime arpeggio
+        for s_idx in range(8):
+            f = notes[s_idx % len(notes)] * 2.0
+            add_stereo_note(L, R, start + s_idx * 0.5, 1.05, f, 0.036, 0.22 + (s_idx % 4) * 0.18, "bell")
+    lead = [
+        (0.5, 587.33, 1.4), (2.25, 659.25, 1.1), (3.5, 523.25, 0.8),
+        (4.5, 466.16, 1.6), (6.5, 587.33, 1.3),
+        (8.5, 783.99, 1.4), (10.25, 698.46, 1.1), (11.5, 587.33, 0.9),
+        (12.5, 554.37, 1.6), (14.25, 659.25, 1.5),
+    ]
+    for s, f, d in lead:
+        add_stereo_note(L, R, s, d, f, 0.076, 0.52, "flute")
+    L, R = apply_circular_reverb(L, R, 0.38)
+    L, R = lowpass(L, 0.64, circular=True), lowpass(R, 0.64, circular=True)
+    write_wav_stereo_bgm("bgm_ashen_spire.wav", L, R, target_rms=0.14)
+
+
 def gen_bgm_combat_layer() -> None:
     dur = 16.0
     n = int(SR * dur)
@@ -774,6 +809,7 @@ def main() -> None:
     gen_bgm_explore()
     gen_bgm_boss()
     gen_bgm_conservatory()
+    gen_bgm_ashen_spire()
     gen_bgm_combat_layer()
 
     gen_slash("slash_1.wav", 980.0, 290.0, 0.098, 0.62)

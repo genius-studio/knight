@@ -153,6 +153,8 @@ func reset_for_room(spawn_pos: Vector2) -> void:
 	global_position = spawn_pos
 	velocity = Vector2.ZERO
 	_dead = false
+	if _rig != null:
+		_rig.is_dead = false
 	_is_dashing = false
 	_is_shade_dashing = false
 	_is_diving = false
@@ -938,6 +940,8 @@ func _trigger_parry(enemy: Node2D) -> void:
 	GameState.mark_combat_activity()
 	GameState.run_parries += 1
 	_invuln_timer = maxf(_invuln_timer, 0.30)
+	if _rig != null:
+		_rig.trigger_parry()
 	GameState.add_soul(float(mods["parry_soul_gain"]))
 	GameState.recover_rally(24.0 * float(mods["rally_recovery_mult"]))
 	AudioManager.play_sfx("parry_clang", -0.5, 0.03)
@@ -1163,6 +1167,8 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 	var died := GameState.take_damage(amount * SettingsManager.assist_damage_mult * (0.55 if _spell_ward_timer > 0.0 else 1.0))
 	if died:
 		_dead = true
+		if _rig != null:
+			_rig.is_dead = true
 		controls_enabled = false
 		_spawn_ring_burst(global_position + Vector2(0, -36), Color(0.7, 1.0, 1.0, 0.95), 98.0)
 		visible = false

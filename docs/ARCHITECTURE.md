@@ -10,16 +10,16 @@
 ├── .github/workflows/ci.yml   # Headless Godot test runner CI
 ├── assets/
 │   ├── art/                   # Painted vistas, tiles, props, enemies & Sobel _n.png normals
-│   │   └── heroine/           # 8 hand-painted heroine poses (+ _n.png) & 3 weapon sprites
-│   └── audio/                 # 50 procedural WAVs (4 BGM loops + combat stem + HK SFX/foley + 4 telegraph cues)
+│   │   └── heroine/           # 13 active hand-painted heroine poses (+ _n.png) & 3 weapon sprites
+│   └── audio/                 # 51 procedural WAVs (4 BGM loops + combat stem + HK SFX/foley + 4 telegraph cues)
 ├── data/
 │   ├── i18n/                  # en.json & zh_CN.json localization tables (exact key parity)
 │   ├── relics.json            # 16 build-defining & synergy relics
 │   ├── weapons.json           # 6 melee weapons
 │   ├── affixes.json           # 6 Dead Cells-style weapon affixes
 │   ├── upgrades.json          # 3 permanent Sanctuary meta-upgrades
-│   ├── enemies.json           # 7 archetypes (incl. Hollowed Stag mini-boss & Warden of Mirrors)
-│   └── rooms.json             # 10 room templates across Glimmerwood & Glass Conservatory biomes
+│   ├── enemies.json           # 8 archetypes (incl. Hollowed Stag, Warden of Mirrors & Astral Sovereign)
+│   └── rooms.json             # 20 room templates across Glimmerwood, Glass Conservatory & Ashen Spire biomes
 ├── docs/
 │   ├── GDD.md
 │   ├── ARCHITECTURE.md

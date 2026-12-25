@@ -55,11 +55,20 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
 
 ## Phase 3 — Game Feel, Audio Depth & Accessibility (Core Systems Completed!)
 **Goal**: Raise kinesthetics and accessibility to full commercial indie release quality.
+- [x] **Third Biome: Ashen Spire / Gilded Astral Sanctum (`ashen_spire`)**: 5 new rooms (`spire_vestibule`, `gilded_nave`, `ember_cloister`, `astral_reliquary`, `sovereign_throne`), 3-Act progression (`MAX_ACT_DEPTH = 3`, true victory on Depth 3 boss clear), `bgm_ashen_spire.wav` (16s stereo orchestral loop), `lore_ashen_spire`, and warm obsidian-gold `OriAtmosphere` palette.
+- [x] **Final Boss: Astral Sovereign (`scripts/enemies/AstralSovereign.gd`)**: Dual-phase fallen blademaster with parryable 2-hit advancing combo, golden dash-thrust, starlight lance volley (3→5 projectiles), and Phase 2 radiant wing arcs + shockwave plunge slam.
+- [ ] **Queued Nano Banana Art Drop-Ins (Quota Reset Pending ~2h19m)**: Code already auto-detects and activates these 5 files once generated (graceful fallbacks active today):
+  - `assets/art/heroine/heroine_parry_stance.png` (+ `_n.png`)
+  - `assets/art/heroine/heroine_up_slash.png` (+ `_n.png`)
+  - `assets/art/heroine/heroine_down_pogo.png` (+ `_n.png`)
+  - `assets/art/bg_ashen_spire_far.png`
+  - `assets/art/char_astral_sovereign.png` (+ `_n.png`)
 - [ ] **Full Animation Fluidity**:
   - [x] **Heroine 4-Frame Run Cycle**: `heroine_run_1` → `run_3` → `run_2` → `run_4` with Sobel `_n.png` normals and height-normalized solid motion (zero slime squash).
-  - [ ] Secondary hand-painted heroine poses (`wall_slide`, `hurt`, `death`, `parry_stance`, `up_slash`, `down_pogo`) once image-gen quota opens. (Hurt recoil tilt & skin tinting active.)
+  - [x] **Heroine Secondary Poses Wave A**: `heroine_wall_slide`, `heroine_hurt`, `heroine_death` (+ Sobel `_n.png` normals) wired into `HeroineRig.gd` & `Player.gd`.
+  - [ ] Secondary poses Wave B (`parry_stance`, `up_slash`, `down_pogo`) queued above once image-gen quota resets.
   - **Enemy Multi-Frame Attack/Backstab Sprites (Deferred)**: Intentionally deferred to late-stage polish for budget reasons; currently using bespoke single-frame hand-painted sprites for all enemies & bosses + procedural lunge/telegraph/hit-recoil animations.
-- [x] **Adaptive Music & Foley**: Added `bgm_conservatory.wav`, phase-locked unpitched `bgm_combat_layer.wav`, equal-power BGM crossfades, pause low-pass filter, full HK SFX overhaul, `wall_slide.wav` foley, and 4 distinct auditory telegraph cues (`telegraph_{melee,heavy,ranged,boss}.wav`; 50 WAVs total).
+- [x] **Adaptive Music & Foley**: Added `bgm_conservatory.wav`, phase-locked unpitched `bgm_combat_layer.wav`, equal-power BGM crossfades, pause low-pass filter, full HK SFX overhaul, `wall_slide.wav` foley, and 4 distinct auditory telegraph cues (`telegraph_{melee,heavy,ranged,boss}.wav`; 51 WAVs total).
 - [x] **Ori × Hollow Knight × Dead Cells Absorption Pass**: Added **Dash-Cancel** attack recovery, airborne **Ledge-Nudge** (`<= 16px`), **One-Shot Protection** (`1 HP` clamp at `>= 25%` HP, bypassed by Curse) with golden HUD alert, **4-class auditory telegraphing**, **Ori figure-ground value separation**, **graybox platform bounds/reachability validator**, and extended run telemetry (`damage_taken_by_room`, `last_damage_source`, `osp_triggers`, `dash_cancels`, `parries`).
 - [x] **Accessibility & Controls**:
   - In-game **Key Rebinding** menu (`SettingsManager` + `PauseUI`) persisted in `user://settings.json` with live prompt updates and Reset Defaults.

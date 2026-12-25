@@ -842,3 +842,29 @@ func _test_phase4_packaging() -> void:
 	if rdir != null and FileAccess.file_exists(rep_path):
 		rdir.remove("test_run_report.json")
 	GameState.deserialize_meta(saved_osp)
+
+	print("[12] Heroine Secondary Poses & Biome 3 (Ashen Spire)")
+	for pose_stem in ["heroine_wall_slide", "heroine_hurt", "heroine_death"]:
+		_assert(FileAccess.file_exists("res://assets/art/heroine/%s.png" % pose_stem), "Heroine pose exists: %s.png" % pose_stem)
+		_assert(FileAccess.file_exists("res://assets/art/heroine/%s_n.png" % pose_stem), "Heroine normal exists: %s_n.png" % pose_stem)
+	_assert(HeroineRig.POSE_KEYS.size() == 16, "HeroineRig reserves all 16 pose slots")
+	_assert(FileAccess.file_exists("res://assets/audio/bgm_ashen_spire.wav") and AudioManager.SFX_NAMES.has("bgm_ashen_spire"), "bgm_ashen_spire.wav exists & registered")
+	_assert(RunGenerator.MAX_ACT_DEPTH == 3, "3-Act progression caps at Depth 3")
+	_assert(DataLoader.rooms.size() >= 20, "At least 20 rooms across 3 biomes (%d)" % DataLoader.rooms.size())
+	_assert(DataLoader.enemies.has("astral_sovereign"), "Final Boss astral_sovereign defined")
+
+	var d3 := RunGenerator.generate_run(999, [], 3)
+	_assert(d3.size() == 5 and d3[0] == "spire_vestibule" and d3[2] == "astral_reliquary" and d3[4] == "sovereign_throne", "Depth 3 generates Ashen Spire 5-room sequence")
+	_assert(d3[1] != d3[3] and (d3[1] == "gilded_nave" or d3[1] == "ember_cloister"), "Depth 3 shuffles distinct Ashen Spire combat rooms")
+
+	var sov := AstralSovereign.new()
+	add_child(sov)
+	sov.apply_config(DataLoader.get_enemy("astral_sovereign"), 3)
+	_assert(sov.hp > 500.0 and sov._knockback_resistance() <= 0.15, "AstralSovereign initializes HP & zero-spring knockback resistance")
+	sov._state = AstralSovereign.BossState.COMBO
+	_assert(sov.is_parryable_attack(), "AstralSovereign COMBO is parryable")
+	sov._state = AstralSovereign.BossState.THRUST
+	_assert(sov.is_parryable_attack(), "AstralSovereign THRUST is parryable")
+	sov.take_damage(sov.max_hp * 0.50, Vector2.ZERO, false, {})
+	_assert(sov._phase == 2, "AstralSovereign transitions to Phase 2 below 55% HP")
+	sov.queue_free()

@@ -238,6 +238,8 @@ static func build_room(
 				enemy = HollowedStag.new()
 			"mirror_warden":
 				enemy = MirrorWarden.new()
+			"astral_sovereign":
+				enemy = AstralSovereign.new()
 			"root_warden":
 				enemy = RootWarden.new()
 			_:

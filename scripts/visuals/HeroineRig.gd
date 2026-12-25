@@ -3,7 +3,8 @@ extends Node2D
 
 const BASE_HEIGHT := 122.0
 const POSE_KEYS: Array[String] = [
-	"idle", "run_1", "run_2", "run_3", "run_4", "jump", "fall", "slash", "dash", "focus"
+	"idle", "run_1", "run_2", "run_3", "run_4", "jump", "fall", "slash", "dash", "focus",
+	"wall_slide", "hurt", "death", "parry_stance", "up_slash", "down_pogo"
 ]
 const RUN_FRAMES: Array[String] = ["run_1", "run_3", "run_2", "run_4"]
 const POSE_HEIGHT_MULT := {
@@ -17,6 +18,12 @@ const POSE_HEIGHT_MULT := {
 	"slash": 1.00,
 	"dash": 0.96,
 	"focus": 1.00,
+	"wall_slide": 1.00,
+	"hurt": 0.98,
+	"death": 0.88,
+	"parry_stance": 1.02,
+	"up_slash": 1.06,
+	"down_pogo": 1.04,
 }
 
 var facing: float = 1.0
@@ -29,6 +36,8 @@ var is_focusing: bool = false
 var nail_art_charged: bool = false
 var shade_cloak_ready: bool = true
 var hurt_flash: float = 0.0
+var parry_flash_timer: float = 0.0
+var is_dead: bool = false
 var run_cycle: float = 0.0
 var idle_time: float = 0.0
 var visual_scale: Vector2 = Vector2.ONE
@@ -156,6 +165,9 @@ func _apply_pose(pose_key: String) -> void:
 	if _body_sp == null:
 		return
 	var tex: Texture2D = _pose_lit.get(pose_key, null)
+	if tex == null and (pose_key == "up_slash" or pose_key == "down_pogo" or pose_key == "parry_stance"):
+		tex = _pose_lit.get("slash", null)
+		pose_key = "slash"
 	if tex == null:
 		tex = _pose_lit.get("idle", null)
 		pose_key = "idle"
@@ -237,6 +249,12 @@ func trigger_swing(dir_idx: int, is_heavy: bool = false) -> void:
 		_scale_vel = Vector2(0.5, -0.4)
 
 
+func trigger_parry() -> void:
+	parry_flash_timer = 0.24
+	visual_scale = Vector2(1.06, 0.96)
+	_scale_vel = Vector2(0.5, -0.4)
+
+
 func trigger_hurt(kb: Vector2, is_heavy: bool) -> void:
 	hurt_flash = 1.0
 	_jiggle_ms_end = Time.get_ticks_msec() + (115 if is_heavy else 65)
@@ -301,13 +319,28 @@ func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: 
 		blade_swing_timer = maxf(0.0, blade_swing_timer - delta)
 	if hurt_flash > 0.0:
 		hurt_flash = maxf(0.0, hurt_flash - delta * 4.5)
+	if parry_flash_timer > 0.0:
+		parry_flash_timer = maxf(0.0, parry_flash_timer - delta)
 
 	# State priority -> hand-painted pose selection
 	var target_pose := "idle"
-	if is_dashing:
+	if is_dead:
+		target_pose = "death"
+	elif hurt_flash > 0.35:
+		target_pose = "hurt"
+	elif parry_flash_timer > 0.0:
+		target_pose = "parry_stance"
+	elif is_dashing:
 		target_pose = "dash"
 	elif blade_swing_timer > 0.0:
-		target_pose = "slash"
+		if blade_swing_dir == 3:
+			target_pose = "up_slash"
+		elif blade_swing_dir == 4:
+			target_pose = "down_pogo"
+		else:
+			target_pose = "slash"
+	elif is_wall_sliding:
+		target_pose = "wall_slide"
 	elif is_focusing:
 		target_pose = "focus"
 	elif not grounded:

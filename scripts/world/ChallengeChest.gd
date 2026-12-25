@@ -112,7 +112,8 @@ func interact(player: Player) -> void:
 	_spawned_enemies.clear()
 	if world_root != null:
 		var enemy_types: Array[String] = (
-			["thorn_sentinel", "spore_wisp"] if biome == "conservatory" else ["vine_hopper", "spore_wisp"]
+			["thorn_sentinel", "vine_hopper"] if biome == "ashen_spire"
+			else (["thorn_sentinel", "spore_wisp"] if biome == "conservatory" else ["vine_hopper", "spore_wisp"])
 		)
 		var offsets: Array[Vector2] = [Vector2(-170.0, 0.0), Vector2(170.0, -60.0)]
 		for i in range(enemy_types.size()):

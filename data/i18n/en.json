@@ -189,6 +189,10 @@
     "lore_reliquary": {
       "title": "Moonlit Reliquary",
       "text": "Every blade left behind remembers the hand that dared to shatter the mirror."
+    },
+    "lore_ashen_spire": {
+      "title": "Emberlight Sanctum",
+      "text": "Above the sunken glass burns a gilded crown waiting for one who never kneels."
     }
   },
   "affixes": {
@@ -326,7 +330,12 @@
     "whispering_hollow": "Whispering Hollow",
     "shattered_atrium": "Shattered Atrium",
     "astral_spire": "Astral Spire",
-    "conservatory_foyer": "Conservatory Vestibule"
+    "conservatory_foyer": "Conservatory Vestibule",
+    "spire_vestibule": "Emberlight Vestibule",
+    "gilded_nave": "Gilded Nave",
+    "ember_cloister": "Ember Cloister",
+    "astral_reliquary": "Astral Reliquary",
+    "sovereign_throne": "Sovereign Throne"
   },
   "enemies": {
     "root_warden": {
@@ -337,6 +346,9 @@
     },
     "mirror_warden": {
       "name": "WARDEN OF MIRRORS"
+    },
+    "astral_sovereign": {
+      "name": "ASTRAL SOVEREIGN"
     }
   },
   "elite_affixes": {

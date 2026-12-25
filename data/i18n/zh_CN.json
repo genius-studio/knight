@@ -189,6 +189,10 @@
     "lore_reliquary": {
       "title": "月光圣物匣",
       "text": "每一柄遗落之刃，都铭记着敢于碎镜前行的誓约之手。"
+    },
+    "lore_ashen_spire": {
+      "title": "烬光圣殿",
+      "text": "在沉没琉璃之上，一顶鎏金王冠静候着永不屈膝的挑战者。"
     }
   },
   "affixes": {
@@ -326,7 +330,12 @@
     "whispering_hollow": "低语树洞",
     "shattered_atrium": "碎镜中庭",
     "astral_spire": "星穹尖塔",
-    "conservatory_foyer": "琉璃前厅"
+    "conservatory_foyer": "琉璃前厅",
+    "spire_vestibule": "烬光前庭",
+    "gilded_nave": "鎏金中殿",
+    "ember_cloister": "余烬回廊",
+    "astral_reliquary": "星辉圣物匣",
+    "sovereign_throne": "星穹王座"
   },
   "enemies": {
     "root_warden": {
@@ -337,6 +346,9 @@
     },
     "mirror_warden": {
       "name": "镜 之 守 卫"
+    },
+    "astral_sovereign": {
+      "name": "星 穹 圣 主"
     }
   },
   "elite_affixes": {

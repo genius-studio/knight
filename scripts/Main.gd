@@ -482,7 +482,9 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 	})
 
 	# Adaptive Ori-style orchestral BGM crossfade + combat stem layer
-	if room_biome == "conservatory" and room_type != "boss":
+	if room_biome == "ashen_spire" and room_type != "boss":
+		AudioManager.play_bgm("ashen_spire", 1.2)
+	elif room_biome == "conservatory" and room_type != "boss":
 		AudioManager.play_bgm("conservatory", 1.2)
 	else:
 		match room_type:
@@ -551,6 +553,9 @@ func _on_portal_entered(target_room_id: String = "") -> void:
 	if next_idx < GameState.run_rooms.size() and target_room_id != "":
 		GameState.run_rooms[next_idx] = target_room_id
 	if next_idx >= GameState.run_rooms.size():
+		if GameState.depth >= RunGenerator.MAX_ACT_DEPTH:
+			GameState.end_run(true)
+			return
 		GameState.depth += 1
 		if GameState.depth > GameState.best_depth:
 			GameState.best_depth = GameState.depth

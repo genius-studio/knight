@@ -98,6 +98,21 @@
       "telegraph_time": 0.52,
       "attack_cooldown": 1.25,
       "mote_drop": 125
+    },
+    "astral_sovereign": {
+      "id": "astral_sovereign",
+      "name": "Astral Sovereign",
+      "hp": 620,
+      "contact_damage": 18,
+      "combo_damage": 24,
+      "thrust_damage": 26,
+      "lance_damage": 22,
+      "plunge_damage": 28,
+      "move_speed": 195,
+      "dash_speed": 880,
+      "telegraph_time": 0.44,
+      "attack_cooldown": 1.05,
+      "mote_drop": 180
     }
   }
 }

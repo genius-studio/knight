@@ -71,7 +71,25 @@ func configure_for_room(room_width: float, room_height: float, room_type: String
 	var mist_col := Color(0.24, 0.86, 0.84, 0.20)
 	var mist_acc := Color(0.55, 0.96, 0.84, 0.14)
 
-	if biome == "conservatory":
+	if biome == "ashen_spire":
+		var spire_vista := "res://assets/art/bg_ashen_spire_far.png" if FileAccess.file_exists("res://assets/art/bg_ashen_spire_far.png") else "res://assets/art/bg_boss_far.png"
+		match room_type:
+			"relic":
+				vista_path = spire_vista
+				mod_col = Color(0.84, 0.78, 0.68, 1.0)
+				mist_col = Color(0.92, 0.68, 0.30, 0.20)
+				mist_acc = Color(1.0, 0.86, 0.48, 0.16)
+			"boss":
+				vista_path = spire_vista
+				mod_col = Color(0.76, 0.68, 0.58, 1.0)
+				mist_col = Color(0.88, 0.50, 0.20, 0.24)
+				mist_acc = Color(1.0, 0.80, 0.36, 0.20)
+			_:
+				vista_path = spire_vista
+				mod_col = Color(0.80, 0.74, 0.66, 1.0)
+				mist_col = Color(0.86, 0.62, 0.26, 0.22)
+				mist_acc = Color(1.0, 0.82, 0.44, 0.16)
+	elif biome == "conservatory":
 		match room_type:
 			"relic":
 				vista_path = "res://assets/art/bg_shrine_far.png"
@@ -113,7 +131,7 @@ func configure_for_room(room_width: float, room_height: float, room_type: String
 	if _far_sprite != null and vista_tex != null:
 		_far_sprite.texture = vista_tex
 
-	_build_midground_trees(room_type)
+	_build_midground_trees(room_type, biome)
 	_build_god_rays(room_width, room_height, room_type)
 	_build_ground_mist(room_width, room_height, mist_col, mist_acc)
 	_build_foreground_bokeh()
@@ -239,7 +257,7 @@ func _setup_parallax_layers() -> void:
 	_fg_bg.add_child(fg_layer)
 
 
-func _build_midground_trees(room_type: String) -> void:
+func _build_midground_trees(room_type: String, biome: String = "glimmerwood") -> void:
 	for c in _mid_root.get_children():
 		c.queue_free()
 
@@ -250,7 +268,9 @@ func _build_midground_trees(room_type: String) -> void:
 	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 
 	var tree_tint := Color(0.62, 0.72, 0.78, 0.88)
-	if room_type == "boss":
+	if biome == "ashen_spire":
+		tree_tint = Color(0.56, 0.48, 0.40, 0.90)
+	elif room_type == "boss":
 		tree_tint = Color(0.58, 0.54, 0.68, 0.90)
 	elif room_type == "relic":
 		tree_tint = Color(0.64, 0.70, 0.82, 0.88)
