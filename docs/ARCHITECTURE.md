@@ -1,118 +1,73 @@
-# Architecture — Project Knight
+# 技术架构参考 — Project Knight (`knight`)
 
-> For quick agent onboarding, CLI commands, GitHub credential rules, and invariants, see **[AGENTS.md](../AGENTS.md)**. For upcoming milestones, see **[ROADMAP.md](ROADMAP.md)**.
+> 高层全景与避坑原则请先读 **[CORE_OVERVIEW.md](CORE_OVERVIEW.md)**；协作规范与红线见 **[AGENTS.md](../AGENTS.md)**；商业验收清单见 **[RELEASE_PLAN.md](RELEASE_PLAN.md)**。
 
-## Directory Structure
+## 1. 目录结构
 ```text
 /
-├── AGENTS.md                  # AI agent handoff & invariants guide
-├── project.godot              # Engine config, physics layers, input map, autoloads
-├── .github/workflows/ci.yml   # Headless Godot test runner CI
+├── AGENTS.md                  # AI 接力与协作红线（含原则 5）
+├── project.godot              # 引擎配置、物理层、输入映射、Autoload 顺序、唯一版本源
+├── export_presets.cfg         # macOS / Windows / Linux(SteamOS) 导出预设
+├── .github/workflows/ci.yml   # 无头测试 CI 与 v* 标签三平台自动发布
 ├── assets/
-│   ├── art/                   # Painted vistas, tiles, props, enemies & Sobel _n.png normals
-│   │   └── heroine/           # 16 hand-painted heroine poses (+ _n.png) & 3 weapon sprites
-│   └── audio/                 # 51 procedural WAVs (4 BGM loops + combat stem + HK SFX/foley + 4 telegraph cues)
+│   ├── art/                   # 手绘远景、地块、道具、15 个敌人手绘立绘及 Sobel _n.png 法线图
+│   │   └── heroine/           # 16 张主角手绘姿势帧（+ _n.png）与 3 枚武器图标
+│   └── audio/                 # 51 个 WAV（4 首 BGM 循环 + 战斗叠加轨 + HK 风格 SFX + 4 类预警音）
 ├── data/
-│   ├── i18n/                  # en.json & zh_CN.json localization tables (exact key parity)
-│   ├── relics.json            # 40 build-defining & rule-changing relics
-│   ├── weapons.json           # 12 melee weapons
-│   ├── affixes.json           # 6 Dead Cells-style weapon affixes
-│   ├── upgrades.json          # 12 permanent Sanctuary meta-upgrades
-│   ├── enemies.json           # 24 entries (6 Bosses across 3 biomes, 3 Mini-Bosses, 15 regular archetypes)
-│   └── rooms.json             # 42 rooms across 3 biomes (6 boss arenas, 30 tall zero-float combat rooms)
+│   ├── i18n/                  # en.json & zh_CN.json（严格 key 对齐）
+│   ├── relics.json            # 40 件遗物（含质变与代价词条）
+│   ├── weapons.json           # 12 把武器
+│   ├── affixes.json           # 6 条武器词缀
+│   ├── upgrades.json          # 12 项圣所永久升级
+│   ├── enemies.json           # 24 个敌人条目（6 Boss / 3 中 Boss / 15 常规怪）
+│   └── rooms.json             # 42 个房间（30 高纵深无浮岛战斗房 / 6 Boss 竞技场 / 圣所与神殿）
 ├── docs/
-│   ├── GDD.md
-│   ├── ARCHITECTURE.md
-│   └── ROADMAP.md
-├── scenes/
-│   └── Main.tscn              # Root scene mounting atmosphere, world, player, camera, UI
+│   ├── CORE_OVERVIEW.md       # 核心开发者总览（过去 / 现在 / 未来）
+│   ├── GDD.md                 # 玩法、跑酷可选奖励与主角服装/饰品设计案
+│   ├── ARCHITECTURE.md        # 本文档：技术结构与物理/验证参考
+│   ├── RELEASE_PLAN.md        # Demo → EA → 1.0 阶段验收清单
+│   └── ROADMAP.md             # 历史里程碑归档
 ├── scripts/
-│   ├── autoload/              # Global singletons (strict load order)
-│   │   ├── DataLoader.gd
-│   │   ├── SettingsManager.gd # Single source of truth for user://settings.json (assist, keybinds, audio, locale)
-│   │   ├── DebugLogger.gd     # Live NDJSON playtest logger (.playtest_logs/latest.jsonl, p50/p95/hitches)
-│   │   ├── LocaleManager.gd   # en/zh_CN i18n, CJK SystemFont root theme
-│   │   ├── InputDeviceTracker.gd
-│   │   ├── AudioManager.gd
-│   │   └── GameState.gd
-│   ├── visuals/
-│   │   ├── GlowTextureFactory.gd
-│   │   ├── OriAtmosphere.gd
-│   │   ├── HeroineRig.gd      # 8-pose painted silver-haired heroine + spring ribbons
-│   │   ├── SpellFX.gd         # Shader-driven spectral plumes, dive shockwave, parry flash
-│   │   └── SlashFX.gd
-│   ├── player/
-│   │   ├── Player.gd          # HK combat, 4-way nail, parry, Nail Arts, SOUL spells, Focus heal
-│   │   └── CameraRig.gd
-│   ├── enemies/
-│   │   ├── EnemyBase.gd
-│   │   ├── BrambleStalker.gd
-│   │   ├── SporeWisp.gd
-│   │   ├── ThornSentinel.gd
-│   │   ├── VineHopper.gd
-│   │   ├── RootWarden.gd
-│   │   └── EnemyProjectile.gd
-│   ├── world/
-│   │   ├── RunGenerator.gd
-│   │   ├── RoomBuilder.gd
-│   │   ├── DestructibleCrystal.gd
-│   │   ├── SpiritMote.gd
-│   │   ├── RelicPedestal.gd
-│   │   ├── ScrollPedestal.gd
-│   │   ├── CursedChest.gd
-│   │   ├── SpiritMerchant.gd
-│   │   ├── WeaponRack.gd
-│   │   ├── SanctuaryAltar.gd
-│   │   ├── WorldSignpost.gd
-│   │   └── ExitPortal.gd
-│   ├── ui/
-│   │   ├── HUD.gd
-│   │   ├── RunMapOverlay.gd   # Hold M / LB semi-transparent 3-Act & room-progress route map
-│   │   ├── RelicChoiceUI.gd
-│   │   ├── ScrollChoiceUI.gd
-│   │   ├── MerchantUI.gd
-│   │   ├── UpgradeUI.gd
-│   │   ├── PauseUI.gd
-│   │   └── RunEndUI.gd
-│   └── Main.gd                # Orchestrator + --capture-preview & --locale= modes
-├── shaders/                   # ori_terrain, sprite_living, spell_wisp, water_shimmer, shockwave, etc.
-├── tests/
-│   ├── TestRunner.tscn        # Scene runner (registers autoloads)
-│   └── TestRunner.gd          # 92+ assertions (data, RNG, reachability, combat, assets, i18n)
-└── tools/
-    ├── generate_sfx.py        # Python 3 stdlib stereo BGM/SFX synthesizer
-    ├── analyze_playtest_log.py # NDJSON playtest telemetry summary CLI
-    └── process_art.py         # Chroma-key cutout, despill, resize & Sobel normal map pipeline
+│   ├── autoload/              # 全局单例（严格按顺序加载）
+│   │   ├── DataLoader.gd      # JSON 数据加载与查询
+│   │   ├── SettingsManager.gd # 语言、音量、辅助模式、显示/画质、改键与存档槽位
+│   │   ├── DebugLogger.gd     # 实机 NDJSON 遥测（.playtest_logs/latest.jsonl）
+│   │   ├── LocaleManager.gd   # 中英国际化与跨平台 CJK 字体主题
+│   │   ├── InputDeviceTracker.gd # 键鼠/Xbox/PS/Switch 自动识别（预留 TOUCH）
+│   │   ├── AudioManager.gd    # BGM/SFX 总线、限幅器、自适应淡入淡出与安全退出
+│   │   └── GameState.gd       # 局内状态、数值修正、Boss Rush、每日种子、3 槽原子存档、新手引导
+│   ├── visuals/               # HeroineRig, OriAtmosphere, SpellFX, SlashFX, GlowTextureFactory
+│   ├── player/                # Player, CameraRig
+│   ├── enemies/               # EnemyBase + 23 个具体敌人/Boss 脚本
+│   ├── world/                 # RunGenerator, RoomBuilder, ExitPortal, 祭坛/宝箱/商人/弹跳菌/气流/火口/微光币链/跑酷宝箱/木桩 等
+│   ├── ui/                    # HUD, RunMapOverlay, RelicChoiceUI, ScrollChoiceUI, MerchantUI, UpgradeUI, CodexUI, PauseUI, RunEndUI
+│   └── Main.gd                # 主控编排、标题页、模式启动、--capture-preview 与安全退出
+├── shaders/                   # ori_terrain, sprite_living, spell_wisp, slash_arc, water_shimmer 等
+├── tests/                     # TestRunner.tscn + TestRunner.gd（682+ 断言）
+└── tools/                     # generate_sfx.py, analyze_playtest_log.py, process_art.py, generate_icon.py
 ```
 
-## Physics Layers
-1. `World` (bit 1) — solid mossy ground & walls
-2. `OneWay` (bit 2) — drop-through forest platforms
-3. `Player` (bit 4) — player body
-4. `Enemy` (bit 8) — enemy bodies
-5. `PlayerHitbox` (bit 16) — melee slash & spell hitboxes
-6. `EnemyHitbox` (bit 32) — enemy attacks & projectiles
-7. `Interactable` (bit 64) — shrines, pedestals, merchant, altar, portal
-8. `Collectible` (bit 128) — spirit motes
+## 2. 物理碰撞层定义
+| 层号 | 位值 | 用途 |
+|---:|---:|---|
+| 1 | 1 | `World` — 实心地面、高台与墙体 |
+| 2 | 2 | `OneWay` — 可下穿浮台（仅圣所/Boss 房少量使用） |
+| 3 | 4 | `Player` — 主角碰撞体 |
+| 4 | 8 | `Enemy` — 敌人碰撞体 |
+| 5 | 16 | `PlayerHitbox` — 斩击与法术判定 |
+| 6 | 32 | `EnemyHitbox` — 敌人攻击、弹幕与火焰喷口 |
+| 7 | 64 | `Interactable` — 传送门、宝箱、祭坛、音叉、弹跳菌、上升气流 |
+| 8 | 128 | `Collectible` — 微光球掉落物 |
 
-## Autoload Singletons
-- **`DataLoader`**: Parses JSON configs from `res://data/` with validation helpers.
-- **`LocaleManager`**: Manages `en` / `zh_CN` tables, applies CJK-safe root `Theme` fonts, persists `user://settings.json`, and supports live language switching via `locale_changed`.
-- **`InputDeviceTracker`**: Monitors `_input()` to distinguish `KEYBOARD`, `XBOX`, `PLAYSTATION`, and `SWITCH`; emits `device_changed` and maps actions to localized device prompts.
-- **`AudioManager`**: Loads WAVs safely, manages `BGM`/`SFX` buses + Master limiter, crossfades 3 adaptive loops, and applies smooth `duck_bgm()` & pickup throttling.
-- **`GameState`**: Owns current run telemetry, HP / Rally HP / SOUL / Flasks / Scrolls / Curse / Flawless Streak, computed stat modifiers (`get_stat_modifiers()`), and atomic persistent meta save (`user://save_data.json`).
-
-## Design & Engineering Lessons Absorbed (Ori × Hollow Knight × Dead Cells)
-| Pillar & Source | Key Principle | Implementation in `knight` |
+## 3. 核心设计吸收矩阵（*Ori* × *Hollow Knight* × *Dead Cells*）
+| 参考支柱 | 核心原则 | 本项目落地 |
 |---|---|---|
-| **Ori** (Moon Studios GDC) | **Value & Sharpness Separation**: keep distant vistas desaturated/hazy and midground foliage subdued so the bright heroine, enemies, and hazards pop immediately. | `OriAtmosphere.gd` (`_far_sprite.modulate`, atmospheric haze veil, midground `tree_tint`) |
-| **Ori** (Moon Studios GDC) | **Diegetic Light Navigation & Graybox-First Spacing**: guide players with light shafts/flora; validate jump reachability & platform bounds in data before art dressing. | `OriAtmosphere.gd` god rays + `TestRunner.gd` Section `[3]` graybox spacing validator |
-| **Hollow Knight** (Team Cherry) | **Tight Physics & Dual-Purpose Pogo**: crisp 3-stage gravity curve, coyote time, jump buffer, and pogo turning danger into mobility. | `Player.gd` (`GRAVITY_RISE/APEX/FALL`, `POGO_BOUNCE_VELOCITY`) |
-| **Hollow Knight** (Team Cherry) | **Risk/Reward Healing & Auditory Telegraphing**: standing channel heal creates boss-window tension; distinct wind-up SFX per attack class let players react by ear through particle clutter. | `Player.gd` Focus heal + `AudioManager.gd` & enemies (`telegraph_{melee,heavy,ranged,boss}.wav`) |
-| **Dead Cells** (Motion Twin GDC) | **Hybrid Procedural Chunks**: handcrafted rooms with deterministic graph shuffling and branching routes preserve tight platforming while varying runs. | `data/rooms.json` + `RunGenerator.gd` + `ExitPortal.gd` |
-| **Dead Cells** (Motion Twin GDC) | **Micro-Cheats (Dash-Cancel & Ledge-Nudge)**: allow dash to cancel attack recovery; gently nudge airborne ledge clips (`<= 16px`) up onto ledges instead of snagging. | `Player.gd` (`_start_dash`, `_try_ledge_nudge`) |
-| **Dead Cells** (Motion Twin GDC) | **One-Shot Protection (OSP) & Telemetry Loop**: non-cursed lethal hits from `>= 25%` HP clamp to `1 HP` with brief invulnerability; export per-run damage/room/parry/dash-cancel telemetry for data-driven tuning. | `GameState.gd` (`take_damage`, `export_run_report`) + `HUD.gd` (`hud.osp_triggered`) |
+| **Ori** | 远中前景明暗与锐度分离、光束视觉引导 | `OriAtmosphere.gd` 生态色温雾化与体积光 + 灰盒间距校验 |
+| **Hollow Knight** | 三段抛物线重力、土狼时间、下劈机动、分类型听觉预警 | `Player.gd` + `AudioManager` 四类预警音（`telegraph_*`） |
+| **Dead Cells** | 手工模块化随机拼接、冲刺取消、边缘轻抬、一击保护（OSP）、遥测驱动调优 | `RoomBuilder` / `RunGenerator` + `Player._start_dash` / `_try_ledge_nudge` + `GameState.take_damage` + `DebugLogger` |
 
-## Verification Workflow
-1. **Headless Unit, Reachability & i18n Tests**: `godot --headless --path . res://tests/TestRunner.tscn`
-2. **Automated Visual Preview Capture**: `godot --path . -- --capture-preview --locale=en` (or `--locale=zh_CN`) writes 6 PNGs into `.preview_captures/` for inspection.
+## 4. 标准化验证流程
+1. **资源导入**：`godot --headless --path . --editor --quit`
+2. **全量自动化测试**：`godot --headless --path . res://tests/TestRunner.tscn`（必须 `0 failed`）
+3. **自动实机预览**：`godot --path . -- --capture-preview --locale=zh_CN`（检查关键截图且退出 `0` 错误 / `0` 资源泄漏）
+4. **真人试玩分析**：`python3 tools/analyze_playtest_log.py`

@@ -215,7 +215,9 @@
       "route_tag_combat": "战斗",
       "route_tag_boss": "首领",
       "portal_descend_fmt": "深入第 %d 层",
-      "gamble_shrine": "献血祭坛（-25% 生命 → 史诗遗物 / 微光）"
+      "gamble_shrine": "献血祭坛（-25% 生命 → 史诗遗物 / 微光）",
+      "coin_trail": "敲响音叉（限时微光币链）",
+      "parkour_chest": "开启高空秘宝宝箱"
     },
     "signposts": {
       "combat_basics": "%s 攻击 / 长按蓄力斩\n%s 下劈  •  %s 冲刺",
@@ -243,6 +245,11 @@
       "step_spell": "按 [%s] 释放能量法术",
       "step_heal": "轻按 [%s] 喝药瓶 / 长按凝神回血",
       "complete": "✦ 基础操作已全部掌握！"
+    },
+    "parkour": {
+      "trail_started": "限时收齐所有微光币！",
+      "trail_complete": "✦ 挑战完成！+40 微光 • +1 卷轴",
+      "chest_reward": "✦ +55 微光 • +1 卷轴 • 回复 25% 生命"
     }
   },
   "skins": {

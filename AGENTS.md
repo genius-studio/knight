@@ -1,130 +1,93 @@
 # AGENTS.md — Project Knight (`knight`)
 
-Hand-off & engineering guide for AI agents starting a **new conversation** or cloning this repo on a **new machine**.
+面向**新会话 AI Agent** 与**协作者**的项目接力指南。高层全景请先看 **[docs/CORE_OVERVIEW.md](docs/CORE_OVERVIEW.md)**。
 
-## 0. Core Engineering Principles (Always Apply)
-1. **Long-Term Optimal, Zero Legacy Baggage**: Always choose the clean, maintainable long-term design over quick compatibility shims or dead-code workarounds. When replacing a signal, API, or asset, update all callers and delete the obsolete code immediately.
-2. **Project-Local Memory for Multi-Person Collaboration**: Record all project decisions, conventions, principles, and roadmap state **inside this git repository** (`AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, tests) — never rely on machine-local memory alone so any teammate or fresh agent session can resume seamlessly.
-3. **Auto-Push Verified `main` Commits**: After verifying and committing changes locally on `main`, automatically push to `origin/main` without asking for confirmation each time. Always confirm with the user before creating or pushing a new `v*` release tag.
-4. **Structured Multiple-Choice Prompts (`ask_question`) for Decisions**: Whenever a design ambiguity, trade-off, or open decision needs user input, always present clear multiple-choice options via `ask_question` rather than open-ended prose questions.
+## 0. 核心工程原则（无条件遵守）
+1. **长期最优，零历史包袱**：始终优先选择干净、可维护的长期架构，不做临时兼容补丁或死代码绕路；替换信号/接口/资产时同步清理旧代码与所有调用方。
+2. **项目内记忆，支持多人协作**：所有项目决策、规范、避坑经验与路线状态必须沉淀在 **git 仓库内**（`AGENTS.md`、`docs/`、自动化测试），不能只依赖本机记忆。
+3. **验证通过后自动推送 `main`**：本地在 `main` 完成验证与提交后自动推送 `origin/main`（无需每次询问）；**创建或推送新 `v*` 发布标签前必须先向用户确认**。
+4. **开放决策用 `ask_question` 结构化多选**：遇到设计歧义、权衡或待拍板事项时，统一使用多选框列出明确选项与推荐项。
+5. **主动纠偏与更优解提案**：如果用户的说法有误、要求不合理（如成本/维护/画风风险过高），或存在明显更优的长期方案，**必须主动指出并给出理由与替代方案**，不要盲目照做。
 
-## 1. Project Snapshot
-- **Codename**: `knight` (final title TBD) — 2D Action Roguelite in **Godot 4.8** (GDScript, Forward+ renderer).
-- **Target Platforms**: macOS (`arm64` / Universal), Windows (`x86_64`), and SteamOS/Linux (`x86_64`) now; planned expansion to **Android** (APK) and **iOS self-signed** (IPA, no App Store for now), **Keyboard + Xbox / PlayStation / Switch** controllers (+ `TOUCH` abstraction reserved).
-- **Languages**: **English (`en`)** + **Simplified Chinese (`zh_CN`)** via `LocaleManager` (`data/i18n/en.json`, `data/i18n/zh_CN.json`).
-- **Three Reference Pillars**:
-  1. **Visuals, Atmosphere & Adaptive Music**: *Ori and the Will of the Wisps* × *Ender Lilies* (16-pose hand-painted silver-haired heroine, parallax painted vistas, Sobel normal maps, shader spectral spells, 4 seamless 16s stereo orchestral BGM loops + combat stem).
-  2. **Combat, Movement & SFX**: *Hollow Knight*-inspired physics (coyote time, jump buffer, Double Jump, Wall Jump, Dash vs Shadow Dash `1.5s` CD, 4-way blade + recoil + Down Strike, Parry Clang + stagger, Charge Attacks, Energy bar w/ out-of-combat auto-regen + Energy Wave / Rising Blast / Ground Slam, Hold to Heal vs Healing Potion). Always use **plain, universal player-facing terminology** — never HK-specific jargon (`骨钉`/`灵魂`/`帝王之翼`/`蛾翼冲刺`/`SOUL`/`Nail`).
-  3. **Roguelite Structure**: *Dead Cells* (seeded 5-room runs across 42 rooms & 6 Boss arenas, Boss Rush & Daily Seed modes, 3 Save Slots, 12 weapons, 40 relics, orange Rally HP, compounding 6-scroll pool, Flawless Kill Streak milestones, Cursed Chests, Spirit Merchant, 12 permanent Sanctuary Altar upgrades).
-- **Repository**: Open-source GitHub repository (`main` branch; code: `MIT`, assets: `CC BY-NC-SA 4.0`; see your local `.git/config` for remote URL).
+## 1. 项目快照
+- **代号**：`knight`（正式名称待定）— **Godot 4.8** 2D 动作肉鸽（GDScript，桌面 `Forward+` / 移动端 `mobile`）。
+- **目标平台**：macOS（`arm64` / Universal）、Windows（`x86_64`）、SteamOS/Linux（`x86_64`）；后续规划 **Android**（APK）与 **iOS 自签**（IPA，暂不上架 App Store）。
+- **支持语言**：**English (`en`)** + **简体中文 (`zh_CN`)**（`data/i18n/en.json`、`data/i18n/zh_CN.json`，严格 key 对齐）。
+- **三大参考支柱**：
+  1. **视觉与音乐**：*Ori and the Will of the Wisps* × *Ender Lilies*（16 姿势手绘银发少女主角、视差手绘远景、Sobel 法线图、着色器法术、4 首 16 秒立体声管弦乐 BGM 循环 + 战斗叠加轨）。
+  2. **战斗与音效**：*Hollow Knight* 风格物理与音效（土狼时间、跳跃缓冲、二段跳、蹬墙跳、冲刺/暗影穿行 `1.5s` 冷却、四向斩击+后坐力+下劈弹跳、拼刀硬直、蓄力技、脱战自动回能、能量波/上吼/下砸、轻按药瓶/长按凝神回血）。**玩家可见文案必须直白通用**，禁止生搬 HK 专有术语（如 `骨钉`/`灵魂`/`帝王之翼`/`蛾翼冲刺`/`SOUL`/`Nail`）。
+  3. **肉鸽循环**：*Dead Cells*（3 大生态区 **42 房 / 30 个高纵深无浮岛战斗房 / 6 座 Boss 竞技场**、Boss Rush 连战、每日挑战、3 独立存档槽、**12 把武器**、**40 件遗物**、橙血挽回、6 卷轴复利、无伤连击里程碑、诅咒宝箱、流浪商人、**12 项圣所永久升级**、跑酷可选奖励）。
+- **仓库**：GitHub 开源仓库（`main` 分支；代码 `MIT`，资产 `CC BY-NC-SA 4.0`；远端地址见本地 `.git/config`）。
 
----
+## 2. 环境准备与日常命令
 
-## 2. Fresh-Machine Setup & Daily Commands
+### 前置依赖
+- **Godot 4.8**（macOS：`brew install --cask godot` → `/opt/homebrew/bin/godot`；Windows：将 Godot 4.8 二进制加入 `PATH`）。
+- **Python 3**（可选，仅重生成音效或重处理美术资产时使用；编译好的 PNG/WAV 均已入库）。
 
-### Prerequisites
-- **Godot 4.8** (macOS: `brew install --cask godot` → `/opt/homebrew/bin/godot`; Windows: Godot 4.8 Win64 binary added to `PATH`).
-- **Python 3** (optional — only needed to regenerate audio via `tools/generate_sfx.py` or reprocess art via `uv run --with pillow --with numpy python3 tools/process_art.py`). All compiled PNGs & WAVs are committed.
-- **GitHub CLI (`gh`)** if pushing to the private remote repository.
-
-### Multi-Account GitHub Credential Rule (IMPORTANT)
-Never commit plaintext tokens and never leave global `gh` switched away from the user's primary account. On a new machine, configure **repo-local** `.git/config`:
+### 多账号 GitHub 凭据规范（重要）
+严禁明文写入 token，操作完不得篡改全局 `gh` 默认活动账号。在新设备配置仓库级 `.git/config`：
 ```ini
 [credential]
 	helper =
 	helper = "!f() { test \"$1\" = get && echo username=<github-account> && echo \"password=$(gh auth token -u <github-account>)\"; }; f"
 ```
 
-### Core CLI Commands
+### 核心命令
 ```bash
-# Import resources once on a fresh clone (headless)
+# 新克隆项目执行一次资源导入
 godot --headless --path . --editor --quit
 
-# Run full automated test suite (ALWAYS use TestRunner.tscn — NEVER --script!)
+# 运行全量自动化测试（必须用 TestRunner.tscn，严禁用 --script！）
 godot --headless --path . res://tests/TestRunner.tscn
 
-# Capture 6 automated preview screenshots into .preview_captures/
+# 自动截取 9 张实机预览图到 .preview_captures/
 godot --path . -- --capture-preview --locale=en
 godot --path . -- --capture-preview --locale=zh_CN
 
-# Launch playable window
+# 启动可玩窗口
 godot --path .
 
-# Regenerate procedural orchestral BGM + HK SFX (51 WAVs)
-python3 tools/generate_sfx.py
+# 汇总真人试玩日志
+python3 tools/analyze_playtest_log.py
 
-# Process raw #FF00FF chroma-key art & heroine poses -> PNG + Sobel _n.png normals
-uv run --with pillow --with numpy python3 tools/process_art.py
+# 重新生成程序合成音乐与音效（51 个 WAV）
+python3 tools/generate_sfx.py
 ```
 
-> **Note**: `.preview_captures/` and `assets/art/raw/` are `.gitignore`d. Never commit generated preview PNGs or raw source JPGs.
+> **提示**：`.preview_captures/` 与 `assets/art/raw/` 已加入 `.gitignore`，切勿提交。
 
----
+## 3. 核心工程红线（改代码前必读）
+1. **测试启动方式**：`godot --script` 会跳过 Autoload 注册导致编译失败，**永远**使用 `godot --headless --path . res://tests/TestRunner.tscn`。
+2. **GDScript 严格类型**：typed `for` 循环或变量初始化禁止无类型字面量推断（如显式写 `Array[float]`、`Array[Control]`、`var tw: Tween = ...`）。
+3. **国际化强制对齐**：禁止在 UI/世界脚本硬编码玩家可见文案；所有新 key 必须同时写入 `data/i18n/en.json` 与 `data/i18n/zh_CN.json`（`TestRunner.gd` Section `[8]` 强制校验）。
+4. **CJK 字体安全**：统一调用 `LocaleManager.get_ui_font(serif)`，防止中文显示为 `□□□`。
+5. **主角立绘与残影**：16 张姿势帧在 `HeroineRig.gd` 内统一按 `BASE_HEIGHT` 高度归一化并脚底锚定；渲染用 `GlowTextureFactory.make_lit_texture()`，残影必须用 `load_tex()`（普通 `Texture2D`，非 `CanvasTexture`）。
+6. **经济隔离**：圣所升级只花永久 `bank_motes`，流浪商人只花局内 `run_motes`（新局调用 `MerchantUI.reset_stock()`）。
+7. **战斗与键位不变式**：
+   - 默认键位：`WASD` + `J`（斩）/ `K`（跳 & UI 确认）/ `L`（冲刺 & UI 取消）/ `H`（法术）/ `U`（治疗）/ `N`（下劈）/ `F`（交互）/ `I`（切武器）/ `M`（按住看地图）。手柄 1:1 对标空洞骑士（`A` 跳 / `X` 斩 / `B` 治疗 / `RB` 法术 / `RT` 冲刺 / `LB` 地图 / `Y` 切武器 / `↑` 交互）。
+   - 玩家文案中冲刺统一简称为 `"Dash"` / `"冲刺"`。
+   - **冲刺取消（Dash-Cancel）**、**平台边缘轻抬（Ledge-Nudge `<= 16px`）**、**一击保护（OSP，`>=25%` 血防秒杀至 `1 HP`，诅咒绕过）**、**4 类攻击预警音效**、**多怪攻击令牌上限 `2`** 均为核心保护机制。
+   - 下劈（`slash_type == "down"`）禁止被拼刀劫持；Boss 禁用受击弹簧缩放变形。
+   - 暂停拦截必须覆盖 `_relic_ui`、`_upgrade_ui`、`_scroll_ui`、`_merchant_ui`、`_confirm_ui`、`_codex_ui`、`_run_end_ui`。
+8. **物理层**：`1=World`, `2=OneWay`, `3=Player`, `4=Enemy`, `5=PlayerHitbox`, `6=EnemyHitbox`, `7=Interactable`, `8=Collectible`。
+9. **美术管线 caution**：禁止直接执行 `tools/process_art.py` 的 `main()`（会覆盖手修贴图 `tex_moss_trim.png`），按需单独调用 `chroma_flood_cutout` / `trim_and_resize` / `generate_alpha_normal`（法线图文件名必须为 `*_n.png`）。
+10. **生图配额与敌人多帧策略**：Nano Banana 按 3–4 张/波小批生成；现阶段保持敌人单帧高精立绘+程序化动作，多帧攻击/受击表留到后期打磨。
+11. **单一版本源**：以 `project.godot` 的 `application/config/version` 为准，发版时同步更新 `export_presets.cfg`、`GameState.gd` 默认值、`TestRunner.gd` 及双语 README 徽章。
 
-## 3. Repository Map & Autoloads
-
-### Autoload Singletons (`project.godot`, load order matters)
-1. `DataLoader` (`scripts/autoload/DataLoader.gd`) — loads `data/{relics,weapons,affixes,upgrades,enemies,rooms}.json`.
-2. `SettingsManager` (`scripts/autoload/SettingsManager.gd`) — single source of truth for `user://settings.json` (locale, volumes, assist mode, shake/hitstop scales, keyboard rebindings) with atomic save.
-3. `DebugLogger` (`scripts/autoload/DebugLogger.gd`) — live NDJSON playtest telemetry (`.playtest_logs/latest.jsonl`, auto-off in headless/preview runs), frame-time p50/p95/hitches, combat/UI/teleport diagnostics. Summarize with `python3 tools/analyze_playtest_log.py`.
-4. `LocaleManager` (`scripts/autoload/LocaleManager.gd`) — loads `data/i18n/{en,zh_CN}.json`, resolves locale (`--locale=` → `SettingsManager.locale` → `OS.get_locale()`), installs cross-platform CJK-safe root `Theme`, exposes `t()`, `tf()`, `entity_field()`, `room_name()`, `get_ui_font(serif)`, `toggle_locale()`, `locale_changed`.
-5. `InputDeviceTracker` (`scripts/autoload/InputDeviceTracker.gd`) — auto-detects `KEYBOARD` / `XBOX` / `PLAYSTATION` / `SWITCH`, respects custom keyboard bindings, emits `device_changed`.
-6. `AudioManager` (`scripts/autoload/AudioManager.gd`) — `BGM` & `SFX` buses, Master `AudioEffectLimiter` (`-0.8 dB`), smooth `duck_bgm()`, 48ms `mote_pickup` throttle, crossfaded adaptive loops + phase-locked combat stem.
-7. `GameState` (`scripts/autoload/GameState.gd`) — run state, SOUL (`0..99`, spell cost `33`), Rally HP, Power Scrolls, Flawless Streak, Curse counter, Weapon Affixes, Ascension (`0..3`), Heroine Skins, Codex discoveries, atomic meta save (`user://save_data.json`).
-
-### Key Directories
-- `assets/art/` — painted vistas, tiles, props, enemies, and Sobel normal maps (`_n.png`).
-- `assets/art/heroine/` — 16 hand-painted silver-haired heroine poses (+ `_n.png`, incl. 4-frame run + `wall_slide`, `hurt`, `death`, `parry_stance`, `up_slash`, `down_pogo`) and 3 weapon icons (`weapon_{nail,daggers,greatsword}.png`).
-- `assets/audio/` — 51 procedural WAVs (4 orchestral stereo BGM loops incl. `bgm_ashen_spire.wav` + combat stem + HK SFX/foley + 4 distinct enemy telegraph cues).
-- `data/` — JSON definitions + `data/i18n/{en,zh_CN}.json`.
-- `shaders/` — `ori_terrain`, `sprite_living`, `ground_mist`, `vignette_grade`, `shockwave`, `water_shimmer`, `spell_wisp`, `god_rays`, `slash_arc`, etc.
-- `scripts/visuals/` — `HeroineRig.gd`, `OriAtmosphere.gd`, `SpellFX.gd`, `SlashFX.gd`, `GlowTextureFactory.gd`.
-- `scripts/player/` — `Player.gd`, `CameraRig.gd`.
-- `scripts/enemies/` — `EnemyBase.gd`, `BrambleStalker.gd`, `SporeWisp.gd`, `ThornSentinel.gd`, `VineHopper.gd`, `HollowedStag.gd`, `MossColossus.gd`, `VoidReaver.gd`, `ShadeAssassin.gd`, `CrystalWeaver.gd`, `EmberJuggernaut.gd`, `GaleHarpy.gd`, `AetherJelly.gd`, `AshGargoyle.gd`, `ThornCrawler.gd`, `FrostLancer.gd`, `PlagueBomber.gd`, `RuneSentinel.gd`, `RootWarden.gd`, `MyceliumMatriarch.gd`, `MirrorWarden.gd`, `PrismSeraph.gd`, `AstralSovereign.gd`, `EclipseTwin.gd`, `EnemyProjectile.gd`.
-- `scripts/world/` — `RunGenerator.gd`, `RoomBuilder.gd`, `ExitPortal.gd`, `RelicPedestal.gd`, `ScrollPedestal.gd`, `CursedChest.gd`, `SpiritMerchant.gd`, `WeaponRack.gd`, `SanctuaryAltar.gd`, `DestructibleCrystal.gd`, `SpiritMote.gd`, `WorldSignpost.gd`, `BounceFlora.gd`, `WindUpdraft.gd`, `FlameVent.gd`, `GambleShrine.gd`, `TrainingDummy.gd`.
-- `scripts/ui/` — `HUD.gd`, `PauseUI.gd`, `ScrollChoiceUI.gd`, `RelicChoiceUI.gd`, `MerchantUI.gd`, `UpgradeUI.gd`, `RunEndUI.gd`.
-- `tests/TestRunner.tscn` + `tests/TestRunner.gd` — headless verification suite.
-- `docs/` — `GDD.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `RELEASE_PLAN.md`.
-
----
-
-## 4. Technical Invariants & Pitfalls (Read Before Editing!)
-1. **Godot 4.8 Test Invocation**: Running `godot --script res://tests/run_tests.gd` skips autoload registration and fails to compile. ALWAYS run `godot --headless --path . res://tests/TestRunner.tscn`.
-2. **GDScript Strict Typing**: Do not leave untyped literals in typed `for` loops (e.g., use `var ticks: Array[float] = [0.333, 0.666]` and `var ty: float = ...`).
-3. **Localization Rule**: Never hardcode player-visible strings in UI or world scripts. Always add matching keys to **both** `data/i18n/en.json` and `data/i18n/zh_CN.json` (key parity is enforced by `TestRunner.gd` Section `[8]`) and use `LocaleManager.t()` / `tf()` / `entity_field()`.
-4. **CJK Font Safety**: Always use `LocaleManager.get_ui_font(serif)` instead of creating raw Latin-only `SystemFont` lists so Chinese characters never render as `□□□`.
-5. **Heroine Sprite Consistency**: All 8 heroine poses are height-normalized via `BASE_HEIGHT` and `POSE_HEIGHT_MULT` inside `HeroineRig.gd`, foot-anchored at `offset.y = -h * 0.485`. Use `GlowTextureFactory.make_lit_texture()` for world rendering and `load_tex()` (plain `Texture2D`, NOT `CanvasTexture`) for afterimages.
-6. **Economy Separation**:
-   - `UpgradeUI` / `GameState.buy_upgrade()` strictly spend **permanent `bank_motes`**.
-   - `MerchantUI` strictly spends **in-run `run_motes`**. Call `MerchantUI.reset_stock()` on fresh runs.
-   - `run_bonus_flasks` must persist across relic pickups inside a run.
-7. **Combat Invariants**:
-   - **Unified Controls & HK Gamepad**: Keyboard defaults are `WASD` + `J` (Attack) / `K` (Jump & UI Confirm) / `L` (Dash & UI Cancel) / `H` (Spell) / `U` (Heal/Focus) / `N` (Down-Pogo) / `F` (Interact) / `I` (Swap Weapon) / `M` (Hold Map) — UI navigation globally uses `WASD` + `K`/`L` (and Gamepad `A`/`B`). Gamepad mirrors *Hollow Knight*: `A` Jump, `X` Attack, `B` Heal, `RB` Spell, `RT` Dash, `LB` Hold Map, `Y` Swap Weapon, `↑` Interact (guarded against active attack/spell holds).
-   - **Terminology**: Always label Dash simply as `"Dash"` / `"冲刺"` in player-facing copy (no `"Shadow Dash"` / `"暗影冲刺"` jargon).
-   - Normal Mothwing Dash has NO attack i-frames; **Shade Cloak (`1.5s` CD)** owns phasing i-frames.
-   - **Dash-Cancel** (`Player._start_dash`): dashing during attack recovery cancels `_swing_facing_lock`, `_recoil_timer`, and `_active_slash`, trimming `_attack_cooldown` to `<= 0.06s`.
-   - **Ledge / Step Nudge** (`Player._try_ledge_nudge`): airborne side impacts within `16px` of a ledge top smoothly nudge up onto the surface without breaking Mantis Claw wall-sliding.
-   - **One-Shot Protection (OSP)** (`GameState.take_damage`): non-cursed lethal hits taken at `hp >= 25%` clamp to `1.0 HP` with golden ring/flash feedback and `1.65s` i-frames; re-arms once healed back to `>= 25%`. Cursed hits always bypass OSP.
-   - **Auditory Telegraphing**: enemies use 4 distinct wind-up SFX (`telegraph_melee`, `telegraph_heavy`, `telegraph_ranged`, `telegraph_boss`) instead of a single generic cue.
-   - Down-pogo (`slash_type == "down"`) must never be hijacked by Parry.
-   - Enemies (`BrambleStalker`, `RootWarden`, `ThornSentinel`, `VineHopper`) gate their FSM on `_stagger_timer > 0.0`.
-   - Pause guard in `Main.gd` must block pausing while `_relic_ui`, `_upgrade_ui`, `_scroll_ui`, `_merchant_ui`, or `_run_end_ui` is visible.
-8. **Physics Layers**: `1=World`, `2=OneWay`, `3=Player`, `4=Enemy`, `5=PlayerHitbox`, `6=EnemyHitbox`, `7=Interactable`, `8=Collectible`.
-9. **Art Pipeline Caution**: `tools/process_art.py` re-runs all raw assets if invoked directly. Call `process_heroine_pose()` directly via Python if updating only heroine poses so manually despilled sprites like `tex_moss_trim.png` aren't overwritten.
-10. **Image-Gen Quota**: Nano Banana (`image-generator`) has rate-limit cooldown windows (~5h). Generate in small waves (3–4 parallel calls) with flat `#FF00FF` background and reference image path.
-11. **Enemy Multi-Frame Art Scope (Budget Decision)**: Keep bespoke single-frame painted enemy/boss sprites paired with procedural telegraph/lunge/hit-recoil animations during early and mid development to conserve generation budget. Defer multi-frame enemy attack/backstab sprite sheets to late-stage polish.
-12. **Versioning (Single Source of Truth)**: Game releases use SemVer (`MAJOR.MINOR.PATCH`) in `project.godot` (`application/config/version`). Update the version assertion in `tests/TestRunner.gd`, the fallback in `GameState.gd`, and both README badges for each release. Keep `export_presets.cfg` in exact sync (enforced by `TestRunner.gd` Section `[10]`). Internal schema versions (`SAVE_VERSION`, `KEY_LAYOUT_VERSION`) evolve independently. Pushing a `v*` tag triggers CI tri-platform builds (`macOS`, `Windows`, `Linux / SteamOS`).
-
----
-
-## 5. Quality Gate — 5-Critic Subagent Panel
-Before marking major milestones done, verify via `TestRunner.tscn`, `--capture-preview`, and our 5 independent review perspectives:
-| Critic Role | Latest Score | Status |
+## 4. 五视角评委质量门禁
+重大里程碑交付前通过自动化测试、实机截图与 5 视角评审把关：
+| 评委视角 | 最新评分 | 状态 |
 |---|---:|---|
-| Visual Director (*Ori* × *Ender Lilies*) | **8.3 / 10** (4.8 → 6.4 → 7.8 → 8.6 → 6.8 → 8.3) | **APPROVED** |
-| HK Action Speedrunner | **8.8 / 10** (6.2 → 8.4 → 7.1 → 8.8) | **APPROVED** |
-| 5-BC Dead Cells Veteran | **8.7 / 10** (4.8 → 7.4 → 7.9 → 8.7) | **APPROVED** |
-| TGS Booth Newcomer | **9.1 / 10** (6.8 → 8.4 → 8.6 → 9.1) | **APPROVED** |
-| Audio & Music Producer | **9.1 / 10** (5.4 → 8.6 → 7.6 → 9.1) | **APPROVED** |
+| 画面总监（*Ori* × *Ender Lilies*） | **8.3 / 10** | **APPROVED** |
+| HK 动作速通玩家 | **8.8 / 10** | **APPROVED** |
+| 5-BC 死亡细胞老玩家 | **8.7 / 10** | **APPROVED** |
+| 展会纯新手 | **9.1 / 10** | **APPROVED** |
+| 音频与音乐制作人 | **9.1 / 10** | **APPROVED** |
 
-See **[docs/ROADMAP.md](docs/ROADMAP.md)** for feature iteration history and **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** for the commercial launch roadmap (**Demo → Early Access → 1.0**).
+## 5. 文档索引
+- **[docs/CORE_OVERVIEW.md](docs/CORE_OVERVIEW.md)** — 核心开发者总览（过去 / 现在 / 未来）
+- **[docs/GDD.md](docs/GDD.md)** — 玩法与收集系统设计案（含跑酷可选奖励 & 主角服装/饰品设计定案）
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — 技术架构与目录参考
+- **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** — Demo → EA → 1.0 商业验收清单
+- **[docs/ROADMAP.md](docs/ROADMAP.md)** — 历史里程碑归档

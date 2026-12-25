@@ -1404,3 +1404,40 @@ func _test_milestone_c_expansion() -> void:
 	_assert(GameState.is_onboarding_complete(), "Onboarding completion persists across save round-trip")
 	ob_hud.queue_free()
 	GameState.deserialize_meta(saved_ob)
+
+	# Parkour Optional Rewards: SpiritCoinTrail, ParkourChest, 6 rooms, CORE_OVERVIEW.md
+	var saved_pk := GameState.serialize_meta()
+	GameState.start_new_run(6060)
+	GameState.soul = 20.0
+	var pre_pk_motes := GameState.run_motes
+	var ct := SpiritCoinTrail.new()
+	var offs: Array[Vector2] = [Vector2(80, 0), Vector2(160, 0)]
+	ct.setup(offs, 8.0, 8)
+	add_child(ct)
+	ct.take_hit(10.0)
+	_assert(ct.state == SpiritCoinTrail.TrailState.ACTIVE, "SpiritCoinTrail activates on melee slash")
+	ct._collect_coin(0, ct.global_position + offs[0])
+	ct._collect_coin(1, ct.global_position + offs[1])
+	_assert(ct.state == SpiritCoinTrail.TrailState.COMPLETED and GameState.run_motes >= pre_pk_motes + 56 and GameState.soul >= 52.0, "SpiritCoinTrail completion grants coins, bonus motes, energy & scroll")
+	ct._reset_trail()
+	_assert(ct.state == SpiritCoinTrail.TrailState.IDLE, "SpiritCoinTrail resets cleanly for retry on timeout")
+	ct.queue_free()
+
+	GameState.hp = 50.0
+	var pre_pc_motes := GameState.run_motes
+	var pc := ParkourChest.new()
+	add_child(pc)
+	pc.interact(null)
+	_assert(pc.opened and GameState.run_motes >= pre_pc_motes + 55 and GameState.hp > 50.0, "ParkourChest grants motes, scroll & heal once")
+	var after_pc_motes := GameState.run_motes
+	pc.interact(null)
+	_assert(GameState.run_motes == after_pc_motes, "ParkourChest ignores repeat interact()")
+	pc.queue_free()
+	GameState.deserialize_meta(saved_pk)
+
+	var pk_room_count := 0
+	for rm in DataLoader.rooms:
+		if not (rm.get("coin_trails", []) as Array).is_empty() or not (rm.get("parkour_chests", []) as Array).is_empty():
+			pk_room_count += 1
+	_assert(pk_room_count >= 6, "At least 6 tall rooms host optional parkour rewards (%d)" % pk_room_count)
+	_assert(FileAccess.file_exists("res://docs/CORE_OVERVIEW.md"), "Chinese core developer overview exists: docs/CORE_OVERVIEW.md")

@@ -1,56 +1,59 @@
-# Game Design Document — Project Knight
+# 游戏设计案（GDD）— Project Knight (`knight`)
 
-## Vision
-**Project Knight** blends the luminous, painterly atmosphere of *Ori and the Will of the Wisps* with the fast, responsive combat of *Hollow Knight* and the high-replayability run structure of *Dead Cells*.
+> 本文档定义核心玩法体验、跑酷可选奖励体系及主角外观收集设计。技术结构见 [ARCHITECTURE.md](ARCHITECTURE.md)，项目全景见 [CORE_OVERVIEW.md](CORE_OVERVIEW.md)。
 
-## Pillars
-1. **Luminous Atmosphere**: Rich twilight teal/indigo depth, volumetric god rays, gentle HDR bloom, floating spores, glowing moss and runes, strong foreground/background silhouette contrast.
-2. **Ultra-Responsive Game Feel**: Every input is honored with coyote time, jump buffering, variable jump height, invulnerability dashes, pogo bounces, hitstop, micro screen shake, and crisp audio-visual telegraphs.
-3. **Meaningful Roguelite Synergies**: Short, high-energy runs where 3-choice Relics create distinct combat builds (Dash Detonation, Combo Shockwave, Pogo Engine, Frost Crit, Chain Lance).
-4. **AI-Autonomous Friendly**: 100% text-based Godot 4 assets, data-driven JSON configs, automated headless tests, and built-in screenshot preview capture.
+---
 
-## Visual Direction — *Glimmerwood Depths*
-- **Palette**:
-  - Deep Sky/Canopy: `#040d18` → `#0a2234` → `#133d4b`
-  - Foreground Silhouettes: `#07141d` / `#0b1c26`
-  - Bioluminescent Accents: `#4fffe1` (spirit cyan), `#7bff9e` (moss emerald), `#ffe699` (sunbeam gold)
-  - Corruption/Enemy Accents: `#ff6e42` (ember/amber telegraphs), `#d946ef` / `#ff3f7f` (corrupted violet-crimson)
-- **Readability Rule**: Player is bright pearlescent white-cyan; platforms are dark with glowing cyan-emerald top trims; enemy attacks always telegraph with bright amber/crimson glints and sound cues before active frames.
+## 1. 核心定位与体验支柱
+**一句话概括**：在唯美暗黑的微光遗迹中，以《空洞骑士》般紧致爽快的操作穿梭高纵深地形，结合《死亡细胞》的高重玩构筑与多结局探索循环。
 
-## Combat & Movement Envelope
-- Horizontal Run Speed: `430 px/s`
-- Jump Velocity: `-610 px/s`, Gravity: `1550 px/s²` (Apex ≈ `120 px`)
-- Double Jump Velocity: `-540 px/s` (Combined Apex ≈ `214 px`, max comfortable reach ≈ `220 px` with coyote/margin)
-- Dash Speed: `860 px/s` for `0.16 s` (`≈ 137 px` horizontal burst with i-frames)
-- Combined Horizontal Reach (Jump + Double Jump + Dash): `> 450 px` (all room gaps kept `<= 320 px`)
-- Combat Moveset:
-  - **3-Hit Spirit Blade Combo** (`16 / 20 / 28` base damage)
-  - **Up-Slash** & **Down-Pogo** (bounces upward, resets double jump)
-  - **Spirit Lance** (piercing energy spear, `36` base damage, `25` Energy)
-  - **Spirit Flask** (restores `45%` max HP, limited charges per run)
+1. **视觉与氛围（*Ori* × *Ender Lilies*）**：深邃蓝绿/蓝紫/黑曜鎏金三层生态色调、前景虚化与体积光、鲜明的人物与前景明暗分离。
+2. **战斗与机动（*Hollow Knight*）**：土狼时间、跳跃缓冲、二段跳、蹬墙跳、四向挥砍+下劈弹跳、冲刺取消硬直、拼刀硬直与金星闪光、能量自动缓回+三式法术、凝神/药瓶双治疗策略。
+3. **肉鸽重玩性（*Dead Cells*）**：每局 5 房随机拼接（3 大生态区共 42 房、双 Boss 池共 6 位正式 Boss）、12 把差异化武器、40 件机制型遗物、6 卷轴复利成长、橙血挽回、飞升 0–3、Boss Rush 与每日挑战。
 
-## Roguelite Loop
-Each **Depth** consists of 5 seeded rooms:
-1. `sanctuary_start` — Safe glade, Sanctuary Altar for permanent upgrades, practice crystal, exit portal.
-2. Combat Room A — Randomly chosen from combat pool (`mossy_canopy`, `sunken_ruins`, `glowing_chasm`).
-3. `relic_shrine` — Atmospheric twilight shrine offering a 3-choice Relic pedestal + healing dew.
-4. Combat Room B — Different combat room from A.
-5. `warden_glade` — Mini-Boss arena (`Root Warden`, 2 phases). Clearing spawns a bonus Relic Pedestal and unlocks the portal to **Depth +1** with scaled enemies.
+---
 
-## Relics (Vertical Slice — 8)
-| ID | Name | Rarity | Effect |
-|---|---|---|---|
-| `luminous_afterimage` | Luminous Afterimage | Rare | Dash leaves a spirit detonation dealing 28 AoE damage |
-| `crescendo_blade` | Crescendo Blade | Rare | 3rd combo hit deals +75% damage and fires a shockwave |
-| `pogo_surge` | Pogo Surge | Uncommon | Down-pogo resets air dash and restores 12 Spirit Energy |
-| `siphon_wisp` | Siphon Wisp | Uncommon | Defeating enemies restores 8 HP |
-| `frostlight_edge` | Frostlight Edge | Uncommon | Blade hits chill enemies (-40% speed) & +15% dmg to chilled |
-| `arc_lance` | Arc Lance | Epic | Spirit Lance chains lightning to up to 2 nearby enemies (60% dmg) |
-| `glass_spark` | Glass Spark | Epic | +40% all damage, -20% Max HP |
-| `gale_stride` | Gale Stride | Common | +18% move speed and -30% dash cooldown |
+## 2. 跑酷可选奖励体系（*Celeste* × *Ori* × *Dead Cells*）
 
-## Meta-Progression (Sanctuary Altar)
-Persistent `Spirit Motes` saved to `user://save_data.json`:
-- **Vitality Bloom**: +20 Max HP per rank (max 4)
-- **Spirit Edge**: +4 Base Blade Damage per rank (max 4)
-- **Dew Vessel**: +1 Spirit Flask charge per rank (max 2)
+**核心原则**：纯可选、高回报、**绝不阻塞主线通关**；失误不致死，给擅长机动操作与探索的玩家提供额外正反馈。
+
+### 2.1 限时微光币链（`SpiritCoinTrail` · 已上线）
+- **交互方式**：在高纵深战斗房的弹跳菌/上升气流/台阶起跳点附近放置发光「微光音叉」（可挥剑敲响或按交互键触发）。
+- **玩法节奏**：激活后沿跑酷路线生成一串限时悬浮微光币（默认倒计时 `10s`）；拾取音高逐级上扬，制造强烈节奏爽感。
+- **奖励与容错**：每枚直接奖励局内微光；限时全收额外奖励 **+40 局内微光 + 33 能量 + 1 张随机力量卷轴**。超时未收完会自动复位，可随时重挑战。
+
+### 2.2 高空跑酷秘宝宝箱（`ParkourChest` · 已上线）
+- **放置规则**：位于高纵深房间的侧壁/顶层平台，需组合运用「二段跳 / 弹跳菌 / 上升气流 / 蹬墙跳」抵达。
+- **奖励内容**：**无诅咒纯奖励**——开启获得 **+55 局内微光 + 1 张随机力量卷轴 + 25% 生命回复**（后续衣橱系统落地时，同步作为外观饰品/服装图纸的主要掉落来源）。
+
+### 2.3 后续规划：挑战裂隙（Challenge Rift · 阶段 B/C 可选）
+- 随机在战斗房地面刷出微光星纹裂隙，交互进入 30 秒无怪纯跑酷密室（弹跳菌 + 气流 + 周期火焰喷口 + 下劈晶刺）。
+- 通关奖励史诗遗物 + 卷轴 + 外观碎片；掉落或失败安全传出不致死。
+
+---
+
+## 3. 主角服装与饰品收集系统（设计定案 · 代码延后落地）
+
+> **状态**：设计已确认，代码实现按决策延后（不阻塞阶段 A Demo）。
+
+### 3.1 架构选型：分层衣橱系统（避免美术爆炸）
+主角拥有 **16 张独立手绘姿势帧**；若每套服装全量重绘 16 帧（3 套 = 48 张图），生图周期与后期维护成本过高。因此采用**分层衣橱架构**：
+- **服装本体层**：专属着色器调色板 + 程序化披风/飘带层 + 独立高清衣橱立绘（仅未来玩家票选人气最高的 1–2 套追加完整 16 帧重绘）。
+- **饰品挂点层（3 槽自由混搭）**：`头部（Head）` / `背部（Back）` / `武器与冲刺尾迹（Trail）`，只需单张小图或粒子特效即可**自动跟随全部 16 个动作帧**。
+
+### 3.2 四大服装风格规划
+| 风格 | 名称 | 核心视觉特征 | 画风与发行考量 | 推荐解锁条件 |
+|---|---|---|---|---|
+| **默认 · 银月旅人** | 月影轻装（已有） | 银发、深蓝暗银礼裙、cyan 微光边光 | 基础锚点造型 | 初始解锁 |
+| **骑士风** | **圣银骑士铠**（Silverplate） | 银白肩甲与护腕、鎏金纹章、深靛蓝披风、冷冽金属高光 | 强化女骑士英气与轮廓辨识度 | 击败任意 2 位 Boss 或通关 Boss Rush |
+| **学者风** | **星穹秘学者**（Astral Scholar） | 复古学院贝雷帽/披肩、深紫鎏金长袍、腰悬微型星象仪与羊皮卷 | 契合琉璃温室与星穹主题 | 开启高空跑酷宝箱累计 3 次或收集 3 块碑文 |
+| **性感风（暗黑哥特）** | **绯夜舞姬 / 暗月礼服**（Velvet Eclipse） | 黑绯红丝绒高开叉礼裙、银链颈饰、半透明暗紫飘带、过膝长靴、绯金流光 | **避免破坏暗黑唯美基调与触发 Steam 成人标签**，参考 *尼尔 2B* / *血污 Miriam* 审美路线 | 达成无伤连击 ≥ 12 或通关挑战裂隙 |
+
+### 3.3 可混搭饰品规划（3 大独立挂点）
+- **头部挂点（Head）**：月桂银冠、学者金丝眼镜、哥特蕾丝发带、星辉光环、微光花环、骑士羽饰。
+- **背部挂点（Back）**：半透明蝶翼、悬浮魔导书（学者风绝配）、日蚀双环、星尘披风、绯红丝带。
+- **武器 / 冲刺尾迹（Trail）**：樱瓣飘散、星屑金羽、幽蓝电弧、绯红玫瑰尘。
+
+### 3.4 圣所衣橱交互体验
+- 计划在 `sanctuary_start` 镜台/光柱处放置衣橱交互点（独立于圣所升级祭坛）。
+- 仅提供纯外观变化，**不影响战力平衡**，避免破坏肉鸽与每日挑战公平性。

@@ -223,6 +223,22 @@ static func build_room(
 		vent.position = Vector2(float(fv["x"]), float(fv["y"]))
 		world_root.add_child(vent)
 
+	# Optional Parkour Rewards: Timed Spirit Coin Trails
+	for ct in room_data.get("coin_trails", []):
+		var trail := SpiritCoinTrail.new()
+		var offs: Array[Vector2] = []
+		for pt in ct.get("coins", []):
+			offs.append(Vector2(float(pt[0]), float(pt[1])))
+		trail.setup(offs, float(ct.get("time_limit", 10.0)), int(ct.get("motes_per_coin", 8)))
+		trail.position = Vector2(float(ct["x"]), float(ct["y"]))
+		world_root.add_child(trail)
+
+	# Optional Parkour Rewards: High-Altitude Secret Vault Chests
+	for pc in room_data.get("parkour_chests", []):
+		var vault := ParkourChest.new()
+		vault.position = Vector2(float(pc["x"]), float(pc["y"]))
+		world_root.add_child(vault)
+
 	# Blood / Gamble Shrine (optional HP-for-Epic-Relic shrine)
 	if room_data.has("gamble_shrine"):
 		var gs: Array = room_data["gamble_shrine"]

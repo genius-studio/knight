@@ -215,7 +215,9 @@
       "route_tag_combat": "Combat",
       "route_tag_boss": "Boss",
       "portal_descend_fmt": "Descend to Depth %d",
-      "gamble_shrine": "Blood Altar (-25% HP → Epic Relic / Motes)"
+      "gamble_shrine": "Blood Altar (-25% HP → Epic Relic / Motes)",
+      "coin_trail": "Ring Chime (Timed Coin Trail)",
+      "parkour_chest": "Open Secret Vault"
     },
     "signposts": {
       "combat_basics": "%s Attack / Hold for Charge Attack\n%s Down Strike  •  %s Dash",
@@ -243,6 +245,11 @@
       "step_spell": "Press [%s] to cast an Energy Spell",
       "step_heal": "Tap [%s] for Potion or hold to Focus",
       "complete": "✦ Basic Controls Mastered!"
+    },
+    "parkour": {
+      "trail_started": "Collect all motes!",
+      "trail_complete": "✦ TRAIL COMPLETE! +40 Motes • +1 Scroll",
+      "chest_reward": "✦ +55 Motes • +1 Scroll • +25% HP"
     }
   },
   "skins": {

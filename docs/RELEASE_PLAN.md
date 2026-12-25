@@ -2,7 +2,7 @@
 
 > **基线版本**：`main`（最新 Release Tag：`v0.1.3`）  
 > **文档定位**：将当前原型客观对标 **「可公开试玩 Demo → Steam 抢先体验 (EA) → 1.0 正式发售」** 三个商业里程碑，沉淀具体可验证的交付清单，作为团队协作与新会话 AI Agent 接力的统一规划文档。  
-> **关联文档**：[ROADMAP.md](ROADMAP.md)（功能迭代记录） · [ARCHITECTURE.md](ARCHITECTURE.md)（架构与设计沉淀） · [AGENTS.md](../AGENTS.md)（工程规范与红线）
+> **关联文档**：[CORE_OVERVIEW.md](CORE_OVERVIEW.md)（核心开发者总览：过去/现在/未来） · [GDD.md](GDD.md)（玩法与外观收集设计） · [ARCHITECTURE.md](ARCHITECTURE.md)（技术架构） · [ROADMAP.md](ROADMAP.md)（历史归档） · [AGENTS.md](../AGENTS.md)（工程规范与红线）
 
 ---
 
