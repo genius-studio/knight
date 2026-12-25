@@ -85,9 +85,7 @@ python3 tools/generate_sfx.py
 | 展会纯新手 | **9.1 / 10** | **APPROVED** |
 | 音频与音乐制作人 | **9.1 / 10** | **APPROVED** |
 
-## 5. 文档索引
-- **[docs/CORE_OVERVIEW.md](docs/CORE_OVERVIEW.md)** — 核心开发者总览（过去 / 现在 / 未来）
+## 5. 文档索引（`docs/` 精简为 3 份核心文档）
+- **[docs/CORE_OVERVIEW.md](docs/CORE_OVERVIEW.md)** — 核心开发者总览（过去 / 现在 / 未来 + 目录与物理层速查）
 - **[docs/GDD.md](docs/GDD.md)** — 玩法与收集系统设计案（含跑酷可选奖励 & 主角服装/饰品设计定案）
-- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — 技术架构与目录参考
-- **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** — Demo → EA → 1.0 商业验收清单
-- **[docs/ROADMAP.md](docs/ROADMAP.md)** — 历史里程碑归档
+- **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** — Demo → EA → 1.0 商业验收清单与已完成里程碑速览

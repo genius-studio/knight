@@ -99,8 +99,10 @@ In the interest of full transparency for open-source contributors and players:
 See **[CREDITS.md](CREDITS.md)** for full provenance details.
 
 ## Contributing & Documentation
-- **[AGENTS.md](AGENTS.md)** — Architecture snapshot, strict invariants, and agent hand-off guide
-- **[docs/ROADMAP.md](docs/ROADMAP.md)** — Development roadmap and remaining art polish items
+- **[docs/CORE_OVERVIEW.md](docs/CORE_OVERVIEW.md)** — Core Developer Overview (Past lessons / Present architecture / Future roadmap, zh_CN)
+- **[docs/GDD.md](docs/GDD.md)** — Game Design Document (Parkour optional rewards & heroine wardrobe design, zh_CN)
+- **[docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)** — Commercial release checklist (Demo → EA → 1.0, zh_CN)
+- **[AGENTS.md](AGENTS.md)** — AI agent hand-off guide & engineering invariants (zh_CN)
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — How to submit bugs, translations, and pull requests
 - **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** — Community guidelines
 - **[SECURITY.md](SECURITY.md)** — Vulnerability reporting policy

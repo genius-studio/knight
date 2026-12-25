@@ -1,6 +1,6 @@
 # 核心开发者总览 — Project Knight (`knight`)
 
-> **文档定位**：面向核心开发者与新接力 AI Agent 的**高层俯瞰手册**（3 分钟掌控全局）。不记流水账，不堆代码行级细节；具体清单与规范见 [RELEASE_PLAN.md](RELEASE_PLAN.md)、[ARCHITECTURE.md](ARCHITECTURE.md)、[GDD.md](GDD.md) 与 [AGENTS.md](../AGENTS.md)。
+> **文档定位**：面向核心开发者与新接力 AI Agent 的**高层俯瞰手册**（3 分钟掌控全局）。不记流水账，不堆代码行级细节；玩法与外观设计见 [GDD.md](GDD.md)，商业化验收清单见 [RELEASE_PLAN.md](RELEASE_PLAN.md)，工程红线见 [AGENTS.md](../AGENTS.md)。
 
 ---
 
@@ -66,4 +66,30 @@ flowchart LR
 | **阶段 B：EA (`v0.5.x`)** | 支撑 5–15 小时重玩、具备商业发行门槛 | 持续打磨挑战裂隙、NPC 对话框架、音频格式切换逻辑 | 正式游戏名与商标排查、长循环编曲/外包、Apple/Win 签名证书、Steamworks 接入与低配/掌机压测 |
 | **阶段 C：1.0 (`v1.0.0`)** | 完整口碑作品与长线终局生态 | **分层衣橱服装与饰品落地**（骑士/学者/暗黑哥特风，设计见 [GDD.md](GDD.md)）、多语种框架、移动端触控调优 | Boss/主角精细多帧动画预算、开场演出/真结局叙事定稿、海外发行与本地化校对 |
 
-> 详细验收标准（Exit Criteria）见 **[RELEASE_PLAN.md](RELEASE_PLAN.md)**；历史里程碑归档见 **[ROADMAP.md](ROADMAP.md)**。
+> 详细验收标准（Exit Criteria）与已完成里程碑速览见 **[RELEASE_PLAN.md](RELEASE_PLAN.md)**。
+
+---
+
+## 附录：目录、物理层与验证速查
+
+### 核心目录
+- `assets/art/` — 手绘远景、地块、道具、15 个敌人手绘立绘及法线图（`heroine/` 含 16 张主角姿势帧）
+- `assets/audio/` — 51 个程序合成 WAV（4 首 BGM 循环 + 战斗叠加轨 + HK 风格 SFX + 4 类预警音）
+- `data/` — JSON 配置（42 房 / 24 敌人 / 12 武器 / 40 遗物 / 6 词缀 / 12 升级）与 `i18n/{en,zh_CN}.json`
+- `scripts/` — `autoload/` 全局单例、`visuals/` 表现、`player/` 物理打击、`enemies/` AI、`world/` 关卡与跑酷机关、`ui/` 弹窗、`Main.gd` 编排
+- `shaders/`、`tests/`（`TestRunner.tscn`）、`tools/`（音效/美术/图标/试玩日志分析脚本）
+
+### 物理碰撞层
+| 层号 | 位值 | 用途 | 层号 | 位值 | 用途 |
+|---:|---:|---|---:|---:|---|
+| 1 | 1 | `World` 实心地面/高台/墙体 | 5 | 16 | `PlayerHitbox` 斩击/法术判定 |
+| 2 | 2 | `OneWay` 可下穿浮台 | 6 | 32 | `EnemyHitbox` 攻击/弹幕/火口 |
+| 3 | 4 | `Player` 主角 | 7 | 64 | `Interactable` 门/宝箱/音叉/弹跳菌/气流 |
+| 4 | 8 | `Enemy` 敌人 | 8 | 128 | `Collectible` 微光球掉落物 |
+
+### 验证命令
+```bash
+godot --headless --path . --editor --quit                    # 导入资产
+godot --headless --path . res://tests/TestRunner.tscn        # 全量无头测试（须 0 failed）
+godot --path . -- --capture-preview --locale=zh_CN           # 生成 9 张实机截图（须 0 泄漏）
+```
