@@ -114,6 +114,12 @@
       "brutality_desc": "近战伤害 +15%\n最大生命 +5%",
       "tactics_desc": "法术与能量波伤害 +15%\n最大生命 +5%",
       "survival_desc": "最大生命 +12%\n强化弹反与追击恢复",
+      "tempest": "疾 风",
+      "precision": "洞 察",
+      "vitality_surge": "灵 泉",
+      "tempest_desc": "移速 +8% • 冲刺冷却 -10%\n空中与下劈伤害 +14%",
+      "precision_desc": "暴击与背击伤害 +16%\n范围 +8% • 弹反硬直 +0.25s",
+      "vitality_surge_desc": "最大生命 +12% • 追击窗口 +0.45s\n立即回复 30% 生命与 33 能量",
       "absorb": "吸收卷轴"
     },
     "relic": {
@@ -125,6 +131,9 @@
       "rarity_epic": "史诗",
       "full_title": "遗物栏已满 (6/6) — 请选择替换或分解",
       "replace_btn": "替换 / 分解",
+      "new_label": "新遗物",
+      "replace_one": "替换",
+      "back": "返回",
       "salvage": "分解新遗物（+60 微光 + 1 卷轴）",
       "downside_hp_fmt": "最大生命 -%d%%",
       "downside_dmg_taken_fmt": "受伤 +%d%%"
@@ -367,6 +376,15 @@
     },
     "astral_sovereign": {
       "name": "星 穹 圣 主"
+    },
+    "shade_assassin": {
+      "name": "幽影刺客"
+    },
+    "crystal_weaver": {
+      "name": "晶簇织法者"
+    },
+    "ember_juggernaut": {
+      "name": "余烬重甲兵"
     }
   },
   "elite_affixes": {

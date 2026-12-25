@@ -111,10 +111,13 @@ func interact(player: Player) -> void:
 
 	_spawned_enemies.clear()
 	if world_root != null:
-		var enemy_types: Array[String] = (
-			["thorn_sentinel", "vine_hopper"] if biome == "ashen_spire"
-			else (["thorn_sentinel", "spore_wisp"] if biome == "conservatory" else ["vine_hopper", "spore_wisp"])
-		)
+		var enemy_types: Array[String] = []
+		if biome == "ashen_spire":
+			enemy_types = ["ember_juggernaut", "crystal_weaver"]
+		elif biome == "conservatory":
+			enemy_types = ["thorn_sentinel", "crystal_weaver"]
+		else:
+			enemy_types = ["shade_assassin", "spore_wisp"]
 		var offsets: Array[Vector2] = [Vector2(-170.0, 0.0), Vector2(170.0, -60.0)]
 		for i in range(enemy_types.size()):
 			var e_type := enemy_types[i]
@@ -129,6 +132,12 @@ func interact(player: Player) -> void:
 					enemy = VineHopper.new()
 				"spore_wisp":
 					enemy = SporeWisp.new()
+				"shade_assassin":
+					enemy = ShadeAssassin.new()
+				"crystal_weaver":
+					enemy = CrystalWeaver.new()
+				"ember_juggernaut":
+					enemy = EmberJuggernaut.new()
 				_:
 					continue
 			var target_pos := global_position + offsets[i]

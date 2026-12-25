@@ -634,13 +634,28 @@ func _on_weapon_changed(w: Dictionary) -> void:
 		w_name += "   [%s⇄ %s]" % [InputDeviceTracker.get_prompt("swap_weapon"), sec_name]
 	_weapon_label.text = w_name
 	_weapon_label.add_theme_color_override("font_color", Color(String(w.get("color", "#64f8ff"))))
+	_weapon_label.pivot_offset = Vector2(0.0, 12.0)
+	var wtw := _weapon_label.create_tween()
+	_weapon_label.scale = Vector2(1.24, 1.24)
+	_weapon_label.modulate = Color(1.4, 1.4, 1.4, 1.0)
+	wtw.set_parallel(true)
+	wtw.tween_property(_weapon_label, "scale", Vector2.ONE, 0.24).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	wtw.tween_property(_weapon_label, "modulate", Color.WHITE, 0.26)
 	if _ascension_lbl != null:
 		_ascension_lbl.visible = GameState.ascension_level > 0
 		_ascension_lbl.text = LocaleManager.tf("ui.hud.ascension_fmt", [GameState.ascension_level])
 
 
 func _on_scrolls_changed(sc: Dictionary) -> void:
-	_scrolls_label.text = "⚔B:%d  ✦T:%d  ♥S:%d" % [int(sc.get("brutality", 0)), int(sc.get("tactics", 0)), int(sc.get("survival", 0))]
+	var adv_parts: Array[String] = []
+	if int(sc.get("tempest", 0)) > 0:
+		adv_parts.append("»G:%d" % int(sc["tempest"]))
+	if int(sc.get("precision", 0)) > 0:
+		adv_parts.append("◈P:%d" % int(sc["precision"]))
+	if int(sc.get("vitality_surge", 0)) > 0:
+		adv_parts.append("◉V:%d" % int(sc["vitality_surge"]))
+	var base := "⚔B:%d  ✦T:%d  ♥S:%d" % [int(sc.get("brutality", 0)), int(sc.get("tactics", 0)), int(sc.get("survival", 0))]
+	_scrolls_label.text = base if adv_parts.is_empty() else (base + "  " + "  ".join(adv_parts))
 
 
 func _on_streak_changed(streak: int) -> void:

@@ -7,8 +7,11 @@ signal relic_salvaged
 
 var _title_lbl: Label
 var _cards_row: HBoxContainer
+var _hint_lbl: Label
 var _first_button: Button = null
+var _replace_scroll: ScrollContainer = null
 var _last_choices: Array = []
+var _in_replace_view: bool = false
 
 
 func _ready() -> void:
@@ -25,7 +28,7 @@ func _ready() -> void:
 func _build_ui() -> void:
 	var backdrop := ColorRect.new()
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.015, 0.05, 0.09, 0.78)
+	backdrop.color = Color(0.015, 0.05, 0.09, 0.80)
 	add_child(backdrop)
 
 	var center := CenterContainer.new()
@@ -34,33 +37,46 @@ func _build_ui() -> void:
 
 	var vbox := VBoxContainer.new()
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 30)
+	vbox.add_theme_constant_override("separation", 24)
 	center.add_child(vbox)
 
 	_title_lbl = Label.new()
 	_title_lbl.text = LocaleManager.t("ui.relic.title", "CHOOSE A SPIRIT RELIC")
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_lbl.add_theme_font_override("font", LocaleManager.get_ui_font(true))
-	_title_lbl.add_theme_font_size_override("font_size", 36)
+	_title_lbl.add_theme_font_size_override("font_size", 34)
 	_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.96, 0.78))
 	vbox.add_child(_title_lbl)
 
 	_cards_row = HBoxContainer.new()
 	_cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_cards_row.add_theme_constant_override("separation", 28)
+	_cards_row.add_theme_constant_override("separation", 26)
 	vbox.add_child(_cards_row)
 
-	var hint_lbl := Label.new()
-	hint_lbl.text = LocaleManager.t("ui.common.hint_choose", "Move: Select  •  A / Enter: Confirm")
-	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint_lbl.add_theme_font_size_override("font_size", 14)
-	hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.88, 0.80))
-	vbox.add_child(hint_lbl)
+	_hint_lbl = Label.new()
+	_hint_lbl.text = LocaleManager.t("ui.common.hint_choose", "WASD: Select  •  K / A: Confirm")
+	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_lbl.add_theme_font_size_override("font_size", 14)
+	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.88, 0.80))
+	vbox.add_child(_hint_lbl)
+
+
+func _build_downside_text(r: Dictionary) -> String:
+	var fx: Dictionary = r.get("effects", {})
+	var downsides: Array[String] = []
+	if float(fx.get("max_hp_mult", 0.0)) < 0.0:
+		downsides.append(LocaleManager.tf("ui.relic.downside_hp_fmt", [int(round(absf(float(fx["max_hp_mult"])) * 100.0))], "-%d%% Max HP"))
+	if float(fx.get("damage_taken_mult", 0.0)) > 0.0:
+		downsides.append(LocaleManager.tf("ui.relic.downside_dmg_taken_fmt", [int(round(float(fx["damage_taken_mult"]) * 100.0))], "+%d%% Dmg Taken"))
+	return "⚠ " + "  ·  ".join(downsides) if not downsides.is_empty() else ""
 
 
 func open_choices(choices: Array) -> void:
 	_last_choices = choices.duplicate()
+	_in_replace_view = false
+	_replace_scroll = null
 	_title_lbl.text = LocaleManager.t("ui.relic.title", "CHOOSE A SPIRIT RELIC")
+	_hint_lbl.text = LocaleManager.t("ui.common.hint_choose", "WASD: Select  •  K / A: Confirm")
 	for c in _cards_row.get_children():
 		c.queue_free()
 	_first_button = null
@@ -112,16 +128,10 @@ func open_choices(choices: Array) -> void:
 		desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		vb.add_child(desc)
 
-		# Clear crimson trade-off badge for risk-reward relics
-		var fx: Dictionary = r.get("effects", {})
-		var downsides: Array[String] = []
-		if float(fx.get("max_hp_mult", 0.0)) < 0.0:
-			downsides.append(LocaleManager.tf("ui.relic.downside_hp_fmt", [int(round(absf(float(fx["max_hp_mult"])) * 100.0))], "-%d%% Max HP"))
-		if float(fx.get("damage_taken_mult", 0.0)) > 0.0:
-			downsides.append(LocaleManager.tf("ui.relic.downside_dmg_taken_fmt", [int(round(float(fx["damage_taken_mult"]) * 100.0))], "+%d%% Dmg Taken"))
-		if not downsides.is_empty():
+		var down_txt := _build_downside_text(r)
+		if down_txt != "":
 			var dl := Label.new()
-			dl.text = "⚠ " + "  ·  ".join(downsides)
+			dl.text = down_txt
 			dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			dl.add_theme_font_size_override("font_size", 13)
 			dl.add_theme_color_override("font_color", Color(1.0, 0.44, 0.48))
@@ -142,7 +152,6 @@ func open_choices(choices: Array) -> void:
 		buttons.append(btn)
 		if _first_button == null:
 			_first_button = btn
-
 		_cards_row.add_child(card)
 
 	for i in range(buttons.size()):
@@ -157,13 +166,15 @@ func open_choices(choices: Array) -> void:
 
 
 func _open_replace_view(new_relic_id: String) -> void:
+	_in_replace_view = true
 	_title_lbl.text = LocaleManager.t("ui.relic.full_title", "RELIC SLOTS FULL (6/6) — REPLACE OR SALVAGE")
+	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Back")
 	for c in _cards_row.get_children():
 		c.queue_free()
 	_first_button = null
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(680, 380)
+	panel.custom_minimum_size = Vector2(820, 470)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.04, 0.10, 0.16, 0.96)
 	st.border_color = Color(1.0, 0.82, 0.42, 0.92)
@@ -171,32 +182,121 @@ func _open_replace_view(new_relic_id: String) -> void:
 	st.set_corner_radius_all(8)
 	st.content_margin_left = 24
 	st.content_margin_right = 24
-	st.content_margin_top = 20
-	st.content_margin_bottom = 20
+	st.content_margin_top = 18
+	st.content_margin_bottom = 18
 	panel.add_theme_stylebox_override("panel", st)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 12)
 	panel.add_child(vb)
 
+	# Incoming NEW Relic full effect banner for clear side-by-side comparison
+	var nr := DataLoader.get_relic(new_relic_id)
+	var nrar := String(nr.get("rarity", "common")).to_lower()
+	var ncol := GameState.get_rarity_color(nrar)
+	var new_banner := PanelContainer.new()
+	var nst := StyleBoxFlat.new()
+	nst.bg_color = Color(0.06, 0.14, 0.22, 0.96)
+	nst.border_color = ncol
+	nst.set_border_width_all(2)
+	nst.set_corner_radius_all(6)
+	nst.content_margin_left = 16
+	nst.content_margin_right = 16
+	nst.content_margin_top = 10
+	nst.content_margin_bottom = 10
+	new_banner.add_theme_stylebox_override("panel", nst)
+	var nvb := VBoxContainer.new()
+	nvb.add_theme_constant_override("separation", 3)
+	var n_hdr := Label.new()
+	n_hdr.text = "✦ %s [%s] — %s" % [
+		LocaleManager.t("ui.relic.new_label", "NEW"),
+		LocaleManager.t("ui.relic.rarity_" + nrar, nrar.to_upper()),
+		LocaleManager.entity_field("relics", new_relic_id, "name", new_relic_id),
+	]
+	n_hdr.add_theme_font_size_override("font_size", 18)
+	n_hdr.add_theme_color_override("font_color", ncol)
+	nvb.add_child(n_hdr)
+	var n_desc := Label.new()
+	n_desc.text = LocaleManager.entity_field("relics", new_relic_id, "desc", String(nr.get("description", "")))
+	n_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n_desc.add_theme_font_size_override("font_size", 14)
+	n_desc.add_theme_color_override("font_color", Color(0.90, 0.96, 0.98))
+	nvb.add_child(n_desc)
+	var n_down := _build_downside_text(nr)
+	if n_down != "":
+		var ndl := Label.new()
+		ndl.text = n_down
+		ndl.add_theme_font_size_override("font_size", 12)
+		ndl.add_theme_color_override("font_color", Color(1.0, 0.44, 0.48))
+		nvb.add_child(ndl)
+	new_banner.add_child(nvb)
+	vb.add_child(new_banner)
+
+	# Scrollable list of owned relics showing FULL effects & downsides
+	_replace_scroll = ScrollContainer.new()
+	_replace_scroll.follow_focus = true
+	_replace_scroll.custom_minimum_size = Vector2(760, 270)
+	_replace_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_replace_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(_replace_scroll)
+
+	var list_vb := VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.add_theme_constant_override("separation", 8)
+	_replace_scroll.add_child(list_vb)
+
 	for owned in GameState.relics:
-		var oid := String((owned as Dictionary).get("id", ""))
-		var rar := String((owned as Dictionary).get("rarity", "common")).to_lower()
+		var od: Dictionary = owned
+		var oid := String(od.get("id", ""))
+		var rar := String(od.get("rarity", "common")).to_lower()
+		var ocol := GameState.get_rarity_color(rar)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var onl := Label.new()
+		onl.text = "[%s] %s" % [LocaleManager.t("ui.relic.rarity_" + rar, rar.to_upper()), LocaleManager.entity_field("relics", oid, "name", String(od.get("name", oid)))]
+		onl.add_theme_font_size_override("font_size", 16)
+		onl.add_theme_color_override("font_color", ocol)
+		info.add_child(onl)
+		var odl := Label.new()
+		odl.text = LocaleManager.entity_field("relics", oid, "desc", String(od.get("description", "")))
+		odl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		odl.add_theme_font_size_override("font_size", 13)
+		odl.add_theme_color_override("font_color", Color(0.84, 0.90, 0.94))
+		info.add_child(odl)
+		var odown := _build_downside_text(od)
+		if odown != "":
+			var odnl := Label.new()
+			odnl.text = odown
+			odnl.add_theme_font_size_override("font_size", 12)
+			odnl.add_theme_color_override("font_color", Color(1.0, 0.44, 0.48))
+			info.add_child(odnl)
+		row.add_child(info)
+
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(0, 40)
-		b.text = "⇄  %s" % LocaleManager.entity_field("relics", oid, "name", String((owned as Dictionary).get("name", oid)))
-		b.add_theme_color_override("font_color", GameState.get_rarity_color(rar))
+		b.custom_minimum_size = Vector2(132, 42)
+		b.text = "⇄ " + LocaleManager.t("ui.relic.replace_one", "Replace")
+		b.add_theme_color_override("font_color", ocol)
 		b.pressed.connect(func():
 			AudioManager.play_sfx("relic_select", -2.0, 0.04)
 			visible = false
 			relic_replaced.emit(oid, new_relic_id)
 		)
-		vb.add_child(b)
+		b.focus_entered.connect(func():
+			if _replace_scroll != null and is_instance_valid(row):
+				_replace_scroll.ensure_control_visible(row)
+		)
+		row.add_child(b)
+		list_vb.add_child(row)
 		if _first_button == null:
 			_first_button = b
 
+	var bottom_row := HBoxContainer.new()
+	bottom_row.add_theme_constant_override("separation", 14)
 	var salv_btn := Button.new()
-	salv_btn.custom_minimum_size = Vector2(0, 46)
+	salv_btn.custom_minimum_size = Vector2(0, 44)
+	salv_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	salv_btn.text = LocaleManager.t("ui.relic.salvage", "Salvage New Relic (+60 Motes & +1 Scroll)")
 	salv_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.48))
 	salv_btn.pressed.connect(func():
@@ -204,19 +304,35 @@ func _open_replace_view(new_relic_id: String) -> void:
 		visible = false
 		relic_salvaged.emit()
 	)
-	vb.add_child(salv_btn)
+	bottom_row.add_child(salv_btn)
+
+	var back_btn := Button.new()
+	back_btn.custom_minimum_size = Vector2(140, 44)
+	back_btn.text = LocaleManager.t("ui.relic.back", "Back")
+	back_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		open_choices(_last_choices)
+	)
+	bottom_row.add_child(back_btn)
+	vb.add_child(bottom_row)
+
 	if _first_button == null:
 		_first_button = salv_btn
-
 	_cards_row.add_child(panel)
 	_first_button.call_deferred("grab_focus")
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed("ui_accept") and _first_button != null:
+	if _in_replace_view and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")):
+		AudioManager.play_sfx("ui_move", -4.0, 0.0)
+		open_choices(_last_choices)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
 		var focused := get_viewport().gui_get_focus_owner()
-		if focused == null or not (focused is Button):
-			_first_button.grab_focus()
-			get_viewport().set_input_as_handled()
+		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused) or (focused is BaseButton and (focused as BaseButton).disabled):
+			if _first_button != null and is_instance_valid(_first_button):
+				_first_button.call_deferred("grab_focus")
+				get_viewport().set_input_as_handled()

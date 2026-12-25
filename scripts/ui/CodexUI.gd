@@ -7,7 +7,9 @@ var _title_lbl: Label
 var _tab_codex: Button
 var _tab_skins: Button
 var _tab_asc: Button
+var _scroll: ScrollContainer
 var _content: VBoxContainer
+var _first_btn: Button = null
 var _close_btn: Button
 var _active_tab: int = 0
 
@@ -77,17 +79,18 @@ func _build_ui() -> void:
 	_tab_asc.pressed.connect(func(): _active_tab = 2; _refresh())
 	tabs.add_child(_tab_asc)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vb.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.follow_focus = true
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(_scroll)
 
 	_content = VBoxContainer.new()
 	_content.add_theme_constant_override("separation", 12)
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_content)
+	_scroll.add_child(_content)
 
 	_close_btn = Button.new()
 	_close_btn.custom_minimum_size = Vector2(180, 40)
@@ -105,7 +108,13 @@ func _build_ui() -> void:
 	vb.add_child(hint)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _focus_first() -> void:
+	var target: Button = _first_btn if (_first_btn != null and is_instance_valid(_first_btn) and not _first_btn.disabled) else _close_btn
+	if target != null and is_instance_valid(target):
+		target.call_deferred("grab_focus")
+
+
+func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
@@ -113,15 +122,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		visible = false
 		closed.emit()
 		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused) or (focused is BaseButton and (focused as BaseButton).disabled):
+			_focus_first()
+			get_viewport().set_input_as_handled()
 
 
 func open_codex() -> void:
 	_refresh()
 	visible = true
-	_close_btn.grab_focus()
+	_focus_first()
 
 
 func _refresh() -> void:
+	_first_btn = null
 	_title_lbl.text = LocaleManager.t("ui.codex.title")
 	_tab_codex.text = LocaleManager.t("ui.codex.tab_codex")
 	_tab_skins.text = LocaleManager.t("ui.codex.tab_skins")
@@ -188,6 +204,12 @@ func _refresh() -> void:
 				btn.text = LocaleManager.tf(key, [req_v])
 				btn.disabled = true
 			row.add_child(btn)
+			btn.focus_entered.connect(func():
+				if _scroll != null and is_instance_valid(row):
+					_scroll.ensure_control_visible(row)
+			)
+			if not btn.disabled and _first_btn == null:
+				_first_btn = btn
 			_content.add_child(row)
 	else:
 		for lvl in range(4):
@@ -210,6 +232,12 @@ func _refresh() -> void:
 				btn.text = LocaleManager.t("ui.codex.asc_locked")
 				btn.disabled = true
 			row.add_child(btn)
+			btn.focus_entered.connect(func():
+				if _scroll != null and is_instance_valid(row):
+					_scroll.ensure_control_visible(row)
+			)
+			if not btn.disabled and _first_btn == null:
+				_first_btn = btn
 			_content.add_child(row)
 
 

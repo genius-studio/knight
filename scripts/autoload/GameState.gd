@@ -87,7 +87,7 @@ var flasks: int = BASE_FLASKS
 var max_flasks: int = BASE_FLASKS
 
 # Dead Cells systems
-var scrolls: Dictionary = { "brutality": 0, "tactics": 0, "survival": 0 }
+var scrolls: Dictionary = { "brutality": 0, "tactics": 0, "survival": 0, "tempest": 0, "precision": 0, "vitality_surge": 0 }
 var current_weapon_id: String = "luminous_nail"
 var current_weapon_affix: String = ""
 var current_weapon_tier: int = 0
@@ -185,7 +185,7 @@ func start_new_run(seed_value: int = 0) -> void:
 	in_combat = false
 	_combat_activity_timer = 0.0
 	energy_regenerating = false
-	scrolls = { "brutality": 0, "tactics": 0, "survival": 0 }
+	scrolls = { "brutality": 0, "tactics": 0, "survival": 0, "tempest": 0, "precision": 0, "vitality_surge": 0 }
 	current_weapon_id = "luminous_nail"
 	current_weapon_affix = ""
 	current_weapon_tier = 0
@@ -502,14 +502,20 @@ func record_discovery(category: String, id: String) -> void:
 
 func add_scroll(stat_name: String) -> void:
 	if not scrolls.has(stat_name):
-		return
+		scrolls[stat_name] = 0
 	var prev_max := max_hp
 	scrolls[stat_name] = int(scrolls[stat_name]) + 1
 	var mods := get_stat_modifiers()
 	max_hp = mods["max_hp"]
 	if max_hp > prev_max:
 		hp += (max_hp - prev_max)
-	hp = clampf(hp, 1.0, max_hp)
+	if stat_name == "vitality_surge":
+		hp = clampf(hp + max_hp * 0.30, 1.0, max_hp)
+		add_soul(SPELL_SOUL_COST)
+	else:
+		hp = clampf(hp, 1.0, max_hp)
+	if hp >= max_hp * OSP_HP_THRESHOLD:
+		_osp_ready = true
 	scrolls_changed.emit(scrolls)
 	hp_changed.emit(hp, max_hp)
 
@@ -590,7 +596,7 @@ func take_damage(amount: float, source: String = "unknown") -> bool:
 		_osp_ready = false
 		run_osp_triggers += 1
 		rally_hp = minf(max_hp - hp, rally_hp + maxf(0.0, pre_hp - 1.0) * rally_ratio)
-		rally_timer = RALLY_WINDOW_SEC + float(s_lvl) * 0.25
+		rally_timer = RALLY_WINDOW_SEC + float(s_lvl) * 0.25 + float(scrolls.get("vitality_surge", 0)) * 0.45
 		kill_streak = 0
 		streak_changed.emit(kill_streak)
 		hp_changed.emit(hp, max_hp)
@@ -601,7 +607,7 @@ func take_damage(amount: float, source: String = "unknown") -> bool:
 	var actual := minf(hp, scaled_dmg)
 	hp = maxf(0.0, hp - scaled_dmg)
 	rally_hp = minf(max_hp - hp, rally_hp + actual * rally_ratio)
-	rally_timer = RALLY_WINDOW_SEC + float(s_lvl) * 0.25
+	rally_timer = RALLY_WINDOW_SEC + float(s_lvl) * 0.25 + float(scrolls.get("vitality_surge", 0)) * 0.45
 	kill_streak = 0
 	streak_changed.emit(kill_streak)
 	hp_changed.emit(hp, max_hp)
@@ -700,11 +706,14 @@ func get_stat_modifiers() -> Dictionary:
 	var b_lvl := int(scrolls.get("brutality", 0))
 	var t_lvl := int(scrolls.get("tactics", 0))
 	var s_lvl := int(scrolls.get("survival", 0))
+	var g_lvl := int(scrolls.get("tempest", 0))
+	var p_lvl := int(scrolls.get("precision", 0))
+	var v_lvl := int(scrolls.get("vitality_surge", 0))
 
-	# Dead Cells compounding Power Scroll scaling
+	# Dead Cells compounding Power Scroll scaling (+ 3 advanced utility scrolls)
 	var melee_scroll_mult := pow(1.15, float(b_lvl))
 	var spell_scroll_mult := pow(1.15, float(t_lvl))
-	var scroll_hp_mult := pow(1.12, float(s_lvl)) * pow(1.05, float(b_lvl + t_lvl))
+	var scroll_hp_mult := pow(1.12, float(s_lvl + v_lvl)) * pow(1.05, float(b_lvl + t_lvl))
 
 	var hp_mult := 1.0
 	var dmg_mult := 1.0
@@ -818,6 +827,12 @@ func get_stat_modifiers() -> Dictionary:
 	]
 
 	var calc_max_hp := maxf(30.0, (BASE_MAX_HP + vit_rank * 20.0) * maxf(0.3, hp_mult) * scroll_hp_mult)
+	move_mult += float(g_lvl) * 0.08
+	dash_cd_mult *= pow(0.90, float(g_lvl))
+	air_dmg_mult += float(g_lvl) * 0.14
+	var crit_bonus_mult := 1.0 + float(p_lvl) * 0.16
+	var backstab_bonus_mult := 1.15 + float(p_lvl) * 0.16
+	var reach_scroll_mult := 1.0 + float(p_lvl) * 0.08
 
 	return {
 		"max_hp": roundf(calc_max_hp),
@@ -827,14 +842,16 @@ func get_stat_modifiers() -> Dictionary:
 		"melee_scroll_mult": melee_scroll_mult,
 		"spell_scroll_mult": spell_scroll_mult,
 		"rally_recovery_mult": 1.0 + float(s_lvl) * 0.18 + affix_rally_bonus,
-		"parry_stagger_dur": 1.6 + float(s_lvl) * 0.30,
+		"rally_window_bonus": float(v_lvl) * 0.45,
+		"parry_stagger_dur": 1.6 + float(s_lvl) * 0.30 + float(p_lvl) * 0.25,
 		"parry_soul_gain": 20.0 + float(s_lvl) * 4.0,
 		"parry_nova_damage": parry_nova_dmg * edge_mult * dmg_mult * best_scroll_mult,
 		"combo_damages": combo_dmgs,
 		"weapon_cooldown": float(w.get("cooldown", 0.19)),
-		"weapon_range_mult": float(w.get("range_mult", 1.0)),
-		"weapon_crit_mult": float(w.get("crit_mult", 1.0)),
-		"pogo_bonus_mult": float(w.get("pogo_bonus_mult", 0.0)),
+		"weapon_range_mult": float(w.get("range_mult", 1.0)) * reach_scroll_mult,
+		"weapon_crit_mult": float(w.get("crit_mult", 1.0)) * crit_bonus_mult,
+		"backstab_bonus_mult": backstab_bonus_mult,
+		"pogo_bonus_mult": float(w.get("pogo_bonus_mult", 0.0)) + float(g_lvl) * 0.14,
 		"soul_bonus_on_hit": float(w.get("soul_bonus_on_hit", 0.0)) + affix_soul_on_hit,
 		"breaks_shields": bool(w.get("breaks_shields", false)) or affix_breaks_shields,
 		"shade_crit": bool(w.get("shade_crit", false)),

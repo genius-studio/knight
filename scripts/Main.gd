@@ -777,7 +777,8 @@ func _run_preview_capture() -> void:
 	GameState.kill_streak = 4
 	GameState.streak_changed.emit(4)
 	await _load_room_index(1, false)
-	_player.global_position = Vector2(720, 860)
+	var mc_floor := float(DataLoader.get_room("mossy_canopy").get("floor_y", 860.0))
+	_player.global_position = Vector2(560, mc_floor)
 	_player.facing = 1.0
 	_player._rig.trigger_swing(0)
 	_player._rig.update_visuals(0.016, Vector2(200, 0), 1.0, true, false, false, 0.0)

@@ -66,11 +66,25 @@ func _rebuild_cards() -> void:
 		c.queue_free()
 	_first_btn = null
 
-	var defs := [
+	var core_defs: Array[Dictionary] = [
 		{ "id": "brutality", "col": Color("#e86f68") },
 		{ "id": "tactics", "col": Color("#a98ae8") },
 		{ "id": "survival", "col": Color("#6cd9a0") },
 	]
+	var adv_defs: Array[Dictionary] = [
+		{ "id": "tempest", "col": Color("#5eead4") },
+		{ "id": "precision", "col": Color("#fbbf24") },
+		{ "id": "vitality_surge", "col": Color("#60a5fa") },
+	]
+	# Guarantee >= 1 core scroll + 1-2 advanced scrolls in a fresh 3-card draw
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	core_defs.shuffle()
+	adv_defs.shuffle()
+	var defs: Array[Dictionary] = [core_defs[0], adv_defs[0]]
+	var remainder: Array[Dictionary] = [core_defs[1], core_defs[2], adv_defs[1]]
+	remainder.shuffle()
+	defs.append(remainder[0])
 	var buttons: Array[Button] = []
 	for d in defs:
 		var sid := String(d["id"])
@@ -185,14 +199,15 @@ func open_scroll() -> void:
 		_first_btn.call_deferred("grab_focus")
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed("ui_accept") and _first_btn != null:
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
 		var focused := get_viewport().gui_get_focus_owner()
-		if focused == null or not (focused is Button):
-			_first_btn.grab_focus()
-			get_viewport().set_input_as_handled()
+		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused):
+			if _first_btn != null and is_instance_valid(_first_btn):
+				_first_btn.call_deferred("grab_focus")
+				get_viewport().set_input_as_handled()
 
 
 class ScrollCrestWidget extends Control:
@@ -230,6 +245,29 @@ class ScrollCrestWidget extends Control:
 				c + Vector2(3, -14), c + Vector2(-8, 1), c + Vector2(-1, 1),
 				c + Vector2(-4, 14), c + Vector2(8, -2), c + Vector2(1, -2), c + Vector2(3, -14)
 			]), gold, 1.4, true)
+		elif _stat_id == "tempest":
+			# Twin sweeping gale arcs
+			draw_arc(c + Vector2(-2, -3), 11.0, -0.4, PI * 1.15, 20, _accent.lightened(0.24), 2.8, true)
+			draw_arc(c + Vector2(2, 5), 8.5, PI * 0.55, PI * 1.9, 18, gold, 2.4, true)
+		elif _stat_id == "precision":
+			# Diamond crosshair reticle
+			draw_arc(c, 10.5, 0.0, TAU, 24, gold, 2.0, true)
+			draw_line(c + Vector2(-14, 0), c + Vector2(14, 0), _accent.lightened(0.25), 2.0, true)
+			draw_line(c + Vector2(0, -14), c + Vector2(0, 14), _accent.lightened(0.25), 2.0, true)
+			draw_circle(c, 3.2, _accent.lightened(0.4))
+		elif _stat_id == "vitality_surge":
+			# Luminous spirit droplet emblem
+			var drop := PackedVector2Array([
+				c + Vector2(0, -14),
+				c + Vector2(10, 2),
+				c + Vector2(6, 11),
+				c + Vector2(0, 13),
+				c + Vector2(-6, 11),
+				c + Vector2(-10, 2),
+			])
+			draw_colored_polygon(drop, Color(_accent.r, _accent.g, _accent.b, 0.55))
+			draw_polyline(drop, gold, 2.0, true)
+			draw_circle(c + Vector2(0, 3), 3.4, Color(0.92, 0.98, 1.0, 0.95))
 		else:
 			# Emerald-gold kite shield with bright diamond core
 			var shield := PackedVector2Array([

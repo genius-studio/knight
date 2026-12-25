@@ -237,7 +237,7 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 		var enemy_facing := float(get("_facing"))
 		if (float(hit_info["attacker_x"]) - global_position.x) * enemy_facing < -18.0:
 			is_backstab = true
-			final_dmg *= 1.15
+			final_dmg *= float(GameState.get_stat_modifiers().get("backstab_bonus_mult", 1.15))
 	_aggro_memory_timer = 4.0
 	if _elite_shield > 0.0:
 		var absorbed := minf(_elite_shield, final_dmg)

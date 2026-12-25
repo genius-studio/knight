@@ -240,6 +240,12 @@ static func build_room(
 				enemy = MirrorWarden.new()
 			"astral_sovereign":
 				enemy = AstralSovereign.new()
+			"shade_assassin":
+				enemy = ShadeAssassin.new()
+			"crystal_weaver":
+				enemy = CrystalWeaver.new()
+			"ember_juggernaut":
+				enemy = EmberJuggernaut.new()
 			"root_warden":
 				enemy = RootWarden.new()
 			_:
@@ -367,55 +373,75 @@ static func _build_solid_block(
 		poly.color = Color(0.032, 0.082, 0.118, 1.0)
 	parent.add_child(poly)
 
-	# Crisp dark carved masonry outline for interior sculpted stone terraces, pillars & buttresses
+	# Organic painterly rock-cliff side facades (replaces harsh straight black vertical lines!)
 	if y > -20.0 and h < 900.0 and w < 1800.0:
-		var outline := Line2D.new()
-		outline.points = PackedVector2Array([
-			Vector2(x, y + h), Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h)
-		])
-		outline.width = 2.0
-		outline.default_color = Color(0.02, 0.05, 0.09, 0.65)
-		outline.z_index = 1
-		parent.add_child(outline)
-		var hi := Line2D.new()
-		hi.points = PackedVector2Array([Vector2(x + 2.0, y + h), Vector2(x + 2.0, y + 2.0)])
-		hi.width = 1.4
-		hi.default_color = Color(0.55, 0.88, 0.92, 0.14)
-		hi.z_index = 1
-		parent.add_child(hi)
+		var side_rng := RandomNumberGenerator.new()
+		side_rng.seed = hash("%d_%d_%d" % [int(x), int(y), int(w)]) & 0x7FFFFFFF
+		var cliff_tex := earth_tex
+		var sides: Array[float] = [-1.0, 1.0]
+		for side in sides:
+			var sx: float = x if side < 0.0 else (x + w)
+			var pts := PackedVector2Array()
+			pts.append(Vector2(sx, y + 6.0))
+			var steps := maxi(3, int(h / 44.0))
+			for si in range(steps + 1):
+				var sy: float = y + (h * float(si) / float(steps))
+				var bulge: float = side * side_rng.randf_range(8.0, 22.0) * (1.0 - absf((float(si) / float(steps)) - 0.35) * 0.45)
+				pts.append(Vector2(sx + bulge, sy))
+			pts.append(Vector2(sx, y + h))
+			pts.append(Vector2(sx - side * 14.0, y + h))
+			pts.append(Vector2(sx - side * 14.0, y + 6.0))
+			var cpoly := Polygon2D.new()
+			cpoly.polygon = pts
+			if cliff_tex != null:
+				cpoly.texture = cliff_tex
+				cpoly.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+				cpoly.modulate = Color(0.68, 0.78, 0.80, 0.96)
+			else:
+				cpoly.color = Color(0.03, 0.075, 0.11, 0.96)
+			cpoly.z_index = 0
+			parent.add_child(cpoly)
 
-	if y >= 240.0 and y <= 940.0 and w >= 120.0 and h >= 32.0:
-		# Drape painterly glowing moss trim strip seamlessly along floor edge
+	if y >= 200.0 and y <= 1400.0 and w >= 80.0 and h >= 32.0:
+		# Strictly region-clipped glowing moss trim matching collider [x, x + w] pixel-for-pixel!
 		if moss_trim != null:
 			var ts := moss_trim.get_size()
-			var strip_h := 56.0
-			var strip_w := strip_h * (ts.x / maxf(ts.y, 1.0))
-			var cur_x := x - 12.0
+			var strip_h := 52.0
+			var sc := strip_h / maxf(ts.y, 1.0)
+			var strip_w := ts.x * sc
+			var overlap := 20.0
+			var cur_x := x
 			var idx := 0
-			while cur_x < x + w + 12.0:
+			while cur_x < x + w - 1.0:
+				var seg_w := minf(strip_w, (x + w) - cur_x)
+				var src_w := clampf(seg_w / maxf(sc, 0.001), 1.0, ts.x)
 				var seg := Sprite2D.new()
 				seg.texture = moss_trim
 				seg.centered = false
-				seg.scale = Vector2(strip_w / maxf(ts.x, 1.0), strip_h / maxf(ts.y, 1.0))
-				seg.position = Vector2(cur_x, y - 16.0)
+				seg.region_enabled = true
+				seg.region_rect = Rect2(0.0, 0.0, src_w, ts.y)
+				seg.scale = Vector2(sc, sc)
+				seg.position = Vector2(cur_x, y - 14.0)
 				seg.flip_h = (idx % 2 == 1)
 				seg.z_index = 1
 				parent.add_child(seg)
-				cur_x += strip_w - 28.0
+				cur_x += maxf(24.0, seg_w - overlap)
+				if cur_x + overlap >= x + w:
+					break
 				idx += 1
 
-		# Subtle luminous cyan contact rim for razor-sharp platform readability
+		# Subtle luminous cyan contact rim matching exact solid width
 		var rim := Line2D.new()
-		rim.points = PackedVector2Array([Vector2(x, y), Vector2(x + w, y)])
-		rim.width = 1.8
-		rim.default_color = Color(0.45, 1.0, 0.88, 0.24)
+		rim.points = PackedVector2Array([Vector2(x + 2.0, y), Vector2(x + w - 2.0, y)])
+		rim.width = 1.6
+		rim.default_color = Color(0.45, 1.0, 0.88, 0.22)
 		rim.z_index = 2
 		parent.add_child(rim)
 
-		# Scattered painterly bioluminescent mushrooms & swaying ferns
+		# Scattered painterly bioluminescent mushrooms & swaying ferns strictly inside [x + 42, x + w - 42]
 		var grass_shader := load("res://shaders/foliage_sway.gdshader")
-		var x_cur := x + 110.0
-		while x_cur < x + w - 110.0:
+		var x_cur := x + 56.0
+		while x_cur < x + w - 56.0:
 			if mush_tex != null and rng.randf() > 0.42:
 				var m := Sprite2D.new()
 				m.texture = mush_tex

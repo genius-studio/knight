@@ -113,6 +113,44 @@
       "telegraph_time": 0.44,
       "attack_cooldown": 1.05,
       "mote_drop": 180
+    },
+    "shade_assassin": {
+      "id": "shade_assassin",
+      "name": "Shade Assassin",
+      "hp": 92,
+      "contact_damage": 14,
+      "attack_damage": 18,
+      "move_speed": 210,
+      "lunge_speed": 720,
+      "telegraph_time": 0.40,
+      "attack_cooldown": 1.65,
+      "mote_drop": 26
+    },
+    "crystal_weaver": {
+      "id": "crystal_weaver",
+      "name": "Crystal Weaver",
+      "hp": 80,
+      "contact_damage": 12,
+      "attack_damage": 15,
+      "move_speed": 120,
+      "preferred_dist": 380,
+      "projectile_speed": 410,
+      "telegraph_time": 0.62,
+      "attack_cooldown": 2.45,
+      "mote_drop": 24
+    },
+    "ember_juggernaut": {
+      "id": "ember_juggernaut",
+      "name": "Ember Juggernaut",
+      "hp": 185,
+      "contact_damage": 18,
+      "slam_damage": 24,
+      "wave_damage": 16,
+      "move_speed": 95,
+      "telegraph_time": 0.64,
+      "attack_cooldown": 2.35,
+      "blocks_front": true,
+      "mote_drop": 38
     }
   }
 }

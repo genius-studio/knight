@@ -79,7 +79,7 @@ uv run --with pillow --with numpy python3 tools/process_art.py
 - `shaders/` — `ori_terrain`, `sprite_living`, `ground_mist`, `vignette_grade`, `shockwave`, `water_shimmer`, `spell_wisp`, `god_rays`, `slash_arc`, etc.
 - `scripts/visuals/` — `HeroineRig.gd`, `OriAtmosphere.gd`, `SpellFX.gd`, `SlashFX.gd`, `GlowTextureFactory.gd`.
 - `scripts/player/` — `Player.gd`, `CameraRig.gd`.
-- `scripts/enemies/` — `EnemyBase.gd`, `BrambleStalker.gd`, `SporeWisp.gd`, `ThornSentinel.gd`, `VineHopper.gd`, `RootWarden.gd`, `EnemyProjectile.gd`.
+- `scripts/enemies/` — `EnemyBase.gd`, `BrambleStalker.gd`, `SporeWisp.gd`, `ThornSentinel.gd`, `VineHopper.gd`, `HollowedStag.gd`, `ShadeAssassin.gd`, `CrystalWeaver.gd`, `EmberJuggernaut.gd`, `RootWarden.gd`, `MirrorWarden.gd`, `AstralSovereign.gd`, `EnemyProjectile.gd`.
 - `scripts/world/` — `RunGenerator.gd`, `RoomBuilder.gd`, `ExitPortal.gd`, `RelicPedestal.gd`, `ScrollPedestal.gd`, `CursedChest.gd`, `SpiritMerchant.gd`, `WeaponRack.gd`, `SanctuaryAltar.gd`, `DestructibleCrystal.gd`, `SpiritMote.gd`, `WorldSignpost.gd`.
 - `scripts/ui/` — `HUD.gd`, `PauseUI.gd`, `ScrollChoiceUI.gd`, `RelicChoiceUI.gd`, `MerchantUI.gd`, `UpgradeUI.gd`, `RunEndUI.gd`.
 - `tests/TestRunner.tscn` + `tests/TestRunner.gd` — headless verification suite.

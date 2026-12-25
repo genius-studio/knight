@@ -4,7 +4,9 @@ extends CanvasLayer
 signal closed
 
 var _title_lbl: Label
+var _scroll: ScrollContainer
 var _list_box: VBoxContainer
+var _first_btn: Button = null
 var _motes_lbl: Label
 var _close_btn: Button
 
@@ -65,10 +67,17 @@ func _build_ui() -> void:
 	_motes_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
 	vb.add_child(_motes_lbl)
 
+	_scroll = ScrollContainer.new()
+	_scroll.follow_focus = true
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(_scroll)
+
 	_list_box = VBoxContainer.new()
 	_list_box.add_theme_constant_override("separation", 14)
-	_list_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(_list_box)
+	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_list_box)
 
 	_close_btn = Button.new()
 	_close_btn.text = LocaleManager.t("ui.upgrade.close", "Close")
@@ -91,10 +100,16 @@ func _build_ui() -> void:
 func open_menu() -> void:
 	_rebuild_rows()
 	visible = true
-	_close_btn.call_deferred("grab_focus")
+	_focus_first()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _focus_first() -> void:
+	var target: Button = _first_btn if (_first_btn != null and is_instance_valid(_first_btn) and not _first_btn.disabled) else _close_btn
+	if target != null and is_instance_valid(target):
+		target.call_deferred("grab_focus")
+
+
+func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
@@ -102,6 +117,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		visible = false
 		closed.emit()
 		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused) or (focused is BaseButton and (focused as BaseButton).disabled):
+			_focus_first()
+			get_viewport().set_input_as_handled()
 
 
 func _rebuild_rows() -> void:
@@ -109,6 +130,7 @@ func _rebuild_rows() -> void:
 	_close_btn.text = LocaleManager.t("ui.upgrade.close", "Close")
 	for c in _list_box.get_children():
 		c.queue_free()
+	_first_btn = null
 	# Sanctuary meta upgrades strictly spend permanent bank_motes!
 	var total_avail := GameState.bank_motes
 	_motes_lbl.text = LocaleManager.tf("ui.upgrade.motes_fmt", [total_avail])
@@ -151,6 +173,12 @@ func _rebuild_rows() -> void:
 					_rebuild_rows()
 			)
 		row.add_child(btn)
+		btn.focus_entered.connect(func():
+			if _scroll != null and is_instance_valid(row):
+				_scroll.ensure_control_visible(row)
+		)
+		if not btn.disabled and _first_btn == null:
+			_first_btn = btn
 		_list_box.add_child(row)
 
 	# Discovered weapon blueprints waiting to be permanently unlocked
@@ -196,4 +224,12 @@ func _rebuild_rows() -> void:
 					_rebuild_rows()
 			)
 			bp_row.add_child(bp_btn)
+			bp_btn.focus_entered.connect(func():
+				if _scroll != null and is_instance_valid(bp_row):
+					_scroll.ensure_control_visible(bp_row)
+			)
+			if not bp_btn.disabled and _first_btn == null:
+				_first_btn = bp_btn
 			_list_box.add_child(bp_row)
+	if visible:
+		_focus_first()

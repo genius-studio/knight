@@ -114,6 +114,12 @@
       "brutality_desc": "+15% Melee Damage\n+5% Maximum HP",
       "tactics_desc": "+15% Spell & Wave Damage\n+5% Maximum HP",
       "survival_desc": "+12% Maximum HP\nStronger Parry & Rally",
+      "tempest": "TEMPEST",
+      "precision": "PRECISION",
+      "vitality_surge": "VITALITY SURGE",
+      "tempest_desc": "+8% Move Speed & -10% Dash CD\n+14% Air & Down-Strike DMG",
+      "precision_desc": "+16% Crit & Backstab DMG\n+8% Reach & +0.25s Parry Stagger",
+      "vitality_surge_desc": "+12% Max HP & +0.45s Rally\nInstant +30% HP & +33 Energy",
       "absorb": "Absorb Scroll"
     },
     "relic": {
@@ -125,6 +131,9 @@
       "rarity_epic": "EPIC",
       "full_title": "RELIC SLOTS FULL (6/6) — REPLACE OR SALVAGE",
       "replace_btn": "Replace / Salvage",
+      "new_label": "NEW",
+      "replace_one": "Replace",
+      "back": "Back",
       "salvage": "Salvage New Relic (+60 Motes & +1 Scroll)",
       "downside_hp_fmt": "-%d%% Max HP",
       "downside_dmg_taken_fmt": "+%d%% Dmg Taken"
@@ -367,6 +376,15 @@
     },
     "astral_sovereign": {
       "name": "ASTRAL SOVEREIGN"
+    },
+    "shade_assassin": {
+      "name": "Shade Assassin"
+    },
+    "crystal_weaver": {
+      "name": "Crystal Weaver"
+    },
+    "ember_juggernaut": {
+      "name": "Ember Juggernaut"
     }
   },
   "elite_affixes": {

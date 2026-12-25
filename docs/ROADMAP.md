@@ -41,6 +41,17 @@ Current baseline: **Exhibition-Ready Vertical Slice** (`en` / `zh_CN` i18n, 8-po
   - **Dual-Weapon Switching** (`I` / `R3`) with secondary weapon & affix shown live on HUD, plus **Inter-Room Timed & Flawless Reward Doors** (`scripts/world/RewardDoor.gd`) in shrines.
   - **Branching Dual Exit Portals** (`ExitPortal` route tags: `trial` / `cursed` / `scroll` / `combat`) & **Destructible Secret Walls** (`scripts/world/SecretWall.gd`) across 6 combat rooms.
   - **Blueprint Unlock Loop** (`thorn_halberd`, `sylph_whip`, `starfall_lantern` dropped by bosses/elites/trials and unlocked permanently at `UpgradeUI`) & **Elite Random Affixes** (`hasted`, `shielded`, `voltaic`, `vampiric`) with aura rings, shield bars & floating affix labels.
+- [x] **High-Verticality Terrain, UI Focus/Scroll, 6-Scroll Pool & 3 New Enemies Overhaul**:
+  - Pixel-exact region-clipped `moss_trim` + organic cliff side facades replacing straight black vertical borders (`RoomBuilder.gd`), plus tall-room parallax scaling (`OriAtmosphere.gd`).
+  - Redesigned **6 high-verticality Hollow Knight cliff rooms** (`height: 1380–1520`: `mossy_canopy`, `glowing_chasm`, `conservatory_gallery`, `astral_spire`, `gilded_nave`, `ember_cloister`) with elevated summit & sunken portals, reduced floating islands, and automated **Portal Clearance Validator** across all 20 rooms.
+  - Global modal focus-rescue & `ScrollContainer.follow_focus` across `MerchantUI`, `UpgradeUI`, `CodexUI`, `ConfirmChoiceUI`, `RelicChoiceUI`, `ScrollChoiceUI`, `RunEndUI`; full side-by-side effect comparison inside `RelicChoiceUI` Replace view.
+  - Tactile **Weapon Swap** feedback (heroine rim flash, ring burst, `SlashFX` flourish, floating weapon name, HUD scale-bounce).
+  - **6-Scroll Pool** (`brutality`, `tactics`, `survival` + `tempest`, `precision`, `vitality_surge`) drawing 3 distinct cards with >= 1 core scroll and bespoke vector crests.
+  - **3 New Distinct Enemies**: `ShadeAssassin` (shadow blink ambush), `CrystalWeaver` (3-shard crystal fan), `EmberJuggernaut` (shielded front + twin seismic ember waves). Fixed `ChallengeChest.gd` `Array[String]` runtime type error.
+- [ ] **Queued Bespoke Enemy Art (Next Nano Banana Window)**: Shader-recolored variants live now; drop in bespoke PNGs (+ `_n.png`) later:
+  - `assets/art/char_shade_assassin.png` (+ `_n.png`)
+  - `assets/art/char_crystal_weaver.png` (+ `_n.png`)
+  - `assets/art/char_ember_juggernaut.png` (+ `_n.png`)
 - [x] **10-Point Playtest Polish & Hollow Knight Overhaul**:
   - Unified global UI navigation (`WASD` + `K`/`A` Confirm + `L`/`B` Cancel), 1:1 Hollow Knight gamepad layout (`A` Jump / `X` Attack / `B` Heal / `RB` Spell / `RT` Dash / `LB` Hold Map / `Y` Swap / `↑` Interact), and simplified `"Dash"` / `"冲刺"` player-facing copy.
   - Painterly shader-wave **Ground Slam** (`DesolateDiveShockwave`), high-visibility **Rising Blast** (`HowlingWraithsPillar`), and 6 truly distinct weapon `SlashFX` silhouettes (Crescent, Twin X-Cross, Heavy Broad Wave, Piercing Thorn Halberd Lance + Helix, Sinuous Rose Whip Lash, Celestial Starfall Burst).

@@ -18,8 +18,8 @@
 │   ├── weapons.json           # 6 melee weapons
 │   ├── affixes.json           # 6 Dead Cells-style weapon affixes
 │   ├── upgrades.json          # 3 permanent Sanctuary meta-upgrades
-│   ├── enemies.json           # 8 archetypes (incl. Hollowed Stag, Warden of Mirrors & Astral Sovereign)
-│   └── rooms.json             # 20 room templates across Glimmerwood, Glass Conservatory & Ashen Spire biomes
+│   ├── enemies.json           # 11 archetypes (incl. Shade Assassin, Crystal Weaver, Ember Juggernaut & 3 Bosses)
+│   └── rooms.json             # 20 rooms across 3 biomes (incl. 6 tall vertical cliff rooms 1380–1520px)
 ├── docs/
 │   ├── GDD.md
 │   ├── ARCHITECTURE.md

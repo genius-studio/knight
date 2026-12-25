@@ -5,6 +5,8 @@ var _world_env: WorldEnvironment
 var _parallax_bg: ParallaxBackground
 var _fg_bg: ParallaxBackground
 var _far_sprite: Sprite2D
+var _sky_rect: ColorRect
+var _haze_rect: ColorRect
 var _mid_root: Node2D
 var _fg_root: Node2D
 var _rays_root: Node2D
@@ -127,11 +129,20 @@ func configure_for_room(room_width: float, room_height: float, room_type: String
 	var vista_tex := GlowTextureFactory.load_tex(vista_path)
 	if _far_sprite != null and vista_tex != null:
 		_far_sprite.texture = vista_tex
+		var vt_h := maxf(vista_tex.get_size().y, 1.0)
+		var v_scale := maxf(1.0, (room_height + 160.0) / vt_h)
+		_far_sprite.scale = Vector2(v_scale, v_scale)
+		_far_sprite.position = Vector2(-80, -30)
+	if _sky_rect != null:
+		_sky_rect.size = Vector2(maxf(2200.0, room_width), maxf(1280.0, room_height + 320.0))
+	if _haze_rect != null:
+		_haze_rect.position = Vector2(-400.0, room_height - 660.0)
+		_haze_rect.size = Vector2(2800.0, 760.0)
 
-	_build_midground_trees(room_type, biome)
+	_build_midground_trees(room_type, biome, room_height)
 	_build_god_rays(room_width, room_height, room_type)
 	_build_ground_mist(room_width, room_height, mist_col, mist_acc)
-	_build_foreground_bokeh()
+	_build_foreground_bokeh(room_height)
 
 	if _particles_fireflies != null:
 		_particles_fireflies.position = Vector2(room_width * 0.5, room_height * 0.45)
@@ -182,13 +193,13 @@ func _setup_parallax_layers() -> void:
 	# Layer 0: Base twilight sky fallback behind vista
 	var sky_layer := ParallaxLayer.new()
 	sky_layer.motion_scale = Vector2.ZERO
-	var sky_rect := ColorRect.new()
-	sky_rect.size = Vector2(2200, 1280)
-	sky_rect.position = Vector2(-140, -100)
+	_sky_rect = ColorRect.new()
+	_sky_rect.size = Vector2(2200, 1280)
+	_sky_rect.position = Vector2(-140, -100)
 	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = load("res://shaders/ori_sky.gdshader")
-	sky_rect.material = sky_mat
-	sky_layer.add_child(sky_rect)
+	_sky_rect.material = sky_mat
+	sky_layer.add_child(_sky_rect)
 	_parallax_bg.add_child(sky_layer)
 
 	# Layer 1: Seamless Painterly Far Vista (Ori-style hero background)
@@ -208,16 +219,16 @@ func _setup_parallax_layers() -> void:
 	# Layer 2: Atmospheric Depth Haze Veil separating vista from midground trees
 	var haze_layer := ParallaxLayer.new()
 	haze_layer.motion_scale = Vector2(0.14, 0.06)
-	var haze := ColorRect.new()
-	haze.size = Vector2(2800, 720)
-	haze.position = Vector2(-400, 420)
+	_haze_rect = ColorRect.new()
+	_haze_rect.size = Vector2(2800, 720)
+	_haze_rect.position = Vector2(-400, 420)
 	var haze_mat := ShaderMaterial.new()
 	haze_mat.shader = load("res://shaders/ground_mist.gdshader")
 	haze_mat.set_shader_parameter("mist_color", Color(0.14, 0.44, 0.50, 0.28))
 	haze_mat.set_shader_parameter("mist_accent", Color(0.32, 0.72, 0.68, 0.18))
 	haze_mat.set_shader_parameter("scroll_speed", 0.015)
-	haze.material = haze_mat
-	haze_layer.add_child(haze)
+	_haze_rect.material = haze_mat
+	haze_layer.add_child(_haze_rect)
 	_parallax_bg.add_child(haze_layer)
 
 	# Layer 3: Midground Painterly Normal-Mapped Ancient Trees
@@ -254,7 +265,7 @@ func _setup_parallax_layers() -> void:
 	_fg_bg.add_child(fg_layer)
 
 
-func _build_midground_trees(room_type: String, biome: String = "glimmerwood") -> void:
+func _build_midground_trees(room_type: String, biome: String = "glimmerwood", room_height: float = 1080.0) -> void:
 	for c in _mid_root.get_children():
 		c.queue_free()
 
@@ -272,6 +283,7 @@ func _build_midground_trees(room_type: String, biome: String = "glimmerwood") ->
 	elif room_type == "relic":
 		tree_tint = Color(0.64, 0.70, 0.82, 0.88)
 
+	var base_y := maxf(975.0, room_height - 105.0)
 	var specs := [
 		[160.0, 0.96, false],
 		[760.0, 1.08, true],
@@ -291,7 +303,7 @@ func _build_midground_trees(room_type: String, biome: String = "glimmerwood") ->
 			var ts := tex.get_size()
 			var s := sc * 1.32
 			sp.offset = Vector2(0.0, -ts.y * 0.5)
-			sp.position = Vector2(tx, 975.0) # Sinks deeply below floor_y=860 so arched roots never float
+			sp.position = Vector2(tx, base_y) # Sinks deeply below bottom floor so arched roots never float
 			sp.scale = Vector2(s * (-1.0 if flip else 1.0), s)
 			sp.modulate = tree_tint
 			_mid_root.add_child(sp)
@@ -314,7 +326,7 @@ func _build_midground_trees(room_type: String, biome: String = "glimmerwood") ->
 			_mid_root.add_child(g)
 
 
-func _build_foreground_bokeh() -> void:
+func _build_foreground_bokeh(room_height: float = 1080.0) -> void:
 	for c in _fg_root.get_children():
 		c.queue_free()
 
@@ -343,9 +355,9 @@ func _build_foreground_bokeh() -> void:
 	if fern_tex != null:
 		# Bottom corners gliding softly in foreground parallax
 		var positions := [
-			[120.0, 1050.0, 0.82, false, -0.2],
-			[1080.0, 1075.0, 0.70, true, 0.15],
-			[1920.0, 1045.0, 0.88, true, -0.18],
+			[120.0, room_height - 30.0, 0.82, false, -0.2],
+			[1080.0, room_height - 5.0, 0.70, true, 0.15],
+			[1920.0, room_height - 35.0, 0.88, true, -0.18],
 		]
 		for fp in positions:
 			var f := Sprite2D.new()
@@ -384,9 +396,9 @@ func _build_god_rays(room_width: float, room_height: float, room_type: String) -
 		_rays_root.add_child(rect)
 
 
-func _build_ground_mist(room_width: float, _room_height: float, mist_col: Color, mist_acc: Color) -> void:
-	_mist_rect.position = Vector2(0, 620)
-	_mist_rect.size = Vector2(room_width, 280)
+func _build_ground_mist(room_width: float, room_height: float, mist_col: Color, mist_acc: Color) -> void:
+	_mist_rect.position = Vector2(0, room_height - 460.0)
+	_mist_rect.size = Vector2(room_width, 280.0)
 	var mat := _mist_rect.material as ShaderMaterial
 	if mat != null:
 		mat.set_shader_parameter("mist_color", mist_col)

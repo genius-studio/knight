@@ -51,6 +51,8 @@ var _jiggle_dir: Vector2 = Vector2.RIGHT
 var lean_angle: float = 0.0
 var _wing_lift_timer: float = 0.0
 var _wing_lift_is_triple: bool = false
+var _swap_flash_timer: float = 0.0
+var _swap_flash_color: Color = Color.WHITE
 var blade_swing_timer: float = 0.0
 var blade_swing_dir: int = 0
 var _swing_is_heavy: bool = false
@@ -228,6 +230,13 @@ func trigger_monarch_wings(is_triple: bool = false) -> void:
 	_scale_vel = Vector2(-0.4, 0.7)
 
 
+func trigger_weapon_swap(col: Color) -> void:
+	_swap_flash_timer = 0.34
+	_swap_flash_color = col
+	visual_scale = Vector2(1.09, 0.92)
+	_scale_vel = Vector2(0.8, -0.6)
+
+
 func trigger_swing(dir_idx: int, is_heavy: bool = false) -> void:
 	blade_swing_timer = 0.25 if is_heavy else 0.22
 	blade_swing_dir = dir_idx
@@ -318,6 +327,8 @@ func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: 
 		hurt_flash = maxf(0.0, hurt_flash - delta * 4.5)
 	if parry_flash_timer > 0.0:
 		parry_flash_timer = maxf(0.0, parry_flash_timer - delta)
+	if _swap_flash_timer > 0.0:
+		_swap_flash_timer = maxf(0.0, _swap_flash_timer - delta)
 
 	# State priority -> hand-painted pose selection
 	var target_pose := "idle"
@@ -366,10 +377,10 @@ func update_visuals(delta: float, velocity: Vector2, p_facing: float, grounded: 
 	_pivot.scale = Vector2(visual_scale.x * facing, visual_scale.y)
 
 	if _living_mat != null:
-		_living_mat.set_shader_parameter("flash_amount", hurt_flash)
-		var rim := Color(1.0, 0.90, 0.45, 1.0) if nail_art_charged else (Color(0.56, 0.40, 1.0, 1.0) if is_shade_dashing else _weapon_rim_color)
+		_living_mat.set_shader_parameter("flash_amount", maxf(hurt_flash, _swap_flash_timer * 1.4))
+		var rim := _swap_flash_color if _swap_flash_timer > 0.0 else (Color(1.0, 0.90, 0.45, 1.0) if nail_art_charged else (Color(0.56, 0.40, 1.0, 1.0) if is_shade_dashing else _weapon_rim_color))
 		_living_mat.set_shader_parameter("rim_color", rim)
-		_living_mat.set_shader_parameter("rim_strength", 0.72 if nail_art_charged else (0.55 if is_shade_dashing else 0.34))
+		_living_mat.set_shader_parameter("rim_strength", 1.15 if _swap_flash_timer > 0.0 else (0.72 if nail_art_charged else (0.55 if is_shade_dashing else 0.34)))
 
 	if invuln > 0.0 and not dashing:
 		modulate.a = 0.48 if int(invuln * 22.0) % 2 == 0 else 1.0

@@ -93,3 +93,13 @@ func open_summary(victory: bool, summary: Dictionary) -> void:
 	_render()
 	visible = true
 	_retry_btn.call_deferred("grab_focus")
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused):
+			_retry_btn.call_deferred("grab_focus")
+			get_viewport().set_input_as_handled()

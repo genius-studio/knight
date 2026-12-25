@@ -107,7 +107,7 @@ func open_confirm(title: String, body: String, confirm_label: String, cancel_lab
 	_cancel_btn.call_deferred("grab_focus")
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
@@ -115,3 +115,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		visible = false
 		cancelled.emit()
 		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_accept"):
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused):
+			_cancel_btn.call_deferred("grab_focus")
+			get_viewport().set_input_as_handled()

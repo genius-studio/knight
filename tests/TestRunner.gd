@@ -96,9 +96,31 @@ func _test_room_reachability() -> void:
 			var sy := float(s["y"])
 			var sw := float(s["w"])
 			var sh := float(s["h"])
-			if sy > 100.0 and sy <= floor_y + 100.0 and sw >= MIN_PLATFORM_W and sh < 400.0:
+			if sy > 100.0 and sy <= floor_y + 100.0 and sw >= MIN_PLATFORM_W and sh < 980.0:
 				plats.append({ "x1": float(s["x"]), "x2": float(s["x"]) + sw, "y": sy })
 		_assert(bounds_ok, "Graybox platform widths/bounds valid in room: %s" % rid)
+
+		# Portal clearance check: primary & branch portal zones free of interior solids/one-ways
+		var portal_ok := true
+		var p_x := float(room["portal"][0])
+		var p_y := float(room["portal"][1])
+		for s in room.get("solids", []):
+			var sx := float(s["x"])
+			var sy := float(s["y"])
+			var sw := float(s["w"])
+			var sh := float(s["h"])
+			if sy > 0.0 and sh < 300.0 and sw < rw:
+				if not (sx + sw <= p_x - 75.0 or sx >= p_x + 75.0) and not (sy + sh <= p_y - 170.0 or sy >= p_y - 8.0):
+					portal_ok = false
+					printerr("    Portal solid collision in %s: portal=(%s,%s) solid=%s" % [rid, str(p_x), str(p_y), str(s)])
+		for o in room.get("one_way", []):
+			var ox := float(o["x"])
+			var ow := float(o["w"])
+			var oy := float(o["y"])
+			if not (ox + ow <= p_x - 75.0 or ox >= p_x + 75.0) and (oy >= p_y - 170.0 and oy <= p_y - 8.0):
+				portal_ok = false
+				printerr("    Portal one-way collision in %s: portal=(%s,%s) ow=%s" % [rid, str(p_x), str(p_y), str(o)])
+		_assert(portal_ok, "Portal clearance valid in room: %s" % rid)
 
 		# Zero-overlap geometry check: spawn, portal & ground enemies never buried inside interior solids
 		var overlap_ok := true
@@ -962,13 +984,72 @@ func _test_phase4_packaging() -> void:
 	_assert(roots_deep, "Midground trees sink deeply (y >= 940) so arched roots never float")
 	atmo2.queue_free()
 
-	# All 17 non-boss rooms contain sculpted Hollow Knight interior solids (>= 6)
+	# All 17 non-boss rooms contain sculpted Hollow Knight solid architecture (>= 6 solids or tall cliff room)
 	var sculpted_ok := true
 	var non_boss_cnt := 0
+	var tall_cnt := 0
+	var varied_portals: Dictionary = {}
 	for rm in DataLoader.rooms:
+		varied_portals[int(rm["portal"][1])] = true
+		if float(rm.get("height", 1080.0)) >= 1350.0:
+			tall_cnt += 1
 		if String(rm.get("type", "")) != "boss":
 			non_boss_cnt += 1
-			if (rm.get("solids", []) as Array).size() < 6:
+			if (rm.get("solids", []) as Array).size() < 6 and float(rm.get("height", 1080.0)) < 1350.0:
 				sculpted_ok = false
 				printerr("    Flat room missing interior solids: %s" % String(rm.get("id", "?")))
 	_assert(sculpted_ok and non_boss_cnt == 17, "All 17 non-boss rooms contain sculpted HK solid architecture (%d)" % non_boss_cnt)
+
+	print("[14] Terrain Alignment, 3 New Enemies, 6-Scroll Pool & UI Focus Robustness")
+	_assert(tall_cnt >= 5, "At least 5 high-verticality rooms (height >= 1350) defined (%d)" % tall_cnt)
+	_assert(varied_portals.size() >= 4, "Portals placed at varied elevations (%d heights)" % varied_portals.size())
+
+	# 3 new enemies exist, instantiate, and configure cleanly
+	var new_foes: Array[String] = ["shade_assassin", "crystal_weaver", "ember_juggernaut"]
+	for eid in new_foes:
+		_assert(DataLoader.enemies.has(eid), "New enemy defined in enemies.json: " + eid)
+	var sa := ShadeAssassin.new()
+	add_child(sa)
+	sa.apply_config(DataLoader.get_enemy("shade_assassin"), 2)
+	_assert(sa.hp > 80.0, "ShadeAssassin configures cleanly")
+	sa.queue_free()
+	var cw := CrystalWeaver.new()
+	add_child(cw)
+	cw.apply_config(DataLoader.get_enemy("crystal_weaver"), 2)
+	_assert(cw.hp > 70.0, "CrystalWeaver configures cleanly")
+	cw.queue_free()
+	var ej := EmberJuggernaut.new()
+	add_child(ej)
+	ej.apply_config(DataLoader.get_enemy("ember_juggernaut"), 2)
+	_assert(ej.hp > 180.0 and ej.blocks_front, "EmberJuggernaut configures cleanly with front shield")
+	ej.queue_free()
+
+	# 6-scroll pool modifiers & Vitality Surge instant heal/energy
+	var saved_s14 := GameState.serialize_meta()
+	GameState.start_new_run(777)
+	GameState.add_scroll("tempest")
+	GameState.add_scroll("precision")
+	GameState.hp = 40.0
+	GameState.soul = 10.0
+	GameState.add_scroll("vitality_surge")
+	var m14 := GameState.get_stat_modifiers()
+	_assert(float(m14["move_speed"]) > GameState.BASE_MOVE_SPEED * 1.07, "Tempest scroll boosts move speed")
+	_assert(float(m14["backstab_bonus_mult"]) > 1.30 and float(m14["weapon_range_mult"]) > 1.07, "Precision scroll boosts backstab & reach")
+	_assert(GameState.hp > 65.0 and GameState.soul >= 42.0, "Vitality Surge restores HP & Energy immediately")
+	GameState.deserialize_meta(saved_s14)
+
+	# MerchantUI & RelicChoiceUI ScrollContainer follow_focus enabled
+	var mui := MerchantUI.new()
+	add_child(mui)
+	mui.open_shop()
+	_assert(mui._scroll != null and mui._scroll.follow_focus, "MerchantUI ScrollContainer enables follow_focus")
+	mui.queue_free()
+	var rui := RelicChoiceUI.new()
+	add_child(rui)
+	GameState.start_new_run(778)
+	for rid_v in ["luminous_afterimage", "crescendo_blade", "pogo_surge", "siphon_wisp", "frostlight_edge", "arc_lance"]:
+		GameState.add_relic(String(rid_v))
+	rui._open_replace_view("glass_spark")
+	_assert(rui._replace_scroll != null and rui._replace_scroll.follow_focus, "RelicChoiceUI replace view uses scrollable follow_focus list")
+	rui.queue_free()
+	GameState.deserialize_meta(saved_s14)

@@ -300,11 +300,35 @@ func _physics_process(delta: float) -> void:
 				_sync_rig(delta, false)
 				return
 
-		# Dual-weapon quick swap
+		# Dual-weapon quick swap with crisp visual flourish, ring burst & floating weapon name
 		if Input.is_action_just_pressed("swap_weapon") and GameState.swap_weapon():
 			_combo_index = 0
 			_attack_cooldown = minf(_attack_cooldown, 0.08)
-			AudioManager.play_sfx("weapon_equip", -3.0, 0.06)
+			AudioManager.play_sfx("weapon_equip", -2.0, 0.06)
+			var swapped_w := GameState.get_active_weapon()
+			var sw_id := String(swapped_w.get("id", "luminous_nail"))
+			var sw_col := Color(String(swapped_w.get("color", "#64f8ff")))
+			_rig.trigger_weapon_swap(sw_col)
+			_spawn_ring_burst(global_position + Vector2(0, -40), Color(sw_col.r, sw_col.g, sw_col.b, 0.94), 68.0)
+			var flourish := SlashFX.new()
+			flourish.setup(facing, "side", 0, false, sw_id, Color(sw_col.r, sw_col.g, sw_col.b, 0.85))
+			flourish.scale = Vector2.ONE * 0.62
+			flourish.global_position = global_position + Vector2(facing * 12.0, -42.0)
+			_add_fx(flourish)
+			var w_lbl := Label.new()
+			w_lbl.text = "⚔ " + LocaleManager.entity_field("weapons", sw_id, "name", String(swapped_w.get("name", sw_id)))
+			w_lbl.add_theme_font_override("font", LocaleManager.get_ui_font(true))
+			w_lbl.add_theme_font_size_override("font_size", 16)
+			w_lbl.add_theme_color_override("font_color", sw_col.lightened(0.22))
+			w_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.10, 0.95))
+			w_lbl.add_theme_constant_override("outline_size", 4)
+			w_lbl.position = global_position + Vector2(-46.0, -118.0)
+			w_lbl.z_index = 20
+			_add_fx(w_lbl)
+			var ltw := w_lbl.create_tween().set_parallel(true)
+			ltw.tween_property(w_lbl, "position:y", w_lbl.position.y - 34.0, 0.58).set_ease(Tween.EASE_OUT)
+			ltw.tween_property(w_lbl, "modulate:a", 0.0, 0.58).set_delay(0.18)
+			ltw.chain().tween_callback(w_lbl.queue_free)
 
 		# Healing: Quick Tap (< 0.35s) = Dead Cells Flask, Hold >= 0.55s with SOUL = HK Focus!
 		var can_focus := is_on_floor() and absf(move_x) < 0.25 and GameState.soul >= GameState.SPELL_SOUL_COST and GameState.hp < GameState.max_hp
