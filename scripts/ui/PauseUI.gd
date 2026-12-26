@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal resumed
 signal restart_requested
+signal return_to_title_requested
 signal codex_requested
 signal quit_requested
 
@@ -14,6 +15,7 @@ var _general_page: VBoxContainer
 var _controls_page: VBoxContainer
 var _display_page: VBoxContainer
 var _win_mode_btn: Button
+var _res_btn: Button
 var _vsync_btn: Button
 var _fps_btn: Button
 var _quality_btn: Button
@@ -35,6 +37,7 @@ var _lang_btn: Button
 var _codex_btn: Button
 var _resume_btn: Button
 var _restart_btn: Button
+var _title_btn: Button
 var _quit_btn: Button
 var _controls_lbl: Label
 
@@ -259,6 +262,17 @@ func _build_ui() -> void:
 	)
 	_display_page.add_child(_win_mode_btn)
 
+	_res_btn = Button.new()
+	_res_btn.custom_minimum_size = Vector2(0, 40)
+	_res_btn.pressed.connect(func():
+		var idx := SettingsManager.WINDOW_RESOLUTIONS.find(SettingsManager.window_resolution)
+		var next := SettingsManager.WINDOW_RESOLUTIONS[(idx + 1) % SettingsManager.WINDOW_RESOLUTIONS.size()]
+		SettingsManager.set_resolution(next)
+		AudioManager.play_sfx("ui_move", -3.0, 0.04)
+		_update_locale_text()
+	)
+	_display_page.add_child(_res_btn)
+
 	_vsync_btn = Button.new()
 	_vsync_btn.custom_minimum_size = Vector2(0, 40)
 	_vsync_btn.pressed.connect(func():
@@ -320,6 +334,15 @@ func _build_ui() -> void:
 		restart_requested.emit()
 	)
 	btn_row2.add_child(_restart_btn)
+
+	_title_btn = Button.new()
+	_title_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_btn.custom_minimum_size = Vector2(0, 40)
+	_title_btn.pressed.connect(func():
+		visible = false
+		return_to_title_requested.emit()
+	)
+	btn_row2.add_child(_title_btn)
 
 	_quit_btn = Button.new()
 	_quit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -393,6 +416,8 @@ func _update_locale_text() -> void:
 	if _win_mode_btn != null:
 		var wm_lbl := LocaleManager.t("ui.pause.win_" + SettingsManager.window_mode, SettingsManager.window_mode.capitalize())
 		_win_mode_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.window_mode", "Window Mode"), wm_lbl]
+		if _res_btn != null:
+			_res_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.resolution", "Window Resolution"), SettingsManager.window_resolution.replace("x", " × ")]
 		var on_s := LocaleManager.t("ui.pause.opt_on", "On")
 		var off_s := LocaleManager.t("ui.pause.opt_off", "Off")
 		_vsync_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.vsync", "VSync"), on_s if SettingsManager.vsync_enabled else off_s]
@@ -417,6 +442,8 @@ func _update_locale_text() -> void:
 	_codex_btn.text = LocaleManager.t("ui.pause.codex_btn", "Codex, Skins & Ascension")
 	_resume_btn.text = LocaleManager.t("ui.pause.resume", "Resume")
 	_restart_btn.text = LocaleManager.t("ui.pause.restart", "Restart Run")
+	if _title_btn != null:
+		_title_btn.text = LocaleManager.t("ui.pause.return_title", "Main Menu")
 	_quit_btn.text = LocaleManager.t("ui.pause.quit", "Quit Game")
 
 	for act in _rebind_btns.keys():

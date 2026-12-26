@@ -127,6 +127,7 @@ func _ready() -> void:
 	_pause_ui = PauseUI.new()
 	_pause_ui.resumed.connect(_on_pause_resumed)
 	_pause_ui.restart_requested.connect(_start_fresh_run)
+	_pause_ui.return_to_title_requested.connect(_return_to_title)
 	_pause_ui.codex_requested.connect(func():
 		_pause_ui.visible = false
 		_codex_ui.open_codex()

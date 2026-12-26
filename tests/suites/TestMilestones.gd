@@ -431,3 +431,24 @@ static func _test_wardrobe_and_accessories(runner: Node) -> void:
 	runner._assert(cui._row_buttons.size() >= 25, "CodexUI Tab 1 builds skins, pets & 3-slot accessories (%d)" % cui._row_buttons.size())
 	cui.queue_free()
 	GameState.deserialize_meta(saved_m)
+
+
+static func _test_display_and_pause_nav(runner: Node) -> void:
+	print("[25] Display Window Resolution & Pause Return-to-Title")
+	var saved_s := SettingsManager.serialize()
+	runner._assert(SettingsManager.WINDOW_RESOLUTIONS.size() == 4, "4 window resolutions defined")
+	runner._assert(SettingsManager.parse_resolution("1600x900") == Vector2i(1600, 900), "parse_resolution parses 1600x900 accurately")
+	runner._assert(SettingsManager.parse_resolution("bad") == Vector2i(1280, 720), "parse_resolution falls back to 1280x720")
+	SettingsManager.window_mode = "fullscreen"
+	SettingsManager.set_resolution("1600x900", false)
+	runner._assert(SettingsManager.window_resolution == "1600x900" and SettingsManager.window_mode == "windowed", "set_resolution updates resolution and switches to windowed mode")
+	var ser := SettingsManager.serialize()
+	SettingsManager.window_resolution = "1280x720"
+	SettingsManager.deserialize(ser)
+	runner._assert(SettingsManager.window_resolution == "1600x900", "window_resolution round-trips through serialize/deserialize")
+	SettingsManager.deserialize(saved_s)
+
+	var pui := PauseUI.new()
+	runner.add_child(pui)
+	runner._assert(pui._res_btn != null and pui._title_btn != null and pui.has_signal("return_to_title_requested"), "PauseUI exposes resolution selector, return-to-title button & signal")
+	pui.queue_free()

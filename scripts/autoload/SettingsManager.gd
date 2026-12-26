@@ -19,7 +19,9 @@ var hitstop_scale: float = 1.0
 var assist_damage_mult: float = 1.0
 var assist_enemy_speed: float = 1.0
 var graphics_quality: String = "medium" if (OS.get_name() == "Android" or OS.get_name() == "iOS") else "high"
+const WINDOW_RESOLUTIONS: Array[String] = ["1280x720", "1600x900", "1920x1080", "2560x1440"]
 var window_mode: String = "windowed"
+var window_resolution: String = "1280x720"
 var vsync_enabled: bool = true
 var fps_cap: int = 0
 var colorblind_high_contrast: bool = false
@@ -209,6 +211,26 @@ func set_graphics_quality(tier: String, persist: bool = true) -> void:
 	settings_changed.emit()
 
 
+func parse_resolution(res_str: String) -> Vector2i:
+	var parts := res_str.to_lower().split("x")
+	if parts.size() == 2:
+		var w := int(parts[0])
+		var h := int(parts[1])
+		if w >= 640 and h >= 640:
+			return Vector2i(w, h)
+	return Vector2i(1280, 720)
+
+
+func set_resolution(res_str: String, persist: bool = true) -> void:
+	var norm := res_str.to_lower()
+	window_resolution = norm if (norm in WINDOW_RESOLUTIONS) else "1280x720"
+	window_mode = "windowed"
+	apply_video_settings()
+	if persist:
+		save_settings()
+	settings_changed.emit()
+
+
 func set_video(mode: String, vsync: bool, fps: int, high_contrast: bool, persist: bool = true) -> void:
 	var norm := mode.to_lower()
 	window_mode = norm if (norm in ["windowed", "borderless", "fullscreen"]) else "windowed"
@@ -232,6 +254,16 @@ func apply_video_settings() -> void:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		_:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			var target := parse_resolution(window_resolution)
+			var scr := DisplayServer.window_get_current_screen()
+			var usable := DisplayServer.screen_get_usable_rect(scr)
+			if usable.size.x > 0 and usable.size.y > 0:
+				target.x = mini(target.x, usable.size.x)
+				target.y = mini(target.y, usable.size.y)
+				DisplayServer.window_set_size(target)
+				DisplayServer.window_set_position(usable.position + (usable.size - target) / 2)
+			else:
+				DisplayServer.window_set_size(target)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync_enabled else DisplayServer.VSYNC_DISABLED)
 
 
@@ -248,6 +280,7 @@ func serialize() -> Dictionary:
 		"assist_enemy_speed": assist_enemy_speed,
 		"graphics_quality": graphics_quality,
 		"window_mode": window_mode,
+		"window_resolution": window_resolution,
 		"vsync_enabled": vsync_enabled,
 		"fps_cap": fps_cap,
 		"colorblind_high_contrast": colorblind_high_contrast,
@@ -270,6 +303,8 @@ func deserialize(data: Dictionary) -> void:
 	graphics_quality = q if (q in ["high", "medium", "low"]) else default_q
 	var wm := String(data.get("window_mode", "windowed")).to_lower()
 	window_mode = wm if (wm in ["windowed", "borderless", "fullscreen"]) else "windowed"
+	var wr := String(data.get("window_resolution", "1280x720")).to_lower()
+	window_resolution = wr if (wr in WINDOW_RESOLUTIONS) else "1280x720"
 	vsync_enabled = bool(data.get("vsync_enabled", true))
 	var fc := int(data.get("fps_cap", 0))
 	fps_cap = fc if (fc in [0, 60, 120]) else 0

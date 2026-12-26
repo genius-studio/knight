@@ -29,6 +29,7 @@ func _ready() -> void:
 	TestMilestones._test_foundation_refactor(self)
 	TestMilestones._test_title_and_anchors(self)
 	TestMilestones._test_wardrobe_and_accessories(self)
+	TestMilestones._test_display_and_pause_nav(self)
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
