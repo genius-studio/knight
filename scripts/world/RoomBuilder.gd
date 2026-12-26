@@ -4,6 +4,28 @@ extends RefCounted
 const ELITE_AFFIXES: Array[String] = ["hasted", "shielded", "voltaic", "vampiric"]
 
 
+## Resolves either legacy absolute coordinates ([x, y] or {x, y}) or terrace-relative anchors:
+## { "on_solid": solid_index, "x_frac": 0.5, "offset_x": 0.0, "offset_y": 0.0 }
+static func resolve_pos(item: Variant, room_data: Dictionary) -> Vector2:
+	if item is Array:
+		var arr := item as Array
+		return Vector2(float(arr[0]), float(arr[1]))
+	if item is Dictionary:
+		var d := item as Dictionary
+		if d.has("on_solid"):
+			var solids: Array = room_data.get("solids", [])
+			var idx := int(d["on_solid"])
+			if idx >= 0 and idx < solids.size():
+				var s: Dictionary = solids[idx]
+				var frac := clampf(float(d.get("x_frac", 0.5)), 0.05, 0.95)
+				return Vector2(
+					float(s["x"]) + float(s["w"]) * frac + float(d.get("offset_x", 0.0)),
+					float(s["y"]) + float(d.get("offset_y", 0.0))
+				)
+		return Vector2(float(d.get("x", 0.0)), float(d.get("y", 0.0)))
+	return Vector2.ZERO
+
+
 static func build_room(
 	room_data: Dictionary,
 	depth: int,
@@ -73,7 +95,7 @@ static func build_room(
 	# Destructible glowing crystals
 	for c_pos in room_data.get("crystals", []):
 		var crystal := DestructibleCrystal.new()
-		crystal.position = Vector2(float(c_pos[0]), float(c_pos[1]))
+		crystal.position = resolve_pos(c_pos, room_data)
 		crystal.player_ref = player
 		crystal.fx_container = fx_container
 		world_root.add_child(crystal)
@@ -81,7 +103,7 @@ static func build_room(
 	# Destructible Secret Walls (hidden motes, HP & Energy alcoves)
 	for sw_def in room_data.get("secret_walls", []):
 		var wall := SecretWall.new()
-		wall.position = Vector2(float(sw_def["x"]), float(sw_def["y"]))
+		wall.position = resolve_pos(sw_def, room_data)
 		wall.player_ref = player
 		wall.fx_container = fx_container
 		world_root.add_child(wall)
@@ -124,18 +146,16 @@ static func build_room(
 
 	# Power Scroll Pedestal (Dead Cells)
 	if room_data.has("scroll_pedestal"):
-		var sp_arr: Array = room_data["scroll_pedestal"]
 		var sped := ScrollPedestal.new()
-		sped.position = Vector2(float(sp_arr[0]), float(sp_arr[1]))
+		sped.position = resolve_pos(room_data["scroll_pedestal"], room_data)
 		if callbacks.has("on_scroll_opened"):
 			sped.scroll_opened.connect(callbacks["on_scroll_opened"])
 		world_root.add_child(sped)
 
 	# Cursed Chest (Dead Cells risk-reward)
 	if room_data.has("cursed_chest"):
-		var cc: Array = room_data["cursed_chest"]
 		var chest := CursedChest.new()
-		chest.position = Vector2(float(cc[0]), float(cc[1]))
+		chest.position = resolve_pos(room_data["cursed_chest"], room_data)
 		if callbacks.has("on_curse_prompt_requested"):
 			chest.curse_prompt_requested.connect(callbacks["on_curse_prompt_requested"])
 		if callbacks.has("on_curse_accepted"):
@@ -144,9 +164,8 @@ static func build_room(
 
 	# Timed Trial Chest (optional 15s ambush challenge)
 	if room_data.has("challenge_chest"):
-		var ch_pos: Array = room_data["challenge_chest"]
 		var t_chest := ChallengeChest.new()
-		t_chest.position = Vector2(float(ch_pos[0]), float(ch_pos[1]))
+		t_chest.position = resolve_pos(room_data["challenge_chest"], room_data)
 		t_chest.world_root = world_root
 		t_chest.fx_container = fx_container
 		t_chest.player_ref = player
@@ -204,7 +223,7 @@ static func build_room(
 	# Bounce Flora spring pads (vertical traversal)
 	for bf in room_data.get("bounce_floras", []):
 		var pad := BounceFlora.new()
-		pad.position = Vector2(float(bf["x"]), float(bf["y"]))
+		pad.position = resolve_pos(bf, room_data)
 		if bf.has("velocity"):
 			pad.bounce_velocity = float(bf["velocity"])
 		world_root.add_child(pad)
@@ -213,14 +232,14 @@ static func build_room(
 	for wu in room_data.get("wind_updrafts", []):
 		var updraft := WindUpdraft.new()
 		updraft.setup(float(wu.get("w", 110.0)), float(wu.get("h", 420.0)), float(wu.get("lift", -760.0)))
-		updraft.position = Vector2(float(wu["x"]), float(wu["y"]))
+		updraft.position = resolve_pos(wu, room_data)
 		world_root.add_child(updraft)
 
 	# Periodic Flame Vent traps (telegraphed vertical hazards)
 	for fv in room_data.get("flame_vents", []):
 		var vent := FlameVent.new()
 		vent.setup(float(fv.get("damage", 16.0)), float(fv.get("h", 190.0)), float(fv.get("phase", 0.0)))
-		vent.position = Vector2(float(fv["x"]), float(fv["y"]))
+		vent.position = resolve_pos(fv, room_data)
 		world_root.add_child(vent)
 
 	# Optional Parkour Rewards: Timed Spirit Coin Trails
@@ -230,20 +249,19 @@ static func build_room(
 		for pt in ct.get("coins", []):
 			offs.append(Vector2(float(pt[0]), float(pt[1])))
 		trail.setup(offs, float(ct.get("time_limit", 10.0)), int(ct.get("motes_per_coin", 8)))
-		trail.position = Vector2(float(ct["x"]), float(ct["y"]))
+		trail.position = resolve_pos(ct, room_data)
 		world_root.add_child(trail)
 
 	# Optional Parkour Rewards: High-Altitude Secret Vault Chests
 	for pc in room_data.get("parkour_chests", []):
 		var vault := ParkourChest.new()
-		vault.position = Vector2(float(pc["x"]), float(pc["y"]))
+		vault.position = resolve_pos(pc, room_data)
 		world_root.add_child(vault)
 
 	# Blood / Gamble Shrine (optional HP-for-Epic-Relic shrine)
 	if room_data.has("gamble_shrine"):
-		var gs: Array = room_data["gamble_shrine"]
 		var shrine := GambleShrine.new()
-		shrine.position = Vector2(float(gs[0]), float(gs[1]))
+		shrine.position = resolve_pos(room_data["gamble_shrine"], room_data)
 		if callbacks.has("on_gamble_prompt_requested"):
 			shrine.gamble_prompt_requested.connect(callbacks["on_gamble_prompt_requested"])
 		world_root.add_child(shrine)
@@ -332,7 +350,7 @@ static func build_room(
 				enemy = RootWarden.new()
 			_:
 				continue
-		enemy.position = Vector2(float(e_def["x"]), float(e_def["y"]))
+		enemy.position = resolve_pos(e_def, room_data)
 		enemy.player_ref = player
 		enemy.fx_container = fx_container
 		enemy.apply_config(cfg, depth)

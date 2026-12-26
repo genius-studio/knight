@@ -1,0 +1,397 @@
+class_name TestMilestones
+extends RefCounted
+
+static func _test_milestone_a_and_b(runner: Node) -> void:
+	print("[17] Milestone A/B: 30 Rooms, Build Depth, Boss Rush, Attack Tokens, Display & Props")
+	runner._assert(DataLoader.rooms.size() == 42, "Exactly 42 rooms defined across 3 biomes (%d)" % DataLoader.rooms.size())
+	runner._assert(DataLoader.weapons.size() == 12, "Exactly 12 weapons defined (%d)" % DataLoader.weapons.size())
+	runner._assert(DataLoader.relics.size() == 40, "Exactly 40 relics defined (%d)" % DataLoader.relics.size())
+	runner._assert(DataLoader.upgrades.size() == 12, "Exactly 12 Sanctuary upgrades defined (%d)" % DataLoader.upgrades.size())
+
+	# New weapon SlashFX archetypes instantiate cleanly
+	var new_w_ids: Array[String] = ["eclipse_scythe", "tempest_twinblades", "obsidian_hammer"]
+	for wid in new_w_ids:
+		runner._assert(not DataLoader.get_weapon(wid).is_empty(), "New weapon loaded: " + wid)
+		var sfx := SlashFX.new()
+		sfx.setup(1.0, "side", 1, false, wid, Color.GOLD)
+		sfx.free()
+
+	# Boss Rush sequence contains all 6 boss arenas
+	var br := RunGenerator.generate_boss_rush()
+	runner._assert(br.size() == 6, "Boss Rush generates 6 back-to-back boss arenas (%d)" % br.size())
+	var br_all_boss := true
+	for rid_v in br:
+		if String(DataLoader.get_room(String(rid_v)).get("type", "")) != "boss":
+			br_all_boss = false
+	runner._assert(br_all_boss, "Every Boss Rush entry is a boss arena")
+
+	# Attack-token concurrency cap (MAX_CONCURRENT_ATTACKERS == 2)
+	EnemyBase.clear_attack_tokens()
+	var t1 := EnemyBase.new()
+	var t2 := EnemyBase.new()
+	var t3 := EnemyBase.new()
+	runner._assert(EnemyBase.try_acquire_attack_token(t1), "Token 1 granted")
+	runner._assert(EnemyBase.try_acquire_attack_token(t2), "Token 2 granted")
+	runner._assert(not EnemyBase.try_acquire_attack_token(t3), "Token 3 denied at concurrency cap")
+	EnemyBase.release_attack_token(t1)
+	runner._assert(EnemyBase.try_acquire_attack_token(t3), "Token 3 granted after release")
+	EnemyBase.clear_attack_tokens()
+	t1.free(); t2.free(); t3.free()
+
+	# SettingsManager video settings round-trip
+	var saved_s := SettingsManager.serialize()
+	SettingsManager.set_video("borderless", false, 120, true, false)
+	var vser := SettingsManager.serialize()
+	SettingsManager.deserialize({})
+	SettingsManager.deserialize(vser)
+	runner._assert(SettingsManager.window_mode == "borderless" and not SettingsManager.vsync_enabled and SettingsManager.fps_cap == 120 and SettingsManager.colorblind_high_contrast, "SettingsManager video settings round-trip cleanly")
+	SettingsManager.deserialize(saved_s)
+
+	# New relic/upgrade hooks: mirror_aegis shield, merchant_favor discount, relic_fortune starter relic, wall_shatter_band
+	var saved_m := GameState.serialize_meta()
+	GameState.deserialize_meta({ "upgrade_ranks": { "merchant_favor": 2, "relic_fortune": 1, "energy_vessel": 1 } })
+	GameState.start_new_run(4242)
+	runner._assert(GameState.relics.size() == 1, "relic_fortune grants 1 starter uncommon relic on run start")
+	runner._assert(GameState.soul >= 75.0, "energy_vessel boosts starting Energy")
+	runner._assert(is_equal_approx(float(GameState.get_stat_modifiers()["merchant_discount_mult"]), 0.80), "merchant_favor rank 2 grants 20%% shop discount")
+	GameState.room_shield_active = true
+	var pre_shield_hp := GameState.hp
+	var died_sh := GameState.take_damage(40.0, "test_hit")
+	runner._assert(not died_sh and not GameState.room_shield_active and is_equal_approx(GameState.hp, pre_shield_hp), "Mirror Aegis room shield absorbs first non-cursed hit cleanly")
+	GameState.add_relic("wall_shatter_band")
+	runner._assert(float(GameState.get_stat_modifiers()["wall_slam_mult"]) > 1.3, "wall_shatter_band boosts wall-slam multiplier")
+	GameState.deserialize_meta(saved_m)
+
+	# Interactive world props instantiate cleanly
+	var bf := BounceFlora.new(); runner.add_child(bf); bf.queue_free()
+	var gs := GambleShrine.new(); runner.add_child(gs); gs.queue_free()
+	var td := TrainingDummy.new(); runner.add_child(td); runner._assert(td.max_hp > 10000.0, "TrainingDummy instantiates as immortal target"); td.queue_free()
+
+	# Newly painted Wave 1 & 2 bespoke sprites exist with Sobel normals
+	for stem in ["char_mycelium_matriarch", "char_eclipse_sol", "char_eclipse_umbra", "char_prism_seraph", "char_hollowed_stag", "char_moss_colossus", "char_shade_assassin", "char_void_reaver"]:
+		runner._assert(FileAccess.file_exists("res://assets/art/%s.png" % stem), "Processed sprite exists: %s.png" % stem)
+		runner._assert(FileAccess.file_exists("res://assets/art/%s_n.png" % stem), "Processed normal exists: %s_n.png" % stem)
+
+static func _test_milestone_c_expansion(runner: Node) -> void:
+	print("[18] 42 Rooms, 12 Weapons, 40 Relics, 12 Upgrades, Wind/Flame Props, Daily Seed & Save Slots")
+	# 3 new weapons + distinct SlashFX archetypes instantiate cleanly
+	var extra_w: Array[String] = ["astral_spear", "sun_chakram", "void_sawblade"]
+	for wid in extra_w:
+		runner._assert(not DataLoader.get_weapon(wid).is_empty(), "Expanded weapon loaded: " + wid)
+		var sfx := SlashFX.new()
+		sfx.setup(1.0, "side", 2, false, wid, Color.CYAN)
+		sfx.free()
+
+	# WindUpdraft & FlameVent props instantiate cleanly
+	var wu := WindUpdraft.new()
+	wu.setup(110.0, 420.0, -780.0)
+	runner.add_child(wu)
+	runner._assert(wu.updraft_height == 420.0, "WindUpdraft configures cleanly")
+	wu.queue_free()
+
+	var fv := FlameVent.new()
+	fv.setup(16.0, 190.0, 3.0)
+	runner.add_child(fv)
+	fv._physics_process(0.05)
+	runner._assert(fv.is_erupting(), "FlameVent enters ERUPT state cleanly at phase offset")
+	fv.queue_free()
+
+	# New upgrades & Phoenix Plume single-use revive
+	var saved_m := GameState.serialize_meta()
+	var saved_s := SettingsManager.serialize()
+	GameState.deserialize_meta({ "upgrade_ranks": { "boss_slayer": 2, "starting_gold": 2, "second_wind": 1 } })
+	GameState.start_new_run(5150)
+	runner._assert(GameState.run_motes == 50, "starting_gold rank 2 starts run with +50 Run Motes")
+	runner._assert(is_equal_approx(float(GameState.get_stat_modifiers()["boss_dmg_mult"]), 1.20), "boss_slayer rank 2 grants +20%% boss damage")
+	GameState.add_relic("phoenix_feather")
+	GameState.hp = 15.0 # below 25% OSP threshold so Phoenix triggers directly
+	GameState._osp_ready = false
+	var died_px := GameState.take_damage(40.0, "test_lethal")
+	runner._assert(not died_px and GameState.phoenix_revive_used and GameState.hp >= 40.0, "Phoenix Plume revives once from lethal hit at 45%% HP")
+	GameState._osp_ready = false
+	GameState.hp = 15.0
+	var died_px2 := GameState.take_damage(40.0, "test_lethal2")
+	runner._assert(died_px2 and is_equal_approx(GameState.hp, 0.0), "Phoenix Plume cannot revive twice in the same run")
+
+	# Daily Seed determinism
+	var d1 := GameState.get_daily_seed_info()
+	var d2 := GameState.get_daily_seed_info()
+	runner._assert(String(d1["date"]).length() == 10 and int(d1["seed"]) == int(d2["seed"]) and int(d1["seed"]) > 0, "Daily seed info is deterministic & formatted YYYY-MM-DD")
+
+	# Multi-slot save path separation & switch_save_slot round-trip (uses slot 3 temp, then cleans up)
+	runner._assert(GameState.get_save_path(1) == "user://save_data.json" and GameState.get_save_path(2) == "user://save_data_slot2.json" and GameState.get_save_path(3) == "user://save_data_slot3.json", "Save slot paths are strictly isolated")
+	var orig_slot := SettingsManager.active_save_slot
+	SettingsManager.active_save_slot = 3
+	GameState.deserialize_meta({ "bank_motes": 321 })
+	GameState.save_meta(GameState.get_save_path(3))
+	GameState.deserialize_meta({})
+	GameState.load_meta(GameState.get_save_path(3))
+	runner._assert(GameState.bank_motes == 321, "Save slot 3 round-trips bank_motes independently")
+	var dir := DirAccess.open("user://")
+	if dir != null and FileAccess.file_exists("user://save_data_slot3.json"):
+		dir.remove("save_data_slot3.json")
+	SettingsManager.deserialize(saved_s)
+	SettingsManager.active_save_slot = orig_slot
+	GameState.deserialize_meta(saved_m)
+
+	# Progressive First-Run Onboarding (6 steps + persistence + HUD auto-hide)
+	var saved_ob := GameState.serialize_meta()
+	GameState.deserialize_meta({})
+	runner._assert(GameState.ONBOARDING_STEPS.size() == 6 and not GameState.is_onboarding_complete(), "Onboarding starts incomplete with 6 steps")
+	runner._assert(GameState.get_next_onboarding_step() == "jump", "First onboarding step is jump")
+	var ob_hud := GameHUD.new()
+	runner.add_child(ob_hud)
+	runner._assert(ob_hud._onboarding_pill != null, "GameHUD builds progressive onboarding pill")
+	for step_id in GameState.ONBOARDING_STEPS:
+		GameState.mark_onboarding_step(step_id)
+	runner._assert(GameState.is_onboarding_complete() and GameState.get_next_onboarding_step() == "", "Marking all 6 steps completes onboarding")
+	ob_hud._refresh_onboarding_pill()
+	runner._assert(not ob_hud._onboarding_pill.visible, "Onboarding pill hides automatically when complete")
+	var ob_ser := GameState.serialize_meta()
+	GameState.deserialize_meta({})
+	runner._assert(not GameState.is_onboarding_complete(), "Cleared meta resets onboarding")
+	GameState.deserialize_meta(ob_ser)
+	runner._assert(GameState.is_onboarding_complete(), "Onboarding completion persists across save round-trip")
+	ob_hud.queue_free()
+	GameState.deserialize_meta(saved_ob)
+
+	# Parkour Optional Rewards: SpiritCoinTrail, ParkourChest, 6 rooms, Past/Present/Future core docs
+	var saved_pk := GameState.serialize_meta()
+	GameState.start_new_run(6060)
+	GameState.soul = 20.0
+	var pre_pk_motes := GameState.run_motes
+	var ct := SpiritCoinTrail.new()
+	var offs: Array[Vector2] = [Vector2(80, 0), Vector2(160, 0)]
+	ct.setup(offs, 8.0, 8)
+	runner.add_child(ct)
+	ct.take_hit(10.0)
+	runner._assert(ct.state == SpiritCoinTrail.TrailState.ACTIVE, "SpiritCoinTrail activates on melee slash")
+	ct._collect_coin(0, ct.global_position + offs[0])
+	ct._collect_coin(1, ct.global_position + offs[1])
+	runner._assert(ct.state == SpiritCoinTrail.TrailState.COMPLETED and GameState.run_motes >= pre_pk_motes + 56 and GameState.soul >= 52.0, "SpiritCoinTrail completion grants coins, bonus motes, energy & scroll")
+	ct._reset_trail()
+	runner._assert(ct.state == SpiritCoinTrail.TrailState.IDLE, "SpiritCoinTrail resets cleanly for retry on timeout")
+	ct.queue_free()
+
+	GameState.hp = 50.0
+	var pre_pc_motes := GameState.run_motes
+	var pc := ParkourChest.new()
+	runner.add_child(pc)
+	pc.interact(null)
+	runner._assert(pc.opened and GameState.run_motes >= pre_pc_motes + 55 and GameState.hp > 50.0, "ParkourChest grants motes, scroll & heal once")
+	var after_pc_motes := GameState.run_motes
+	pc.interact(null)
+	runner._assert(GameState.run_motes == after_pc_motes, "ParkourChest ignores repeat interact()")
+	pc.queue_free()
+	GameState.deserialize_meta(saved_pk)
+
+	var pk_room_count := 0
+	for rm in DataLoader.rooms:
+		if not (rm.get("coin_trails", []) as Array).is_empty() or not (rm.get("parkour_chests", []) as Array).is_empty():
+			pk_room_count += 1
+	runner._assert(pk_room_count >= 6, "At least 6 tall rooms host optional parkour rewards (%d)" % pk_room_count)
+	runner._assert(FileAccess.file_exists("res://docs/LESSONS.md") and FileAccess.file_exists("res://docs/OVERVIEW.md") and FileAccess.file_exists("res://docs/ROADMAP.md"), "Three core developer docs exist: LESSONS / OVERVIEW / ROADMAP")
+	# Ensure every relic/weapon/upgrade i18n entry uses "desc" (never "description") so zh_CN never falls back to English
+	var desc_ok := true
+	for cat_name in ["relics", "weapons", "upgrades"]:
+		var list_data: Array = DataLoader.relics if cat_name == "relics" else (DataLoader.weapons if cat_name == "weapons" else DataLoader.upgrades)
+		for entry in list_data:
+			var eid := String(entry["id"])
+			var localized_desc := LocaleManager.entity_field(cat_name, eid, "desc", "")
+			if localized_desc == "" or localized_desc == "%s.%s.desc" % [cat_name, eid]:
+				desc_ok = false
+				printerr("    Missing i18n desc for %s.%s" % [cat_name, eid])
+	runner._assert(desc_ok, "All 40 relics, 12 weapons & 12 upgrades define localized 'desc' keys")
+
+	# Cosmetic Companion Pets (6 pets, zero combat collisions, unlock & persistence)
+	var saved_pet_m := GameState.serialize_meta()
+	GameState.deserialize_meta({})
+	runner._assert(GameState.PET_DEFS.size() == 6 and not GameState.is_pet_unlocked("glimmer_wisp"), "6 companion pets defined and start locked")
+	GameState.record_boss_defeat("root_warden", false)
+	runner._assert(GameState.is_pet_unlocked("glimmer_wisp") and GameState.active_pet_id == "glimmer_wisp", "First boss kill unlocks & auto-equips glimmer_wisp")
+	GameState.record_parkour_chest_opened(false)
+	GameState.record_parkour_chest_opened(false)
+	runner._assert(GameState.is_pet_unlocked("moss_shroom"), "Opening 2 parkour chests unlocks moss_shroom")
+	runner._assert(GameState.set_pet("", false) and GameState.active_pet_id == "", "set_pet('') hides companion cleanly")
+	runner._assert(GameState.set_pet("moss_shroom", false), "Can equip unlocked moss_shroom")
+	var pet_ser := GameState.serialize_meta()
+	GameState.deserialize_meta({})
+	runner._assert(not GameState.is_pet_unlocked("glimmer_wisp"), "Cleared meta resets pet unlocks")
+	GameState.deserialize_meta(pet_ser)
+	runner._assert(GameState.active_pet_id == "moss_shroom" and GameState.boss_kills == 1, "Pet unlock & equipped state round-trip cleanly")
+	var cp := CompanionPet.new()
+	runner.add_child(cp)
+	var has_col := false
+	for ch in cp.get_children():
+		if ch is CollisionShape2D:
+			has_col = true
+	for pdef in GameState.PET_DEFS:
+		cp.set_pet_id(String(pdef["id"]))
+	runner._assert(not has_col, "CompanionPet has zero collision shapes (purely cosmetic)")
+	cp.queue_free()
+	GameState.deserialize_meta(saved_pet_m)
+
+static func _test_audio_polish(runner: Node) -> void:
+	print("[19] Audio Polish: Buses, Biome Ambience, Material Footsteps, Boss Stingers & WAV Loop Fix")
+	for bus_name in ["Master", "BGM", "Ambience", "SFX", "UI"]:
+		runner._assert(AudioServer.get_bus_index(bus_name) >= 0, "Audio bus exists: " + bus_name)
+	var required_keys: Array[String] = [
+		"ambient_glimmerwood", "ambient_conservatory", "ambient_ashen_spire",
+		"footstep_moss", "footstep_stone", "footstep_ash",
+		"boss_intro_sting", "boss_victory_fanfare",
+	]
+	for ak in required_keys:
+		runner._assert(AudioManager._streams.has(ak), "AudioManager preloaded: " + ak)
+	runner._assert(AudioManager.get_footstep_for_biome("glimmerwood") == "footstep_moss", "Glimmerwood uses moss footstep")
+	runner._assert(AudioManager.get_footstep_for_biome("conservatory") == "footstep_stone", "Conservatory uses stone footstep")
+	runner._assert(AudioManager.get_footstep_for_biome("ashen_spire") == "footstep_ash", "Ashen Spire uses ash footstep")
+	var bgm_stream: AudioStream = AudioManager._streams.get("bgm_sanctuary", null)
+	if bgm_stream is AudioStreamWAV:
+		AudioManager._prepare_loop(bgm_stream)
+		runner._assert((bgm_stream as AudioStreamWAV).loop_end >= 650000, "Compressed WAV loop_end uses full duration (%d)" % (bgm_stream as AudioStreamWAV).loop_end)
+	else:
+		runner._assert(bgm_stream != null, "bgm_sanctuary stream loaded")
+
+static func _test_r3_critic_fixes(runner: Node) -> void:
+	print("[20] R3 Critic Regression Fixes: Parry Stagger, Preview Run, GambleShrine & HUD Hints")
+	# 1. Staggered enemies must NOT remain parryable and must exit attack states
+	var fl := FrostLancer.new()
+	runner.add_child(fl)
+	fl.apply_config(DataLoader.get_enemy("frost_lancer"), 1)
+	fl._state = FrostLancer.State.LUNGE
+	runner._assert(fl.can_be_parried(), "FrostLancer is parryable during LUNGE")
+	fl.apply_stagger(1.4)
+	runner._assert(not fl.can_be_parried() and fl._state == FrostLancer.State.RECOVER, "apply_stagger clears parryable state and resets FrostLancer to RECOVER")
+	fl.queue_free()
+
+	# 2. Preview run transitions cleanly into active run with total_runs += 1 exactly once
+	var saved_m := GameState.serialize_meta()
+	GameState.deserialize_meta({ "total_runs": 5 })
+	GameState.start_new_run(7777, true)
+	runner._assert(not GameState.in_run and GameState.total_runs == 5, "start_new_run(..., true) keeps in_run=false and total_runs unchanged")
+	GameState.activate_preview_run()
+	runner._assert(GameState.in_run and GameState.total_runs == 6, "activate_preview_run() starts the run and increments total_runs once")
+	GameState.activate_preview_run()
+	runner._assert(GameState.total_runs == 6, "activate_preview_run() is idempotent")
+
+	# 3. GambleShrine must NOT consume itself when HP <= 25% max_hp
+	GameState.max_hp = 100.0
+	GameState.hp = 20.0
+	var gs := GambleShrine.new()
+	runner.add_child(gs)
+	var gres := gs.accept_gamble()
+	runner._assert(String(gres.get("kind", "")) == "insufficient_hp" and not gs.used, "GambleShrine stays unused when HP is insufficient")
+	gs.queue_free()
+	GameState.deserialize_meta(saved_m)
+
+	# 4. GameHUD populates bottom controls hint immediately after _ready()
+	var hud := GameHUD.new()
+	runner.add_child(hud)
+	runner._assert(hud._controls_label != null and hud._controls_label.text != "", "GameHUD populates controls hint immediately on ready")
+	hud.queue_free()
+
+	# 5. Third biome (ashen_spire) now hosts cursed chests
+	var ashen_cursed := 0
+	for rm in DataLoader.rooms:
+		if String(rm.get("biome", "")) == "ashen_spire" and rm.has("cursed_chest"):
+			ashen_cursed += 1
+	runner._assert(ashen_cursed >= 2, "Ashen Spire hosts at least 2 cursed chests (%d)" % ashen_cursed)
+
+static func _test_hk_advanced_tech(runner: Node) -> void:
+	print("[21] HK Advanced Techniques: Spell-Cancel, Cyclone Stall, Hurt Reset, Dash-Jump & Turnaround Slash")
+	# 1. CycloneSlashFX.extend_spin() extends up to 3 times and caps cleanly
+	var cyc := SpellFX.CycloneSlashFX.new()
+	var base_dur := cyc._duration
+	var base_ticks := cyc._tick_times.size()
+	var e1 := cyc.extend_spin()
+	var e2 := cyc.extend_spin()
+	var e3 := cyc.extend_spin()
+	var e4 := cyc.extend_spin()
+	runner._assert(e1 and e2 and e3 and not e4, "CycloneSlashFX allows exactly 3 spin extensions")
+	runner._assert(cyc._duration > base_dur and cyc._tick_times.size() == base_ticks + 3, "CycloneSlashFX extends duration and tick count")
+	cyc.free()
+
+	# 2. Player Spell-Cancel clears active melee slash & cyclone state
+	var saved_m := GameState.serialize_meta()
+	GameState.start_new_run(8080)
+	var p := Player.new()
+	runner.add_child(p)
+	p._active_slash_timer = 0.08
+	p._swing_facing_lock = 0.025
+	p._attack_cooldown = 0.25
+	p._cyclone_timer = 0.30
+	p._cast_vengeful_spirit(GameState.get_stat_modifiers())
+	runner._assert(p._active_slash_timer == 0.0 and p._swing_facing_lock == 0.0 and p._cyclone_timer == 0.0, "Spell-Cancel clears melee slash, lock & cyclone timers")
+
+	# 3. Aerial Hurt Reset restores air dash & double jump
+	p._invuln_timer = 0.0
+	p._air_dash_available = false
+	p._jumps_left = 0
+	p.take_damage(5.0, Vector2(120.0, -180.0))
+	runner._assert(p._air_dash_available and p._jumps_left >= 1, "Aerial Hurt Reset restores air dash and air jump")
+
+	# 4. Dash-Jump Momentum triggers within 85ms of dash end
+	p._last_dash_end_age = 0.02
+	p._dash_dir = 1.0
+	p._coyote_timer = 0.1
+	p._jump_buffer = 0.1
+	p._is_dashing = false
+	p._is_diving = false
+	p._physics_process(0.016)
+	var ms := float(GameState.get_stat_modifiers()["move_speed"])
+	runner._assert(p._dash_momentum_timer > 0.0 and absf(p._dash_momentum_vx) > ms, "Dash-Jump inherits horizontal momentum above move_speed")
+	p.queue_free()
+	GameState.deserialize_meta(saved_m)
+
+static func _test_foundation_refactor(runner: Node) -> void:
+	print("[22] Foundation Refactor: StatCalculator, SaveManager, PlayerVFX & EnemyBase Lifecycle")
+	# 1. StatCalculator produces complete modifier dict via GameState delegation
+	var mods := StatCalculator.compute(GameState)
+	runner._assert(mods.has("max_hp") and mods.has("combo_damages") and mods.has("boss_dmg_mult"), "StatCalculator.compute returns expected modifier keys")
+
+	# 2. SaveManager serialize/deserialize/migrate round-trip
+	var saved := SaveManager.serialize(GameState)
+	var mig := SaveManager.migrate({ "bank_motes": -5, "total_runs": 7 }, GameState.SAVE_VERSION)
+	runner._assert(int(mig["bank_motes"]) == 0 and int(mig["total_runs"]) == 7 and int(mig["version"]) == GameState.SAVE_VERSION, "SaveManager.migrate clamps invalid values and stamps version")
+	SaveManager.deserialize(GameState, saved)
+
+	# 3. EnemyBase unified telegraph & end_attack_cycle releases attack token cleanly
+	EnemyBase.clear_attack_tokens()
+	var eb := EnemyBase.new()
+	runner.add_child(eb)
+	runner._assert(EnemyBase.try_acquire_attack_token(eb), "Attack token acquired for EnemyBase lifecycle test")
+	eb.begin_telegraph("", Color.GOLD)
+	runner._assert(eb._telegraph_alpha > 0.0, "EnemyBase.begin_telegraph sets telegraph alpha")
+	eb.end_attack_cycle()
+	runner._assert(eb._telegraph_alpha == 0.0, "EnemyBase.end_attack_cycle clears telegraph alpha")
+	var eb2 := EnemyBase.new()
+	var eb3 := EnemyBase.new()
+	runner._assert(EnemyBase.try_acquire_attack_token(eb2) and EnemyBase.try_acquire_attack_token(eb3), "Attack token freed by end_attack_cycle (2 new tokens granted)")
+	EnemyBase.clear_attack_tokens()
+	eb.queue_free(); eb2.free(); eb3.free()
+
+	# 4. PlayerVFX static helpers instantiate FX nodes safely
+	var fx_box := Node2D.new()
+	runner.add_child(fx_box)
+	PlayerVFX.spawn_heal_burst(fx_box, Vector2.ZERO)
+	PlayerVFX.spawn_hurt_sparks(fx_box, Vector2.ZERO, Vector2(100, -100), false)
+	runner._assert(fx_box.get_child_count() == 3, "PlayerVFX spawns heal ring/dust + hurt sparks cleanly (%d)" % fx_box.get_child_count())
+	fx_box.queue_free()
+
+static func _test_title_and_anchors(runner: Node) -> void:
+	print("[23] Foundation Complete: TitleScreenUI & RoomBuilder Relative Terrace Anchors")
+	var t := TitleScreenUI.new()
+	runner.add_child(t)
+	runner._assert(t._start_btn != null and t._codex_btn != null and t._lang_btn != null, "TitleScreenUI constructs core menu buttons cleanly")
+	t.focus_start()
+	t.focus_codex()
+	t.refresh_locale()
+	t.queue_free()
+
+	var rm := {
+		"solids": [{ "x": 400, "y": 900, "w": 300, "h": 200 }],
+	}
+	var rel := RoomBuilder.resolve_pos({ "on_solid": 0, "x_frac": 0.5, "offset_y": -10 }, rm)
+	runner._assert(is_equal_approx(rel.x, 550.0) and is_equal_approx(rel.y, 890.0), "RoomBuilder.resolve_pos resolves on_solid relative anchor")
+	var leg := RoomBuilder.resolve_pos([120, 340], rm)
+	runner._assert(is_equal_approx(leg.x, 120.0) and is_equal_approx(leg.y, 340.0), "RoomBuilder.resolve_pos keeps legacy [x, y] compatibility")

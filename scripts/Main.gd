@@ -11,7 +11,7 @@ var _hud: GameHUD
 var _map_overlay: RunMapOverlay
 var _current_room_width: float = 2200.0
 var _touch_ui: TouchControlsUI
-var _title_layer: CanvasLayer
+var _title_layer: TitleScreenUI
 var _relic_ui: RelicChoiceUI
 var _scroll_ui: ScrollChoiceUI
 var _merchant_ui: MerchantUI
@@ -31,16 +31,6 @@ var _room_cleared: bool = false
 var _in_title: bool = true
 var _fade_rect: ColorRect
 var _transitioning: bool = false
-var _start_btn: Button
-var _boss_rush_btn: Button
-var _daily_btn: Button
-var _slot_btn: Button
-var _codex_title_btn: Button
-var _title_lbl: Label
-var _title_sub: Label
-var _lang_btn: Button
-var _quit_btn: Button
-var _title_hint: Label
 var _quitting: bool = false
 
 
@@ -148,8 +138,8 @@ func _ready() -> void:
 	_codex_ui.closed.connect(func():
 		if _in_title:
 			AudioManager.set_bgm_paused_filter(false)
-			if _codex_title_btn != null:
-				_codex_title_btn.grab_focus()
+			if _title_layer != null:
+				_title_layer.focus_codex()
 		else:
 			_pause_ui.open_pause()
 	)
@@ -166,7 +156,6 @@ func _ready() -> void:
 
 	_build_title_overlay()
 	_build_fade_overlay()
-	LocaleManager.locale_changed.connect(func(_l): _refresh_title_locale())
 
 	# Boot into shimmering Sanctuary for live animated title backdrop (preview_only keeps total_runs untouched!)
 	GameState.start_new_run(0, true)
@@ -176,8 +165,7 @@ func _ready() -> void:
 	_hud.set_hud_visible(false)
 	_set_signposts_title_hidden(true)
 	_title_layer.visible = true
-	if _start_btn != null:
-		_start_btn.grab_focus()
+	_title_layer.focus_start()
 
 	if _has_capture_flag():
 		call_deferred("_run_preview_capture")
@@ -226,8 +214,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("pause") and _codex_ui.visible:
 			_codex_ui.visible = false
 			AudioManager.set_bgm_paused_filter(false)
-			if _codex_title_btn != null:
-				_codex_title_btn.grab_focus()
+			if _title_layer != null:
+				_title_layer.focus_codex()
 		return
 	if event.is_action_pressed("pause"):
 		if _codex_ui.visible:
@@ -246,96 +234,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _build_title_overlay() -> void:
-	_title_layer = CanvasLayer.new()
-	_title_layer.layer = 15
-	add_child(_title_layer)
-
-	var shade := ColorRect.new()
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.01, 0.04, 0.08, 0.34)
-	_title_layer.add_child(shade)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	center.offset_top = 32
-	center.offset_bottom = 450
-	_title_layer.add_child(center)
-
-	var vb := VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 8)
-	center.add_child(vb)
-
-	var serif := LocaleManager.get_ui_font(true)
-
-	_title_lbl = Label.new()
-	_title_lbl.text = LocaleManager.t("ui.title.main", "K N I G H T")
-	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_lbl.add_theme_font_override("font", serif)
-	_title_lbl.add_theme_font_size_override("font_size", 96)
-	_title_lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88, 1.0))
-	_title_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.14, 0.22, 0.95))
-	_title_lbl.add_theme_constant_override("outline_size", 10)
-	vb.add_child(_title_lbl)
-
-	var ornament_wrap := CenterContainer.new()
-	vb.add_child(ornament_wrap)
-	var ornament := Panel.new()
-	ornament.custom_minimum_size = Vector2(420, 2)
-	var ost := StyleBoxFlat.new()
-	ost.bg_color = Color(0.86, 0.76, 0.48, 0.86)
-	ost.shadow_color = Color(0.38, 0.86, 0.82, 0.45)
-	ost.shadow_size = 6
-	ornament.add_theme_stylebox_override("panel", ost)
-	ornament_wrap.add_child(ornament)
-
-	_title_sub = Label.new()
-	_title_sub.text = LocaleManager.t("ui.title.subtitle", "Glimmerwood Depths  ✦  Exhibition Slice")
-	_title_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_sub.add_theme_font_override("font", serif)
-	_title_sub.add_theme_font_size_override("font_size", 21)
-	_title_sub.add_theme_color_override("font_color", Color(0.88, 0.94, 0.86, 0.94))
-	_title_sub.add_theme_color_override("font_outline_color", Color(0.02, 0.07, 0.13, 0.92))
-	_title_sub.add_theme_constant_override("outline_size", 4)
-	vb.add_child(_title_sub)
-
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 10)
-	vb.add_child(spacer)
-
-	var btn_box := CenterContainer.new()
-	vb.add_child(btn_box)
-	var btns := VBoxContainer.new()
-	btns.add_theme_constant_override("separation", 7)
-	btn_box.add_child(btns)
-
-	var btn_normal := StyleBoxFlat.new()
-	btn_normal.bg_color = Color(0.025, 0.08, 0.13, 0.84)
-	btn_normal.border_color = Color(0.76, 0.68, 0.46, 0.72)
-	btn_normal.set_border_width_all(1)
-	btn_normal.border_width_left = 2
-	btn_normal.border_width_right = 2
-	btn_normal.set_corner_radius_all(4)
-	var btn_focus := StyleBoxFlat.new()
-	btn_focus.bg_color = Color(0.06, 0.17, 0.24, 0.94)
-	btn_focus.border_color = Color(0.96, 0.86, 0.56, 0.98)
-	btn_focus.set_border_width_all(2)
-	btn_focus.set_corner_radius_all(4)
-	btn_focus.shadow_color = Color(0.88, 0.76, 0.44, 0.38)
-	btn_focus.shadow_size = 8
-
-	_start_btn = Button.new()
-	_start_btn.text = LocaleManager.t("ui.title.begin", "Begin Journey")
-	_start_btn.custom_minimum_size = Vector2(284, 52)
-	_start_btn.add_theme_font_override("font", serif)
-	_start_btn.add_theme_font_size_override("font_size", 20)
-	_start_btn.add_theme_color_override("font_color", Color(0.96, 0.94, 0.84))
-	_start_btn.add_theme_stylebox_override("normal", btn_normal)
-	_start_btn.add_theme_stylebox_override("hover", btn_focus)
-	_start_btn.add_theme_stylebox_override("focus", btn_focus)
-	_start_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_confirm", -2.0, 0.03)
-		AudioManager.set_bgm_paused_filter(false)
+	_title_layer = TitleScreenUI.new()
+	_title_layer.begin_requested.connect(func():
 		GameState.activate_preview_run()
 		_in_title = false
 		_title_layer.visible = false
@@ -344,145 +244,11 @@ func _build_title_overlay() -> void:
 		_set_signposts_title_hidden(false)
 		_player.controls_enabled = true
 	)
-	btns.add_child(_start_btn)
-
-	var mode_row := HBoxContainer.new()
-	mode_row.add_theme_constant_override("separation", 8)
-	btns.add_child(mode_row)
-
-	_boss_rush_btn = Button.new()
-	_boss_rush_btn.text = LocaleManager.t("ui.title.boss_rush_btn", "Boss Rush")
-	_boss_rush_btn.custom_minimum_size = Vector2(138, 40)
-	_boss_rush_btn.add_theme_font_override("font", LocaleManager.get_ui_font(false))
-	_boss_rush_btn.add_theme_font_size_override("font_size", 14)
-	_boss_rush_btn.add_theme_color_override("font_color", Color(1.0, 0.72, 0.56))
-	_boss_rush_btn.add_theme_stylebox_override("normal", btn_normal)
-	_boss_rush_btn.add_theme_stylebox_override("hover", btn_focus)
-	_boss_rush_btn.add_theme_stylebox_override("focus", btn_focus)
-	_boss_rush_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_confirm", -2.0, 0.05)
-		_start_boss_rush()
-	)
-	mode_row.add_child(_boss_rush_btn)
-
-	_daily_btn = Button.new()
-	_daily_btn.text = LocaleManager.t("ui.title.daily_btn", "Daily Seed")
-	_daily_btn.custom_minimum_size = Vector2(138, 40)
-	_daily_btn.add_theme_font_override("font", LocaleManager.get_ui_font(false))
-	_daily_btn.add_theme_font_size_override("font_size", 14)
-	_daily_btn.add_theme_color_override("font_color", Color(0.56, 0.96, 0.88))
-	_daily_btn.add_theme_stylebox_override("normal", btn_normal)
-	_daily_btn.add_theme_stylebox_override("hover", btn_focus)
-	_daily_btn.add_theme_stylebox_override("focus", btn_focus)
-	_daily_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_confirm", -2.0, 0.05)
-		_start_daily_run()
-	)
-	mode_row.add_child(_daily_btn)
-
-	_slot_btn = Button.new()
-	_slot_btn.text = LocaleManager.tf("ui.title.slot_btn_fmt", [SettingsManager.active_save_slot], "Save Slot %d / 3")
-	_slot_btn.custom_minimum_size = Vector2(284, 34)
-	_slot_btn.add_theme_font_override("font", LocaleManager.get_ui_font(false))
-	_slot_btn.add_theme_font_size_override("font_size", 13)
-	_slot_btn.add_theme_color_override("font_color", Color(0.78, 0.88, 0.94))
-	_slot_btn.add_theme_stylebox_override("normal", btn_normal)
-	_slot_btn.add_theme_stylebox_override("hover", btn_focus)
-	_slot_btn.add_theme_stylebox_override("focus", btn_focus)
-	_slot_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_move", -3.0, 0.04)
-		var next_slot := (SettingsManager.active_save_slot % 3) + 1
-		GameState.switch_save_slot(next_slot)
-		_slot_btn.text = LocaleManager.tf("ui.title.slot_btn_fmt", [SettingsManager.active_save_slot], "Save Slot %d / 3")
-	)
-	btns.add_child(_slot_btn)
-
-	_codex_title_btn = Button.new()
-	_codex_title_btn.text = LocaleManager.t("ui.title.codex_btn", "Archive & Codex")
-	_codex_title_btn.custom_minimum_size = Vector2(284, 42)
-	_codex_title_btn.add_theme_font_override("font", LocaleManager.get_ui_font(false))
-	_codex_title_btn.add_theme_font_size_override("font_size", 16)
-	_codex_title_btn.add_theme_color_override("font_color", Color(0.94, 0.90, 0.72))
-	_codex_title_btn.add_theme_stylebox_override("normal", btn_normal)
-	_codex_title_btn.add_theme_stylebox_override("hover", btn_focus)
-	_codex_title_btn.add_theme_stylebox_override("focus", btn_focus)
-	_codex_title_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_confirm", -3.0, 0.04)
-		AudioManager.set_bgm_paused_filter(true)
-		_codex_ui.open_codex()
-	)
-	btns.add_child(_codex_title_btn)
-
-	_lang_btn = Button.new()
-	_lang_btn.text = LocaleManager.t("ui.title.language_btn", "Language: English")
-	_lang_btn.custom_minimum_size = Vector2(284, 42)
-	_lang_btn.add_theme_font_override("font", LocaleManager.get_ui_font(false))
-	_lang_btn.add_theme_font_size_override("font_size", 16)
-	_lang_btn.add_theme_color_override("font_color", Color(0.88, 0.94, 0.90))
-	_lang_btn.add_theme_stylebox_override("normal", btn_normal)
-	_lang_btn.add_theme_stylebox_override("hover", btn_focus)
-	_lang_btn.add_theme_stylebox_override("focus", btn_focus)
-	_lang_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_move", -3.0, 0.04)
-		LocaleManager.toggle_locale()
-	)
-	btns.add_child(_lang_btn)
-
-	_quit_btn = Button.new()
-	_quit_btn.text = LocaleManager.t("ui.title.quit", "Quit")
-	_quit_btn.custom_minimum_size = Vector2(284, 38)
-	_quit_btn.add_theme_font_override("font", serif)
-	_quit_btn.add_theme_font_size_override("font_size", 17)
-	_quit_btn.add_theme_color_override("font_color", Color(0.84, 0.88, 0.84))
-	_quit_btn.add_theme_stylebox_override("normal", btn_normal)
-	_quit_btn.add_theme_stylebox_override("hover", btn_focus)
-	_quit_btn.add_theme_stylebox_override("focus", btn_focus)
-	_quit_btn.pressed.connect(func(): quit_game_cleanly(0))
-	btns.add_child(_quit_btn)
-
-	_title_hint = Label.new()
-	_title_hint.text = LocaleManager.t("ui.title.controller_hint", "Keyboard + Xbox / PlayStation / Switch Controllers Supported")
-	_title_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_hint.add_theme_font_size_override("font_size", 15)
-	_title_hint.add_theme_color_override("font_color", Color(0.75, 0.92, 0.92, 0.72))
-	vb.add_child(_title_hint)
-
-	var ver_lbl := Label.new()
-	ver_lbl.text = "v" + GameState.get_game_version()
-	ver_lbl.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	ver_lbl.offset_left = -160
-	ver_lbl.offset_top = -38
-	ver_lbl.offset_right = -24
-	ver_lbl.offset_bottom = -18
-	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ver_lbl.add_theme_font_size_override("font_size", 13)
-	ver_lbl.add_theme_color_override("font_color", Color(0.76, 0.88, 0.90, 0.56))
-	ver_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.10, 0.80))
-	ver_lbl.add_theme_constant_override("outline_size", 2)
-	_title_layer.add_child(ver_lbl)
-
-
-func _refresh_title_locale() -> void:
-	if _title_lbl != null:
-		_title_lbl.text = LocaleManager.t("ui.title.main", "K N I G H T")
-	if _title_sub != null:
-		_title_sub.text = LocaleManager.t("ui.title.subtitle", "Glimmerwood Depths  ✦  Exhibition Slice")
-	if _start_btn != null:
-		_start_btn.text = LocaleManager.t("ui.title.begin", "Begin Journey")
-	if _boss_rush_btn != null:
-		_boss_rush_btn.text = LocaleManager.t("ui.title.boss_rush_btn", "Boss Rush")
-	if _daily_btn != null:
-		_daily_btn.text = LocaleManager.t("ui.title.daily_btn", "Daily Seed")
-	if _slot_btn != null:
-		_slot_btn.text = LocaleManager.tf("ui.title.slot_btn_fmt", [SettingsManager.active_save_slot], "Save Slot %d / 3")
-	if _codex_title_btn != null:
-		_codex_title_btn.text = LocaleManager.t("ui.title.codex_btn", "Archive & Codex")
-	if _lang_btn != null:
-		_lang_btn.text = LocaleManager.t("ui.title.language_btn", "Language: English")
-	if _quit_btn != null:
-		_quit_btn.text = LocaleManager.t("ui.title.quit", "Quit")
-	if _title_hint != null:
-		_title_hint.text = LocaleManager.t("ui.title.controller_hint", "Keyboard + Xbox / PlayStation / Switch Controllers Supported")
+	_title_layer.boss_rush_requested.connect(_start_boss_rush)
+	_title_layer.daily_requested.connect(_start_daily_run)
+	_title_layer.codex_requested.connect(func(): _codex_ui.open_codex())
+	_title_layer.quit_requested.connect(func(): quit_game_cleanly(0))
+	add_child(_title_layer)
 
 
 func _build_fade_overlay() -> void:
@@ -895,8 +661,7 @@ func _return_to_title() -> void:
 	_set_signposts_title_hidden(true)
 	_title_layer.visible = true
 	DebugLogger.log_event("return_to_title", {})
-	if _start_btn != null:
-		_start_btn.grab_focus()
+	_title_layer.focus_start()
 
 
 func _on_curse_prompt_requested(chest: CursedChest) -> void:

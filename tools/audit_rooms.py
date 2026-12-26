@@ -58,6 +58,13 @@ def main() -> int:
                 )
 
         # 3. One-way platform headroom (>= 180px above any overlapping solid/floor)
+        solids = r.get("solids", [])
+        for key in ("enemies", "secret_walls", "parkour_chests", "bounce_floras", "flame_vents", "wind_updrafts"):
+            for item in r.get(key, []):
+                if isinstance(item, dict) and "on_solid" in item:
+                    sidx = int(item["on_solid"])
+                    if not (0 <= sidx < len(solids)):
+                        issues.append(f"[{rid}] {key} has invalid on_solid index {sidx} (len={len(solids)})")
         surfaces = [(0.0, rw, fy)] + [
             (float(s["x"]), float(s["x"]) + float(s["w"]), float(s["y"]))
             for s in terraces
