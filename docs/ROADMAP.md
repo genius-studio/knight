@@ -21,7 +21,7 @@
 | 维度 | 当前数据 |
 |---|---|
 | 代码规模 | `72` 个 GDScript 文件、`19,259` 行代码、`12` 个 Shader |
-| 自动化验证 | `812 passed, 0 failed`（`tests/TestRunner.tscn`）、9 张实机预览截图、三平台 CI 导出 |
+| 自动化验证 | `819 passed, 0 failed`（`tests/TestRunner.tscn`）、9 张实机预览截图、三平台 CI 导出 |
 | 音频资产 | `58` 个程序合成 WAV（4 首 16 秒立体声 BGM + 战斗叠加轨 + 3 条生态区环境底噪 + 3 条材质脚步声 + Boss 登场/胜利音 + HK 风格 SFX 与 4 类预警音） |
 | 关卡与流程 | `42` 个房间（3 大生态区、**全 42 房零浮岛 & 零 `<160px` 窄缝**、**6 座 Boss 竞技场 / 双 Boss 池**、**30 个高纵深战斗房**、Boss Rush + 每日固定种子挑战 + 3 独立存档槽） |
 | 敌人矩阵 | `24` 个敌人条目（6 位正式 Boss、3 位中 Boss、15 种常规怪） |
@@ -160,7 +160,16 @@ flowchart LR
 
 ---
 
-## 7. 建议的日常迭代节奏
+## 7. 工程地基加固（不依赖生图配额，可随时推进）
+
+- [x] **科学浮台空间度量校验升级**：废除“一刀切禁浮台”，升级为 `>=180px` 净空 + `0px` / `>=160px` 间距防窄缝（`TestRunner.gd` + 新增 `tools/audit_rooms.py` 静态巡检工具）。
+- [x] **拆解核心上帝脚本（零 API 破坏）**：已抽出 `scripts/systems/StatCalculator.gd`（属性聚合）、`scripts/systems/SaveManager.gd`（原子存档与迁移）、`scripts/player/PlayerVFX.gd`（残影/粒子/光环）及 `scripts/world/PreviewCapturer.gd`（9 图自动截图器）。
+- [x] **`EnemyBase` 攻击生命周期基类加固**：新增 `begin_telegraph()` / `end_attack_cycle()`，从框架层收口预警与攻击令牌释放。
+- [ ] **后续 P1 深化**：将 `Main.gd` 标题页 UI 拆出 `TitleScreenUI.gd`；将 `TestRunner.gd` 按领域拆为 `tests/suites/` 子套件；为 `rooms.json` 引入可选高台相对锚点防坐标漂移。
+
+---
+
+## 8. 建议的日常迭代节奏
 
 1. **当前立刻可做的最高性价比组合（推进阶段 A）**：
    - 趁每次 Nano Banana 容量窗口，优先把 **Wave 1（4 个新 Boss）** 的手绘立绘补上。
@@ -172,7 +181,7 @@ flowchart LR
 
 ---
 
-## 8. 已完成里程碑速览
+## 9. 已完成里程碑速览
 - **M1 · 垂直切片与五视角评审**：确立三大参考支柱，5 视角评委全数 `APPROVED`（画面 `8.3` / 动作 `8.8` / 肉鸽 `8.7` / 新手 `9.1` / 音频 `9.1`）。
 - **M2 · 主角 16 姿势与双 Boss 池**：完成主角 16 张手绘姿势帧（含 4 帧跑动）及 3 大生态区、6 位正式 Boss。
 - **M3 · 操作统一与无浮岛纵深**：统一 `WASD + J/K/L/H/U/N/F` 与空洞骑士手柄映射；战斗房全面改为无浮岛实心台阶；上线 `DebugLogger` 遥测。

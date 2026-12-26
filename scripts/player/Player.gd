@@ -1297,27 +1297,7 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 	_rumble(0.70 if is_heavy else 0.35, 0.92 if is_heavy else 0.45, 0.18 if is_heavy else 0.10)
 	player_hurt.emit(0.72 if is_heavy else 0.38)
 	_spawn_ring_burst(global_position + Vector2(0, -36), Color(1.0, 0.28, 0.40, 0.95), 78.0 if is_heavy else 54.0)
-	# Directional crimson impact sparks flying away from attacker
-	var hp := CPUParticles2D.new()
-	hp.global_position = global_position + Vector2(0, -36)
-	hp.one_shot = true
-	hp.explosiveness = 1.0
-	hp.amount = 14 if is_heavy else 8
-	hp.lifetime = 0.32 if is_heavy else 0.24
-	hp.direction = kb.normalized()
-	hp.spread = 42.0
-	hp.gravity = Vector2(0, 280)
-	hp.initial_velocity_min = 180.0
-	hp.initial_velocity_max = 460.0 if is_heavy else 310.0
-	hp.scale_amount_min = 0.16
-	hp.scale_amount_max = 0.36
-	hp.texture = GlowTextureFactory.get_soft_dot(32)
-	hp.color = Color(1.0, 0.32, 0.42, 0.96)
-	hp.emitting = true
-	_add_fx(hp)
-	var htw := hp.create_tween()
-	htw.tween_interval(0.45)
-	htw.tween_callback(hp.queue_free)
+	PlayerVFX.spawn_hurt_sparks(fx_container if fx_container != null else get_parent(), global_position, kb, is_heavy)
 
 	var died := GameState.take_damage(amount * SettingsManager.assist_damage_mult * (0.55 if _spell_ward_timer > 0.0 else 1.0))
 	if not died and not is_on_floor():
@@ -1350,64 +1330,20 @@ func _add_fx(node: Node) -> void:
 		get_parent().add_child(node)
 
 
+func _fx_parent() -> Node:
+	return fx_container if fx_container != null else get_parent()
+
+
 func _spawn_afterimage(is_shade: bool = false) -> void:
-	var tex := _rig.get_sprite_texture()
-	var add_mat := CanvasItemMaterial.new()
-	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	if tex != null:
-		var ghost := Sprite2D.new()
-		ghost.texture = tex
-		var ts := tex.get_size()
-		var s := (HeroineRig.BASE_HEIGHT * float(HeroineRig.POSE_HEIGHT_MULT.get("dash", 0.86))) / maxf(ts.y, 1.0)
-		ghost.scale = Vector2(s * facing, s)
-		ghost.offset = Vector2(0.0, -ts.y * 0.485)
-		ghost.modulate = Color(0.35, 0.25, 0.95, 0.68) if is_shade else Color(0.42, 0.98, 1.0, 0.52)
-		ghost.global_position = global_position
-		ghost.material = add_mat
-		_add_fx(ghost)
-		var tw := ghost.create_tween()
-		tw.tween_property(ghost, "modulate:a", 0.0, 0.28)
-		tw.tween_callback(ghost.queue_free)
+	PlayerVFX.spawn_afterimage(_fx_parent(), _rig.get_sprite_texture(), global_position, facing, is_shade)
 
 
 func _spawn_dust_burst(pos: Vector2, count: int) -> void:
-	var p := CPUParticles2D.new()
-	p.global_position = pos
-	p.one_shot = true
-	p.explosiveness = 1.0
-	p.amount = count
-	p.lifetime = 0.35
-	p.direction = Vector2(0, -1)
-	p.spread = 80.0
-	p.gravity = Vector2(0, 140)
-	p.initial_velocity_min = 40.0
-	p.initial_velocity_max = 110.0
-	p.scale_amount_min = 0.16
-	p.scale_amount_max = 0.34
-	p.texture = GlowTextureFactory.get_soft_dot(32)
-	p.color = Color(0.65, 1.0, 0.92, 0.65)
-	p.emitting = true
-	_add_fx(p)
-	var tw := p.create_tween()
-	tw.tween_interval(0.55)
-	tw.tween_callback(p.queue_free)
+	PlayerVFX.spawn_dust_burst(_fx_parent(), pos, count)
 
 
 func _spawn_ring_burst(pos: Vector2, col: Color, target_size: float) -> void:
-	var sp := Sprite2D.new()
-	sp.texture = GlowTextureFactory.get_ring_glow(128, 0.14)
-	sp.global_position = pos
-	sp.modulate = col
-	sp.scale = Vector2(0.18, 0.18)
-	var add_mat := CanvasItemMaterial.new()
-	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	sp.material = add_mat
-	_add_fx(sp)
-	var end_scale := target_size / 64.0
-	var tw := sp.create_tween().set_parallel(true)
-	tw.tween_property(sp, "scale", Vector2(end_scale, end_scale), 0.26).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tw.tween_property(sp, "modulate:a", 0.0, 0.26)
-	tw.chain().tween_callback(sp.queue_free)
+	PlayerVFX.spawn_ring_burst(_fx_parent(), pos, col, target_size)
 
 
 func _is_standing_on_one_way_only() -> bool:
@@ -1436,5 +1372,4 @@ func _rumble(weak: float, strong: float, duration: float) -> void:
 
 
 func _spawn_heal_burst() -> void:
-	_spawn_ring_burst(global_position + Vector2(0, -36), Color(0.55, 1.0, 0.72, 0.95), 82.0)
-	_spawn_dust_burst(global_position + Vector2(0, -24), 12)
+	PlayerVFX.spawn_heal_burst(_fx_parent(), global_position)

@@ -134,10 +134,22 @@ func _on_staggered() -> void:
 	pass
 
 
-func apply_stagger(duration: float = 1.4) -> void:
+## Unified attack lifecycle helpers so subclasses cannot leak attack tokens or stale telegraph state.
+func begin_telegraph(sfx_name: String, color: Color, volume_db: float = -3.8, pitch_var: float = 0.08, base_pitch: float = 1.0) -> void:
+	_telegraph_color = color
+	_telegraph_alpha = 0.25
+	if sfx_name != "":
+		AudioManager.play_sfx(sfx_name, volume_db, pitch_var, base_pitch)
+
+
+func end_attack_cycle() -> void:
 	EnemyBase.release_attack_token(self)
-	_stagger_timer = maxf(_stagger_timer, duration)
 	_telegraph_alpha = 0.0
+
+
+func apply_stagger(duration: float = 1.4) -> void:
+	end_attack_cycle()
+	_stagger_timer = maxf(_stagger_timer, duration)
 	velocity.x *= -0.25
 	_on_staggered()
 

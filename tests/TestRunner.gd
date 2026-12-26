@@ -23,6 +23,7 @@ func _ready() -> void:
 	_test_audio_polish()
 	_test_r3_critic_fixes()
 	_test_hk_advanced_tech()
+	_test_foundation_refactor()
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
@@ -109,7 +110,26 @@ func _test_room_reachability() -> void:
 			if sy > 100.0 and sy <= floor_y + 100.0 and sw >= MIN_PLATFORM_W and sh < 980.0:
 				plats.append({ "x1": float(s["x"]), "x2": float(s["x"]) + sw, "y": sy })
 		_assert(bounds_ok, "Graybox platform widths/bounds valid in room: %s" % rid)
-		_assert((room.get("one_way", []) as Array).is_empty(), "Zero floating islands in room: %s" % rid)
+		# Scientific one-way platform rule: allow vertical-loop ledges when headroom >= 180px above overlapping solids
+		var ow_headroom_ok := true
+		var ow_surfaces: Array = [{ "x1": 0.0, "x2": rw, "y": floor_y }]
+		for s in room.get("solids", []):
+			var sy := float(s["y"])
+			var sw := float(s["w"])
+			var sh := float(s["h"])
+			if sy > 100.0 and sy < floor_y and sw >= MIN_PLATFORM_W and sh < 980.0:
+				ow_surfaces.append({ "x1": float(s["x"]), "x2": float(s["x"]) + sw, "y": sy })
+		for o in room.get("one_way", []):
+			var ox := float(o["x"])
+			var oy := float(o["y"])
+			var ow := float(o["w"])
+			for sf in ow_surfaces:
+				if float(sf["x2"]) <= ox + 8.0 or float(sf["x1"]) >= ox + ow - 8.0:
+					continue
+				if float(sf["y"]) > oy and (float(sf["y"]) - oy) < 180.0:
+					ow_headroom_ok = false
+					printerr("    Low one-way headroom (%spx < 180px) in %s at %s" % [str(float(sf["y"]) - oy), rid, str(o)])
+		_assert(ow_headroom_ok, "One-way platform headroom (>=180px) valid in room: %s" % rid)
 
 		# Zero narrow crevices (0 < gap < 160px) between adjacent interior solid terraces
 		var terraces: Array[Dictionary] = []
@@ -1616,3 +1636,39 @@ func _test_hk_advanced_tech() -> void:
 	_assert(p._dash_momentum_timer > 0.0 and absf(p._dash_momentum_vx) > ms, "Dash-Jump inherits horizontal momentum above move_speed")
 	p.queue_free()
 	GameState.deserialize_meta(saved_m)
+
+
+func _test_foundation_refactor() -> void:
+	print("[22] Foundation Refactor: StatCalculator, SaveManager, PlayerVFX & EnemyBase Lifecycle")
+	# 1. StatCalculator produces complete modifier dict via GameState delegation
+	var mods := StatCalculator.compute(GameState)
+	_assert(mods.has("max_hp") and mods.has("combo_damages") and mods.has("boss_dmg_mult"), "StatCalculator.compute returns expected modifier keys")
+
+	# 2. SaveManager serialize/deserialize/migrate round-trip
+	var saved := SaveManager.serialize(GameState)
+	var mig := SaveManager.migrate({ "bank_motes": -5, "total_runs": 7 }, GameState.SAVE_VERSION)
+	_assert(int(mig["bank_motes"]) == 0 and int(mig["total_runs"]) == 7 and int(mig["version"]) == GameState.SAVE_VERSION, "SaveManager.migrate clamps invalid values and stamps version")
+	SaveManager.deserialize(GameState, saved)
+
+	# 3. EnemyBase unified telegraph & end_attack_cycle releases attack token cleanly
+	EnemyBase.clear_attack_tokens()
+	var eb := EnemyBase.new()
+	add_child(eb)
+	_assert(EnemyBase.try_acquire_attack_token(eb), "Attack token acquired for EnemyBase lifecycle test")
+	eb.begin_telegraph("", Color.GOLD)
+	_assert(eb._telegraph_alpha > 0.0, "EnemyBase.begin_telegraph sets telegraph alpha")
+	eb.end_attack_cycle()
+	_assert(eb._telegraph_alpha == 0.0, "EnemyBase.end_attack_cycle clears telegraph alpha")
+	var eb2 := EnemyBase.new()
+	var eb3 := EnemyBase.new()
+	_assert(EnemyBase.try_acquire_attack_token(eb2) and EnemyBase.try_acquire_attack_token(eb3), "Attack token freed by end_attack_cycle (2 new tokens granted)")
+	EnemyBase.clear_attack_tokens()
+	eb.queue_free(); eb2.free(); eb3.free()
+
+	# 4. PlayerVFX static helpers instantiate FX nodes safely
+	var fx_box := Node2D.new()
+	add_child(fx_box)
+	PlayerVFX.spawn_heal_burst(fx_box, Vector2.ZERO)
+	PlayerVFX.spawn_hurt_sparks(fx_box, Vector2.ZERO, Vector2(100, -100), false)
+	_assert(fx_box.get_child_count() == 3, "PlayerVFX spawns heal ring/dust + hurt sparks cleanly (%d)" % fx_box.get_child_count())
+	fx_box.queue_free()
