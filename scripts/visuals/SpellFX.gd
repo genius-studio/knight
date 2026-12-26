@@ -645,6 +645,20 @@ class CycloneSlashFX extends Node2D:
 	var _rally_mult: float = 1.0
 	var _next_tick_idx: int = 0
 	var _tick_times: Array[float] = [0.0, 0.11, 0.22]
+	var _extensions: int = 0
+	const MAX_EXTENSIONS: int = 3
+
+	func extend_spin() -> bool:
+		if _extensions >= MAX_EXTENSIONS or _age >= _duration:
+			return false
+		_extensions += 1
+		var last_t: float = _tick_times[_tick_times.size() - 1]
+		_tick_times.append(last_t + 0.11)
+		_duration += 0.13
+		return true
+
+	func is_spinning() -> bool:
+		return _age < _duration
 
 	func setup(owner_player: Player, tick_damage: float, hit_info: Dictionary, rally_mult: float = 1.0) -> void:
 		_owner_player = owner_player

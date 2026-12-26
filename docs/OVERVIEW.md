@@ -30,7 +30,7 @@ flowchart LR
 | **构筑与玩法** | **12 把武器**（独立挥砍轮廓）· **40 件遗物**（含免死复生/毒云/拼刀回血等质变）· **6 词缀** · **6 卷轴** · **12 圣所永久升级** |
 | **互动与跑酷** | 弹跳菌 / 上升气流 / 周期火焰喷口 / 血祭祭坛 / 限时试炼宝箱 / **限时微光币链** / **高空跑酷宝箱** / 营地实时 DPS 木桩 |
 | **模式与体验** | 标准闯关（飞升 0–3）· **Boss Rush（6 Boss 连战）** · **每日固定种子挑战** · **3 独立存档槽** · **6 只纯观赏小宠物** · 6 步渐进式新手引导 · 显示/辅助/改键设置 |
-| **工程质量** | 中英双语严格对齐（`en` / `zh_CN`）· **807+ 自动化测试全绿** · 9 张自动实机截图 · GitHub Actions 三平台 CI 导出 |
+| **工程质量** | 中英双语严格对齐（`en` / `zh_CN`）· **812+ 自动化测试全绿** · 9 张自动实机截图 · GitHub Actions 三平台 CI 导出 |
 
 ---
 
@@ -38,7 +38,7 @@ flowchart LR
 
 - **全局服务层（`scripts/autoload/`）**：配置加载（`DataLoader`）、设置与显示/改键（`SettingsManager`）、实机遥测（`DebugLogger`）、国际化与 CJK 字体（`LocaleManager`）、设备识别（`InputDeviceTracker`）、音频与自适应音乐（`AudioManager`）、状态与 3 槽原子存档（`GameState`）。
 - **表现层（`scripts/visuals/`）**：`HeroineRig`（16 姿势主角）、`CompanionPet`（6 只纯观赏跟随小宠物）、`OriAtmosphere`（视差与生态色温）、`SpellFX` / `SlashFX`（着色器法术与武器轮廓）。
-- **战斗与关卡层**：`scripts/player/`（打击感与物理）、`scripts/enemies/`（`EnemyBase` 攻击令牌上限 `2`、撞墙击飞、防卡死瞬移 + 23 个敌人/Boss）、`scripts/world/`（随机路径、地形搭建、跑酷与互动机关）。
+- **战斗与关卡层**：`scripts/player/`（打击感、物理及 HK 进阶技巧：法术取消/旋风斩滞空/受击重置/冲刺跳惯性/转身斩）、`scripts/enemies/`（`EnemyBase` 攻击令牌上限 `2`、撞墙击飞、防卡死瞬移 + 23 个敌人/Boss）、`scripts/world/`（随机路径、地形搭建、跑酷与互动机关）。
 - **界面与编排层**：`scripts/ui/`（统一聚焦/滚动/取消协议，支持键鼠/手柄切换与移动端安全区）、`scripts/Main.gd`（主控与 `--capture-preview`）。
 
 ---

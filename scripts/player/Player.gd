@@ -78,6 +78,10 @@ var _nail_art_charged: bool = false
 var _active_slash: Dictionary = {}
 var _active_slash_timer: float = 0.0
 var _active_slash_hit_ids: Dictionary = {}
+var _active_cyclone: SpellFX.CycloneSlashFX = null
+var _cyclone_timer: float = 0.0
+var _dash_momentum_timer: float = 0.0
+var _dash_momentum_vx: float = 0.0
 
 var _is_diving: bool = false
 var _dive_timer: float = 0.0
@@ -179,6 +183,10 @@ func reset_for_room(spawn_pos: Vector2) -> void:
 	_active_slash.clear()
 	_active_slash_timer = 0.0
 	_active_slash_hit_ids.clear()
+	_active_cyclone = null
+	_cyclone_timer = 0.0
+	_dash_momentum_timer = 0.0
+	_dash_momentum_vx = 0.0
 	_is_focusing = false
 	_nail_art_charged = false
 	_attack_hold_time = 0.0
@@ -277,6 +285,13 @@ func _physics_process(delta: float) -> void:
 		_hurt_lock_timer = maxf(0.0, _hurt_lock_timer - delta)
 	if _shade_crit_timer > 0.0:
 		_shade_crit_timer = maxf(0.0, _shade_crit_timer - delta)
+	if _cyclone_timer > 0.0:
+		_cyclone_timer = maxf(0.0, _cyclone_timer - delta)
+		if _cyclone_timer <= 0.0 or _active_cyclone == null or not is_instance_valid(_active_cyclone):
+			_cyclone_timer = 0.0
+			_active_cyclone = null
+	if _dash_momentum_timer > 0.0:
+		_dash_momentum_timer = maxf(0.0, _dash_momentum_timer - delta)
 	_last_dash_end_age += delta
 	if _drop_through_timer > 0.0:
 		_drop_through_timer -= delta
@@ -400,6 +415,12 @@ func _physics_process(delta: float) -> void:
 				_perform_attack(0.0, mods, false, false, false)
 			_attack_hold_time = 0.0
 			_nail_art_charged = false
+		elif _cyclone_timer > 0.0 and (_attack_buffer > 0.0 or Input.is_action_just_pressed("attack")) and not _is_diving:
+			_attack_buffer = 0.0
+			if _active_cyclone != null and is_instance_valid(_active_cyclone) and _active_cyclone.extend_spin():
+				_cyclone_timer += 0.13
+				_attack_cooldown = maxf(_attack_cooldown, 0.14)
+				AudioManager.play_sfx("slash_2", -4.5, 0.04, 1.15)
 		elif (_attack_buffer > 0.0 or Input.is_action_just_pressed("attack")) and _attack_cooldown <= 0.0 and not _is_diving:
 			_attack_buffer = 0.0
 			_perform_attack(aim_y, mods, false, false, false)
@@ -416,8 +437,8 @@ func _physics_process(delta: float) -> void:
 			_attack_hold_time = 0.0
 			_nail_art_charged = false
 
-		# Energy Spells (Cost 33 Energy; buffered across hitstop!)
-		if (_skill_buffer > 0.0 or Input.is_action_just_pressed("skill")) and _attack_cooldown <= 0.0 and not _is_diving:
+		# Energy Spells (Cost 33 Energy; Spell-Cancel allowed during melee recovery!)
+		if (_skill_buffer > 0.0 or Input.is_action_just_pressed("skill")) and _spell_stall_timer <= 0.0 and not _is_diving and not _is_dashing:
 			_skill_buffer = 0.0
 			if aim_y < -0.55:
 				if GameState.spend_soul(GameState.SPELL_SOUL_COST):
@@ -511,7 +532,7 @@ func _physics_process(delta: float) -> void:
 		if _afterimage_timer <= 0.0:
 			_afterimage_timer = 0.032
 			_spawn_afterimage(_is_shade_dashing)
-		if _dash_timer <= 0.0:
+		if _dash_timer <= 0.0 or (_jump_buffer > 0.0 and is_on_floor() and _dash_timer <= 0.06):
 			_is_dashing = false
 			_is_shade_dashing = false
 			_last_dash_end_age = 0.0
@@ -520,6 +541,10 @@ func _physics_process(delta: float) -> void:
 		if _jump_buffer > 0.0:
 			if _coyote_timer > 0.0:
 				velocity.y = JUMP_VELOCITY
+				if _last_dash_end_age <= 0.085:
+					_dash_momentum_timer = 0.22
+					_dash_momentum_vx = _dash_dir * move_speed * 1.24
+					velocity.x = _dash_momentum_vx
 				_jump_cut_active = false
 				_coyote_timer = 0.0
 				_jump_buffer = 0.0
@@ -573,6 +598,11 @@ func _physics_process(delta: float) -> void:
 		elif _wall_jump_lock <= 0.0:
 			var apex_boost := 1.07 if (not grounded and absf(velocity.y) < APEX_VY_THRESHOLD) else 1.0
 			var target_vx := move_x * move_speed * apex_boost
+			if _dash_momentum_timer > 0.0:
+				if absf(move_x) > 0.12 and signf(move_x) != signf(_dash_momentum_vx):
+					_dash_momentum_timer = 0.0
+				elif not grounded and absf(move_x) > 0.12:
+					target_vx = _dash_momentum_vx
 			var accel := (GROUND_ACCEL if grounded else AIR_ACCEL) if absf(move_x) > 0.12 else (GROUND_DECEL if grounded else AIR_DECEL)
 			velocity.x = move_toward(velocity.x, target_vx, accel * delta)
 
@@ -590,7 +620,11 @@ func _physics_process(delta: float) -> void:
 					g = GRAVITY_RISE
 			elif absf(velocity.y) < APEX_VY_THRESHOLD:
 				g = GRAVITY_APEX
+			if velocity.y > 0.0 and _cyclone_timer > 0.0:
+				g *= 0.32
 			velocity.y += g * delta
+			if velocity.y > 0.0 and _cyclone_timer > 0.0:
+				velocity.y = minf(velocity.y, 210.0)
 			if _wall_slide_dir != 0.0 and velocity.y > WALL_SLIDE_MAX_SPEED:
 				velocity.y = WALL_SLIDE_MAX_SPEED
 			elif velocity.y > MAX_FALL_SPEED:
@@ -653,6 +687,8 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 		_attack_cooldown = minf(_attack_cooldown, 0.06)
 		GameState.run_dash_cancels += 1
 		DebugLogger.log_event("player_dash_cancel", { "room_id": GameState.current_room_id })
+	_cyclone_timer = 0.0
+	_active_cyclone = null
 	_is_dashing = true
 	_dash_timer = DASH_DURATION
 	_dash_cooldown = float(mods["dash_cooldown"])
@@ -758,7 +794,7 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 	GameState.mark_onboarding_step("pogo" if slash_type == "down" else "attack")
 
 	_attack_cooldown = float(mods["weapon_cooldown"]) * (1.22 if is_finisher and not is_great else 1.0)
-	_swing_facing_lock = 0.075
+	_swing_facing_lock = 0.025
 	_combo_reset_timer = 0.72
 	var swing_idx := 3 if slash_type == "up" else (4 if slash_type == "down" else _combo_index)
 	var is_heavy_swing := is_great or is_dash_slash or _combo_index == 2
@@ -1076,6 +1112,9 @@ func _execute_nail_art(aim_y: float, mods: Dictionary) -> void:
 		cyc.global_position = global_position + Vector2(0, -40)
 		cyc.setup(self, float(mods["combo_damages"][1]) * 0.62, _make_aoe_hit_info(mods), float(mods["rally_recovery_mult"]))
 		_add_fx(cyc)
+		_active_cyclone = cyc
+		_cyclone_timer = 0.46
+		velocity.y = minf(velocity.y, 120.0)
 		shockwave_requested.emit(global_position + Vector2(0, -40), 0.55)
 	else:
 		_perform_attack(0.0, mods, true, false) # Great Slash
@@ -1097,7 +1136,15 @@ func _apply_spell_ward(mods: Dictionary) -> void:
 		_spell_ward_timer = maxf(_spell_ward_timer, float(mods["spell_ward_duration"]))
 
 
+func _cancel_melee_for_spell() -> void:
+	_active_slash_timer = 0.0
+	_swing_facing_lock = 0.0
+	_cyclone_timer = 0.0
+	_active_cyclone = null
+
+
 func _cast_vengeful_spirit(mods: Dictionary) -> void:
+	_cancel_melee_for_spell()
 	GameState.mark_combat_activity()
 	GameState.mark_onboarding_step("spell")
 	_attack_cooldown = 0.28
@@ -1128,6 +1175,7 @@ func _cast_vengeful_spirit(mods: Dictionary) -> void:
 
 
 func _cast_howling_wraiths(mods: Dictionary) -> void:
+	_cancel_melee_for_spell()
 	GameState.mark_combat_activity()
 	GameState.mark_onboarding_step("spell")
 	_attack_cooldown = 0.36
@@ -1149,6 +1197,7 @@ func _cast_howling_wraiths(mods: Dictionary) -> void:
 
 
 func _cast_desolate_dive(mods: Dictionary = {}) -> void:
+	_cancel_melee_for_spell()
 	GameState.mark_combat_activity()
 	GameState.mark_onboarding_step("spell")
 	_is_dashing = false
@@ -1235,6 +1284,8 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 	_is_focusing = false
 	_heal_hold_time = 0.0
 	_focus_hum_played = false
+	_cyclone_timer = 0.0
+	_active_cyclone = null
 	velocity = kb
 	AudioManager.play_sfx("player_hurt", -0.5 if is_heavy else -2.5, 0.06)
 	if camera_rig != null:
@@ -1269,6 +1320,9 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 	htw.tween_callback(hp.queue_free)
 
 	var died := GameState.take_damage(amount * SettingsManager.assist_damage_mult * (0.55 if _spell_ward_timer > 0.0 else 1.0))
+	if not died and not is_on_floor():
+		_air_dash_available = true
+		_jumps_left = maxi(_jumps_left, 1 + int(GameState.get_stat_modifiers()["extra_jumps"]))
 	if bool(GameState.get_stat_modifiers().get("hit_frost_nova", false)):
 		_trigger_frost_nova(220.0, 2.2)
 	if died:

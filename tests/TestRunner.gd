@@ -22,6 +22,7 @@ func _ready() -> void:
 	_test_milestone_c_expansion()
 	_test_audio_polish()
 	_test_r3_critic_fixes()
+	_test_hk_advanced_tech()
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
@@ -1568,3 +1569,50 @@ func _test_r3_critic_fixes() -> void:
 		if String(rm.get("biome", "")) == "ashen_spire" and rm.has("cursed_chest"):
 			ashen_cursed += 1
 	_assert(ashen_cursed >= 2, "Ashen Spire hosts at least 2 cursed chests (%d)" % ashen_cursed)
+
+
+func _test_hk_advanced_tech() -> void:
+	print("[21] HK Advanced Techniques: Spell-Cancel, Cyclone Stall, Hurt Reset, Dash-Jump & Turnaround Slash")
+	# 1. CycloneSlashFX.extend_spin() extends up to 3 times and caps cleanly
+	var cyc := SpellFX.CycloneSlashFX.new()
+	var base_dur := cyc._duration
+	var base_ticks := cyc._tick_times.size()
+	var e1 := cyc.extend_spin()
+	var e2 := cyc.extend_spin()
+	var e3 := cyc.extend_spin()
+	var e4 := cyc.extend_spin()
+	_assert(e1 and e2 and e3 and not e4, "CycloneSlashFX allows exactly 3 spin extensions")
+	_assert(cyc._duration > base_dur and cyc._tick_times.size() == base_ticks + 3, "CycloneSlashFX extends duration and tick count")
+	cyc.free()
+
+	# 2. Player Spell-Cancel clears active melee slash & cyclone state
+	var saved_m := GameState.serialize_meta()
+	GameState.start_new_run(8080)
+	var p := Player.new()
+	add_child(p)
+	p._active_slash_timer = 0.08
+	p._swing_facing_lock = 0.025
+	p._attack_cooldown = 0.25
+	p._cyclone_timer = 0.30
+	p._cast_vengeful_spirit(GameState.get_stat_modifiers())
+	_assert(p._active_slash_timer == 0.0 and p._swing_facing_lock == 0.0 and p._cyclone_timer == 0.0, "Spell-Cancel clears melee slash, lock & cyclone timers")
+
+	# 3. Aerial Hurt Reset restores air dash & double jump
+	p._invuln_timer = 0.0
+	p._air_dash_available = false
+	p._jumps_left = 0
+	p.take_damage(5.0, Vector2(120.0, -180.0))
+	_assert(p._air_dash_available and p._jumps_left >= 1, "Aerial Hurt Reset restores air dash and air jump")
+
+	# 4. Dash-Jump Momentum triggers within 85ms of dash end
+	p._last_dash_end_age = 0.02
+	p._dash_dir = 1.0
+	p._coyote_timer = 0.1
+	p._jump_buffer = 0.1
+	p._is_dashing = false
+	p._is_diving = false
+	p._physics_process(0.016)
+	var ms := float(GameState.get_stat_modifiers()["move_speed"])
+	_assert(p._dash_momentum_timer > 0.0 and absf(p._dash_momentum_vx) > ms, "Dash-Jump inherits horizontal momentum above move_speed")
+	p.queue_free()
+	GameState.deserialize_meta(saved_m)
