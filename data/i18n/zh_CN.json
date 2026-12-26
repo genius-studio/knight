@@ -37,7 +37,7 @@
       "quit": "退出游戏",
       "controller_hint": "支持键盘及 Xbox / PlayStation / Switch 手柄",
       "boss_rush_btn": "首领连战",
-      "daily_btn": "每日挑战",
+      "daily_btn": "星历试炼",
       "slot_btn_fmt": "存档槽位 %d / 3"
     },
     "hud": {
@@ -144,7 +144,7 @@
       "pet_req_biome2_boss": "击败第 2 层 Boss",
       "pet_req_codex_relics": "12 遗物 / 3 碑文",
       "pet_req_biome3_boss": "击败第 3 层 Boss",
-      "pet_req_special_victory": "通关连战/每日",
+      "pet_req_special_victory": "通关连战/星历试炼",
       "acc_header_head": "头部饰品（纯外观）",
       "acc_header_back": "背部饰品（纯外观）",
       "acc_header_trail": "冲刺与残影尾迹",
@@ -225,7 +225,7 @@
       "mode_standard": "标准冒险",
       "mode_boss_rush": "首领连战",
       "credits": "Project Knight  •  基于 Godot 4.8 制作\n感谢你的游玩！",
-      "mode_daily_fmt": "每日挑战 • %s"
+      "mode_daily_fmt": "星历试炼 • %s"
     },
     "prompts": {
       "claim_relic": "领取灵光遗物",

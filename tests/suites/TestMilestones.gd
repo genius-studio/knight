@@ -452,3 +452,13 @@ static func _test_display_and_pause_nav(runner: Node) -> void:
 	runner.add_child(pui)
 	runner._assert(pui._res_btn != null and pui._title_btn != null and pui.has_signal("return_to_title_requested"), "PauseUI exposes resolution selector, return-to-title button & signal")
 	pui.queue_free()
+
+	# Terrain flora occlusion & Astral Seed rename regressions
+	var test_solids := [
+		{ "x": 0.0, "y": 860.0, "w": 1800.0, "h": 300.0 },
+		{ "x": 500.0, "y": 660.0, "w": 400.0, "h": 200.0 },
+	]
+	runner._assert(RoomBuilder._is_flora_occluded(650.0, 860.0, 0.0, 860.0, 1800.0, 300.0, test_solids), "Flora occluded under/inside overlapping terrace solid")
+	runner._assert(not RoomBuilder._is_flora_occluded(250.0, 860.0, 0.0, 860.0, 1800.0, 300.0, test_solids), "Flora allowed on open floor outside terrace")
+	var daily_lbl := LocaleManager.t("ui.title.daily_btn")
+	runner._assert(not daily_lbl.contains("每日") and not daily_lbl.contains("Daily"), "Astral Seed mode renamed without '每日'/'Daily' (%s)" % daily_lbl)

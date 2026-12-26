@@ -54,11 +54,12 @@ static func build_room(
 	var lantern_tex := GlowTextureFactory.load_tex("res://assets/art/flora_lantern.png")
 
 	# Solid mossy earth platforms & boundaries
-	for s in room_data.get("solids", []):
+	var all_solids: Array = room_data.get("solids", [])
+	for s in all_solids:
 		_build_solid_block(
 			world_root,
 			float(s["x"]), float(s["y"]), float(s["w"]), float(s["h"]),
-			rng, earth_tex, moss_trim, terrain_shader, mush_tex, fern_tex, room_biome
+			rng, earth_tex, moss_trim, terrain_shader, mush_tex, fern_tex, room_biome, all_solids
 		)
 
 	# One-way mossy canopy platforms with draped moss trim, ferns & glowing lantern vines
@@ -476,6 +477,26 @@ static func _get_biome_terrain_palette(biome: String) -> Dictionary:
 	}
 
 
+static func _is_flora_occluded(
+	fx: float, fy: float,
+	self_x: float, self_y: float, self_w: float, self_h: float,
+	all_solids: Array
+) -> bool:
+	for os in all_solids:
+		if not (os is Dictionary):
+			continue
+		var od := os as Dictionary
+		var ox := float(od.get("x", 0.0))
+		var oy := float(od.get("y", 0.0))
+		var ow := float(od.get("w", 0.0))
+		var oh := float(od.get("h", 0.0))
+		if is_equal_approx(ox, self_x) and is_equal_approx(oy, self_y) and is_equal_approx(ow, self_w) and is_equal_approx(oh, self_h):
+			continue
+		if fx >= ox - 36.0 and fx <= ox + ow + 36.0 and oy < fy - 4.0 and oy + oh >= fy - 110.0:
+			return true
+	return false
+
+
 static func _build_solid_block(
 	parent: Node2D,
 	x: float, y: float, w: float, h: float,
@@ -485,7 +506,8 @@ static func _build_solid_block(
 	terrain_shader: Shader,
 	mush_tex: Texture2D,
 	fern_tex: Texture2D,
-	biome: String = "glimmerwood"
+	biome: String = "glimmerwood",
+	all_solids: Array = []
 ) -> void:
 	var pal := _get_biome_terrain_palette(biome)
 	var body := StaticBody2D.new()
@@ -504,17 +526,18 @@ static func _build_solid_block(
 	poly.polygon = PackedVector2Array([
 		Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h), Vector2(x, y + h)
 	])
+	var poly_mat: ShaderMaterial = null
 	if earth_tex != null:
 		poly.texture = earth_tex
 		poly.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-		var mat := ShaderMaterial.new()
-		mat.shader = terrain_shader
-		mat.set_shader_parameter("top_y", y)
-		mat.set_shader_parameter("platform_height", minf(h, 340.0))
-		mat.set_shader_parameter("tint_color", pal["tint"])
-		mat.set_shader_parameter("moss_rim_color", pal["rim"])
-		mat.set_shader_parameter("crevice_darken", float(pal["crevice"]))
-		poly.material = mat
+		poly_mat = ShaderMaterial.new()
+		poly_mat.shader = terrain_shader
+		poly_mat.set_shader_parameter("top_y", y)
+		poly_mat.set_shader_parameter("platform_height", minf(h, 340.0))
+		poly_mat.set_shader_parameter("tint_color", pal["tint"])
+		poly_mat.set_shader_parameter("moss_rim_color", pal["rim"])
+		poly_mat.set_shader_parameter("crevice_darken", float(pal["crevice"]))
+		poly.material = poly_mat
 	else:
 		poly.color = Color(0.032, 0.082, 0.118, 1.0)
 	parent.add_child(poly)
@@ -527,6 +550,26 @@ static func _build_solid_block(
 		var sides: Array[float] = [-1.0, 1.0]
 		for side in sides:
 			var sx: float = x if side < 0.0 else (x + w)
+			var is_flush := false
+			for os in all_solids:
+				if not (os is Dictionary):
+					continue
+				var od := os as Dictionary
+				var ox := float(od.get("x", 0.0))
+				var oy := float(od.get("y", 0.0))
+				var ow := float(od.get("w", 0.0))
+				var oh := float(od.get("h", 0.0))
+				if is_equal_approx(ox, x) and is_equal_approx(oy, y) and is_equal_approx(ow, w) and is_equal_approx(oh, h):
+					continue
+				var vert_overlap := oy < (y + h - 12.0) and (oy + oh) > (y + 12.0)
+				if not vert_overlap:
+					continue
+				var other_edge: float = (ox + ow) if side < 0.0 else ox
+				if absf(other_edge - sx) <= 16.0:
+					is_flush = true
+					break
+			if is_flush:
+				continue
 			var pts := PackedVector2Array()
 			pts.append(Vector2(sx, y + 6.0))
 			var steps := maxi(3, int(h / 44.0))
@@ -542,7 +585,7 @@ static func _build_solid_block(
 			if cliff_tex != null:
 				cpoly.texture = cliff_tex
 				cpoly.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-				cpoly.modulate = pal["cliff"]
+				cpoly.material = poly_mat
 			else:
 				cpoly.color = Color(0.03, 0.075, 0.11, 0.96)
 			cpoly.z_index = 0
@@ -614,6 +657,9 @@ static func _build_solid_block(
 			fern_tint = Color(0.72, 0.62, 0.48, 0.76)
 		var x_cur := x + 56.0
 		while x_cur < x + w - 56.0:
+			if _is_flora_occluded(x_cur, y, x, y, w, h, all_solids):
+				x_cur += rng.randf_range(120.0, 220.0)
+				continue
 			if mush_tex != null and rng.randf() > 0.42:
 				var m := Sprite2D.new()
 				m.texture = mush_tex
@@ -739,34 +785,7 @@ static func _build_one_way_platform(
 	rim.z_index = 2
 	parent.add_child(rim)
 
-	# Hanging painterly ferns & glowing lantern blossom underneath with varied density
-	var grass_shader := load("res://shaders/foliage_sway.gdshader")
-	var ow_fern_tint := Color(0.86, 1.0, 0.94, 0.92)
-	if biome == "conservatory":
-		ow_fern_tint = Color(0.66, 0.78, 1.0, 0.86)
-	elif biome == "ashen_spire":
-		ow_fern_tint = Color(0.72, 0.62, 0.48, 0.76)
-	if fern_tex != null:
-		var f_count := maxi(1, int(w / rng.randf_range(120.0, 175.0)))
-		for i in range(f_count):
-			var fx := x + 44.0 + float(i) * ((w - 88.0) / maxf(1.0, float(f_count - 1))) + rng.randf_range(-14.0, 14.0)
-			var fern := Sprite2D.new()
-			fern.texture = fern_tex
-			var fs := fern_tex.get_size()
-			var fsc := rng.randf_range(0.20, 0.36)
-			fern.scale = Vector2(fsc, -fsc)
-			fern.offset = Vector2(0, -fs.y * 0.42)
-			fern.position = Vector2(clampf(fx, x + 28.0, x + w - 28.0), y + rng.randf_range(30.0, 42.0))
-			fern.flip_h = (rng.randf() > 0.5)
-			fern.modulate = Color(ow_fern_tint.r * rng.randf_range(0.88, 1.04), ow_fern_tint.g * rng.randf_range(0.90, 1.04), ow_fern_tint.b * rng.randf_range(0.88, 1.04), ow_fern_tint.a)
-			var fmat := ShaderMaterial.new()
-			fmat.shader = grass_shader
-			fmat.set_shader_parameter("hang_down", 1.0)
-			fmat.set_shader_parameter("sway_amount", rng.randf_range(3.5, 6.2))
-			fmat.set_shader_parameter("sway_speed", rng.randf_range(1.2, 2.2))
-			fern.material = fmat
-			parent.add_child(fern)
-
+	# Glowing lantern blossom underneath with varied placement
 	if lantern_tex != null and rng.randf() > 0.30:
 		var lantern := Sprite2D.new()
 		lantern.texture = lantern_tex

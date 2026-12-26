@@ -37,7 +37,7 @@
       "quit": "Quit",
       "controller_hint": "Keyboard + Xbox / PlayStation / Switch Controllers Supported",
       "boss_rush_btn": "Boss Rush",
-      "daily_btn": "Daily Challenge",
+      "daily_btn": "Astral Seed",
       "slot_btn_fmt": "Save Slot %d / 3"
     },
     "hud": {
@@ -144,7 +144,7 @@
       "pet_req_biome2_boss": "Beat Act 2 Boss",
       "pet_req_codex_relics": "12 Relics / 3 Lore",
       "pet_req_biome3_boss": "Beat Act 3 Boss",
-      "pet_req_special_victory": "Boss Rush / Daily",
+      "pet_req_special_victory": "Boss Rush / Astral Seed",
       "acc_header_head": "Head Accessories (Cosmetic)",
       "acc_header_back": "Back Accessories (Cosmetic)",
       "acc_header_trail": "Dash & Afterimage Trail",
@@ -225,7 +225,7 @@
       "mode_standard": "Standard Run",
       "mode_boss_rush": "Boss Rush Mode",
       "credits": "Project Knight  •  Created with Godot 4.8\nThank you for playing!",
-      "mode_daily_fmt": "Daily Challenge • %s"
+      "mode_daily_fmt": "Astral Seed • %s"
     },
     "prompts": {
       "claim_relic": "Claim Spirit Relic",
