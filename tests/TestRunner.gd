@@ -108,6 +108,24 @@ func _test_room_reachability() -> void:
 			if sy > 100.0 and sy <= floor_y + 100.0 and sw >= MIN_PLATFORM_W and sh < 980.0:
 				plats.append({ "x1": float(s["x"]), "x2": float(s["x"]) + sw, "y": sy })
 		_assert(bounds_ok, "Graybox platform widths/bounds valid in room: %s" % rid)
+		_assert((room.get("one_way", []) as Array).is_empty(), "Zero floating islands in room: %s" % rid)
+
+		# Zero narrow crevices (0 < gap < 160px) between adjacent interior solid terraces
+		var terraces: Array[Dictionary] = []
+		for s in room.get("solids", []):
+			var sx := float(s["x"])
+			var sy := float(s["y"])
+			var sw := float(s["w"])
+			if sx >= 0.0 and sx + sw <= rw and sy >= 0.0 and sy < floor_y:
+				terraces.append(s)
+		terraces.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["x"]) < float(b["x"]))
+		var no_crevice := true
+		for ti in range(terraces.size() - 1):
+			var gap := float(terraces[ti + 1]["x"]) - (float(terraces[ti]["x"]) + float(terraces[ti]["w"]))
+			if gap > 0.0 and gap < 160.0:
+				no_crevice = false
+				printerr("    Narrow crevice (%spx) in %s between %s and %s" % [str(gap), rid, str(terraces[ti]), str(terraces[ti + 1])])
+		_assert(no_crevice, "Zero narrow crevices (<160px) in room: %s" % rid)
 
 		# Portal clearance check: primary & branch portal zones free of interior solids/one-ways
 		var portal_ok := true
