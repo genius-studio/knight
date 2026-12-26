@@ -28,7 +28,7 @@ func _ready() -> void:
 	add_child(col)
 
 	_sprite = Sprite2D.new()
-	var tex := GlowTextureFactory.load_tex("res://assets/art/char_spore_wisp.png")
+	var tex := GlowTextureFactory.make_lit_texture("res://assets/art/char_spore_wisp.png", "res://assets/art/char_spore_wisp_n.png")
 	if tex != null:
 		_sprite.texture = tex
 		var ts := tex.get_size()

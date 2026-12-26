@@ -13,6 +13,8 @@ var is_alt_branch: bool = false
 var _time: float = 0.0
 var _light: PointLight2D
 var _arch: Sprite2D
+var _vortex: Sprite2D
+var _vortex_mat: ShaderMaterial
 var _route_lbl: Label
 
 
@@ -25,6 +27,17 @@ func _ready() -> void:
 	col.shape = shape
 	col.position = Vector2(0, -88)
 	add_child(col)
+
+	_vortex = Sprite2D.new()
+	_vortex.texture = GlowTextureFactory.get_radial_glow(128, 0.1)
+	_vortex.position = Vector2(0, -90)
+	_vortex.scale = Vector2(0.84, 1.40)
+	_vortex.z_index = 0
+	_vortex_mat = ShaderMaterial.new()
+	_vortex_mat.shader = load("res://shaders/portal_vortex.gdshader")
+	_vortex.material = _vortex_mat
+	add_child(_vortex)
+	_sync_vortex_uniforms()
 
 	_arch = Sprite2D.new()
 	var tex := GlowTextureFactory.make_lit_texture("res://assets/art/portal_arch.png", "res://assets/art/portal_arch_n.png")
@@ -86,19 +99,27 @@ func _refresh_route_label() -> void:
 		_route_lbl.visible = false
 
 
+func _sync_vortex_uniforms() -> void:
+	if _vortex_mat == null:
+		return
+	var r_col := _get_route_color()
+	_vortex_mat.set_shader_parameter("portal_color", r_col)
+	_vortex_mat.set_shader_parameter("core_color", Color(minf(1.0, r_col.r * 0.45 + 0.55), minf(1.0, r_col.g * 0.45 + 0.55), minf(1.0, r_col.b * 0.45 + 0.55), 1.0))
+	_vortex_mat.set_shader_parameter("unlocked_mix", 1.0 if unlocked else 0.0)
+
+
 func set_unlocked(state: bool) -> void:
 	unlocked = state
 	if _light != null:
 		_light.color = _get_route_color() if unlocked else Color(0.75, 0.30, 0.72, 1.0)
+	_sync_vortex_uniforms()
 	_refresh_route_label()
-	queue_redraw()
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	if _light != null:
 		_light.energy = (1.6 if unlocked else 0.85) + sin(_time * 3.0) * 0.18
-	queue_redraw()
 
 
 func _on_body_entered(body: Node) -> void:
@@ -134,21 +155,3 @@ func interact(player: Player) -> void:
 	player.unregister_interactable(self)
 	AudioManager.play_sfx("ui_confirm", -2.5, 0.04)
 	portal_entered.emit(target_room_id)
-
-
-func _draw() -> void:
-	# Swirling luminous Spirit Vortex sitting cleanly inside the carved archway
-	var r_col := _get_route_color()
-	var portal_col := Color(r_col.r, r_col.g, r_col.b, 0.68) if unlocked else Color(0.62, 0.18, 0.52, 0.45)
-	var core_col := Color(1.15, 1.12, 0.92, 0.92) if unlocked else Color(0.85, 0.35, 0.65, 0.42)
-	var center := Vector2(0, -90)
-
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-44, -6), Vector2(-42, -138), Vector2(0, -162),
-		Vector2(42, -138), Vector2(44, -6),
-	]), Color(portal_col.r, portal_col.g, portal_col.b, 0.30))
-
-	var r := 30.0 + sin(_time * 4.0) * 4.0
-	draw_arc(center, r, _time * 2.1, _time * 2.1 + PI * 1.45, 28, portal_col, 4.5, true)
-	draw_arc(center, r * 0.65, -_time * 3.0, -_time * 3.0 + PI * 1.3, 24, Color(1.0, 0.92, 0.56, 0.68), 3.0, true)
-	draw_circle(center, 14.0 + sin(_time * 5.0) * 2.5, core_col)
