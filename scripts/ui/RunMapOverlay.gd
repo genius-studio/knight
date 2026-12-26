@@ -44,6 +44,10 @@ func _ready() -> void:
 	_canvas.custom_minimum_size = Vector2(864, 376)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(_canvas)
+	InputDeviceTracker.device_changed.connect(func(_d):
+		if _canvas != null:
+			_canvas.queue_redraw()
+	)
 
 
 func set_map_shown(active: bool, player_ratio: float = 0.5, room_width: float = 2200.0) -> void:

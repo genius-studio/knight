@@ -16,6 +16,14 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	_build_ui()
+	InputDeviceTracker.device_changed.connect(func(_d):
+		if _hint_lbl != null:
+			_hint_lbl.text = InputDeviceTracker.get_modal_hint()
+	)
+	LocaleManager.locale_changed.connect(func(_l):
+		if _hint_lbl != null:
+			_hint_lbl.text = InputDeviceTracker.get_modal_hint()
+	)
 
 
 func _build_ui() -> void:
@@ -104,7 +112,7 @@ func open_confirm(title: String, body: String, confirm_label: String, cancel_lab
 	_body_lbl.text = body
 	_confirm_btn.text = confirm_label
 	_cancel_btn.text = cancel_label
-	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "Move: Navigate  •  A / Enter: Select  •  B / Esc: Close")
+	_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 	visible = true
 	_cancel_btn.call_deferred("grab_focus")
 

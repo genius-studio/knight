@@ -8,6 +8,7 @@ var _scroll: ScrollContainer
 var _list_box: VBoxContainer
 var _motes_lbl: Label
 var _close_btn: Button
+var _hint_lbl: Label
 var _relic_sold: bool = false
 var _scroll_sold: bool = false
 var _flask_sold: bool = false
@@ -30,6 +31,12 @@ func _ready() -> void:
 		else:
 			_title_lbl.text = LocaleManager.t("ui.merchant.title", "WANDERING MERCHANT")
 			_close_btn.text = LocaleManager.t("ui.merchant.leave", "Leave")
+		if _hint_lbl != null:
+			_hint_lbl.text = InputDeviceTracker.get_modal_hint()
+	)
+	InputDeviceTracker.device_changed.connect(func(_d):
+		if _hint_lbl != null:
+			_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 	)
 
 
@@ -98,12 +105,12 @@ func _build_ui() -> void:
 	)
 	vb.add_child(_close_btn)
 
-	var hint := Label.new()
-	hint.text = LocaleManager.t("ui.common.hint_modal", "Move: Navigate  •  A / Enter: Select  •  B / Esc: Close")
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_color", Color(0.76, 0.84, 0.88, 0.78))
-	vb.add_child(hint)
+	_hint_lbl = Label.new()
+	_hint_lbl.text = InputDeviceTracker.get_modal_hint()
+	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_lbl.add_theme_font_size_override("font_size", 13)
+	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.88, 0.78))
+	vb.add_child(_hint_lbl)
 
 
 func reset_stock() -> void:

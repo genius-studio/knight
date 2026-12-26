@@ -20,7 +20,9 @@
     },
     "common": {
       "hint_choose": "WASD: Select  •  K / A: Confirm",
-      "hint_modal": "WASD: Navigate  •  K / A: Confirm  •  L / B: Back"
+      "hint_modal": "WASD: Navigate  •  K / A: Confirm  •  L / B: Back",
+      "hint_choose_fmt": "%s: Select  •  %s: Confirm",
+      "hint_modal_fmt": "%s: Navigate  •  %s: Confirm  •  %s: Back"
     },
     "curse_confirm": {
       "title": "CURSED CHEST",
@@ -73,8 +75,13 @@
       "assist_shake": "Shake",
       "assist_hitstop": "Hitstop",
       "rebind_title": "Keybindings (click then press key)",
+      "rebind_title_gamepad": "Gamepad Bindings (click then press button / trigger)",
       "rebind_press": "Press key...",
+      "rebind_press_gamepad": "Press button...",
       "rebind_reset": "Reset Keys",
+      "rebind_reset_gamepad": "Reset Gamepad",
+      "bind_mode_kb": "Keyboard",
+      "bind_mode_pad": "Gamepad",
       "tab_general": "Audio & Assist",
       "tab_controls": "Controls & Keys",
       "act_move_left": "Move Left",

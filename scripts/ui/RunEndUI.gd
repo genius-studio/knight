@@ -22,6 +22,10 @@ func _ready() -> void:
 		if visible and not _last_summary.is_empty():
 			_render()
 	)
+	InputDeviceTracker.device_changed.connect(func(_d):
+		if _hint_lbl != null:
+			_hint_lbl.text = InputDeviceTracker.get_modal_hint()
+	)
 
 
 func _build_ui() -> void:
@@ -92,7 +96,7 @@ func _build_ui() -> void:
 	_title_btn.focus_neighbor_top = _retry_btn.get_path()
 
 	_hint_lbl = Label.new()
-	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
+	_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint_lbl.add_theme_font_size_override("font_size", 13)
 	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.88, 0.78))
@@ -120,7 +124,7 @@ func _render() -> void:
 		_stats_lbl.text = "%s\n%s" % [mode_tag, base_stats]
 	_retry_btn.text = LocaleManager.t("ui.run_end.retry", "Reborn — New Run")
 	_title_btn.text = LocaleManager.t("ui.run_end.return_title", "Return to Title")
-	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
+	_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 
 
 func open_summary(victory: bool, summary: Dictionary) -> void:

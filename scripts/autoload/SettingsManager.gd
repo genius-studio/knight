@@ -9,6 +9,9 @@ const REBINDABLE_ACTIONS: Array[String] = [
 	"move_left", "move_right", "move_up", "move_down",
 	"jump", "attack", "pogo_attack", "dash", "skill", "heal", "interact", "swap_weapon", "toggle_map"
 ]
+const GAMEPAD_REBINDABLE_ACTIONS: Array[String] = [
+	"attack", "pogo_attack", "jump", "dash", "skill", "heal", "interact", "swap_weapon", "toggle_map"
+]
 
 var locale: String = ""
 var master_volume: float = 1.0
@@ -27,8 +30,11 @@ var fps_cap: int = 0
 var colorblind_high_contrast: bool = false
 var active_save_slot: int = 1
 var key_bindings: Dictionary = {}
+var gamepad_bindings: Dictionary = {}
 var _default_keys: Dictionary = {}
 var _default_key_events: Dictionary = {}
+var _default_joy_events: Dictionary = {}
+var _default_joy_primary: Dictionary = {}
 
 
 func _ready() -> void:
@@ -36,6 +42,7 @@ func _ready() -> void:
 	_install_unified_ui_inputs()
 	load_settings()
 	_apply_key_bindings()
+	_apply_gamepad_bindings()
 	apply_video_settings()
 
 
@@ -76,10 +83,13 @@ func _install_unified_ui_inputs() -> void:
 func _capture_default_keys() -> void:
 	_default_keys.clear()
 	_default_key_events.clear()
+	_default_joy_events.clear()
+	_default_joy_primary.clear()
 	for action in REBINDABLE_ACTIONS:
 		if not InputMap.has_action(action):
 			continue
 		var ev_list: Array[InputEvent] = []
+		var joy_list: Array[InputEvent] = []
 		for ev in InputMap.action_get_events(action):
 			if ev is InputEventKey:
 				ev_list.append(ev.duplicate())
@@ -87,7 +97,24 @@ func _capture_default_keys() -> void:
 					var kc := (ev as InputEventKey).physical_keycode
 					if kc != 0:
 						_default_keys[action] = kc
+			elif ev is InputEventJoypadButton:
+				joy_list.append(ev.duplicate())
+				if not _default_joy_primary.has(action):
+					_default_joy_primary[action] = {
+						"type": "button",
+						"index": int((ev as InputEventJoypadButton).button_index),
+					}
+			elif ev is InputEventJoypadMotion:
+				joy_list.append(ev.duplicate())
+				if not _default_joy_primary.has(action):
+					var mev := ev as InputEventJoypadMotion
+					_default_joy_primary[action] = {
+						"type": "axis",
+						"axis": int(mev.axis),
+						"dir": 1 if mev.axis_value >= 0.0 else -1,
+					}
 		_default_key_events[action] = ev_list
+		_default_joy_events[action] = joy_list
 
 
 func _apply_key_bindings() -> void:
@@ -191,6 +218,200 @@ func get_key_display(action: String) -> String:
 	return label
 
 
+func _is_valid_gamepad_binding(binding: Dictionary) -> bool:
+	var btype := String(binding.get("type", ""))
+	if btype == "button":
+		return binding.has("index") and int(binding["index"]) >= 0
+	if btype == "axis":
+		var d := int(binding.get("dir", 0))
+		return binding.has("axis") and int(binding["axis"]) >= 0 and (d == 1 or d == -1)
+	return false
+
+
+func _normalize_gamepad_binding(binding: Dictionary) -> Dictionary:
+	var btype := String(binding.get("type", ""))
+	if btype == "button":
+		return { "type": "button", "index": int(binding["index"]) }
+	if btype == "axis":
+		return { "type": "axis", "axis": int(binding["axis"]), "dir": 1 if int(binding.get("dir", 1)) >= 0 else -1 }
+	return {}
+
+
+func _binding_equals(a: Dictionary, b: Dictionary) -> bool:
+	if a.is_empty() or b.is_empty():
+		return false
+	var ta := String(a.get("type", ""))
+	if ta != String(b.get("type", "")):
+		return false
+	if ta == "button":
+		return int(a.get("index", -1)) == int(b.get("index", -1))
+	if ta == "axis":
+		return int(a.get("axis", -1)) == int(b.get("axis", -1)) and int(a.get("dir", 0)) == int(b.get("dir", 0))
+	return false
+
+
+func _get_effective_gamepad(action: String) -> Dictionary:
+	if gamepad_bindings.has(action) and gamepad_bindings[action] is Dictionary:
+		return gamepad_bindings[action] as Dictionary
+	if _default_joy_primary.has(action):
+		return _default_joy_primary[action] as Dictionary
+	return {}
+
+
+func _apply_gamepad_bindings() -> void:
+	for action in GAMEPAD_REBINDABLE_ACTIONS:
+		if not gamepad_bindings.has(action) or not InputMap.has_action(action):
+			continue
+		var b_raw: Variant = gamepad_bindings[action]
+		if not (b_raw is Dictionary):
+			continue
+		var b := _normalize_gamepad_binding(b_raw as Dictionary)
+		if not _is_valid_gamepad_binding(b):
+			continue
+		var kept: Array[InputEvent] = []
+		for ev in InputMap.action_get_events(action):
+			if not (ev is InputEventJoypadButton) and not (ev is InputEventJoypadMotion):
+				kept.append(ev)
+		if String(b["type"]) == "button":
+			var bev := InputEventJoypadButton.new()
+			bev.button_index = int(b["index"]) as JoyButton
+			kept.append(bev)
+		else:
+			var mev := InputEventJoypadMotion.new()
+			mev.axis = int(b["axis"]) as JoyAxis
+			mev.axis_value = float(b["dir"])
+			kept.append(mev)
+		InputMap.action_erase_events(action)
+		for ev_out in kept:
+			InputMap.action_add_event(action, ev_out)
+
+
+func rebind_gamepad(action: String, binding: Dictionary, persist: bool = true) -> bool:
+	if not GAMEPAD_REBINDABLE_ACTIONS.has(action):
+		return false
+	var norm := _normalize_gamepad_binding(binding)
+	if not _is_valid_gamepad_binding(norm):
+		return false
+	var prev := _get_effective_gamepad(action)
+	for other in GAMEPAD_REBINDABLE_ACTIONS:
+		if other == action:
+			continue
+		var other_b := _get_effective_gamepad(other)
+		if _binding_equals(other_b, norm):
+			if not prev.is_empty():
+				gamepad_bindings[other] = prev.duplicate(true)
+			else:
+				gamepad_bindings.erase(other)
+	gamepad_bindings[action] = norm
+	_apply_gamepad_bindings()
+	if persist:
+		save_settings()
+	bindings_changed.emit()
+	settings_changed.emit()
+	return true
+
+
+func reset_gamepad_bindings() -> void:
+	gamepad_bindings.clear()
+	for action in _default_joy_events.keys():
+		var act := String(action)
+		if not InputMap.has_action(act):
+			continue
+		var kept: Array[InputEvent] = []
+		for ev in InputMap.action_get_events(act):
+			if not (ev is InputEventJoypadButton) and not (ev is InputEventJoypadMotion):
+				kept.append(ev)
+		var orig_joy: Array = _default_joy_events[act]
+		for oj in orig_joy:
+			if oj is InputEvent:
+				kept.append((oj as InputEvent).duplicate())
+		InputMap.action_erase_events(act)
+		for ev_out in kept:
+			InputMap.action_add_event(act, ev_out)
+	save_settings()
+	bindings_changed.emit()
+	settings_changed.emit()
+
+
+func format_gamepad_binding(binding: Dictionary, device_type: String = "XBOX") -> String:
+	if binding.is_empty():
+		return ""
+	var dev := device_type.to_upper()
+	var btype := String(binding.get("type", ""))
+	if btype == "axis":
+		var ax := int(binding.get("axis", -1))
+		if ax == JOY_AXIS_TRIGGER_LEFT:
+			if dev == "PLAYSTATION": return "L2"
+			if dev == "SWITCH": return "ZL"
+			return "LT"
+		if ax == JOY_AXIS_TRIGGER_RIGHT:
+			if dev == "PLAYSTATION": return "R2"
+			if dev == "SWITCH": return "ZR"
+			return "RT"
+		var dir_s := "+" if int(binding.get("dir", 1)) >= 0 else "-"
+		return "Axis%d%s" % [ax, dir_s]
+	if btype == "button":
+		var idx := int(binding.get("index", -1))
+		match idx:
+			JOY_BUTTON_A:
+				if dev == "PLAYSTATION": return "(×)"
+				if dev == "SWITCH": return "(B)"
+				return "(A)"
+			JOY_BUTTON_B:
+				if dev == "PLAYSTATION": return "(○)"
+				if dev == "SWITCH": return "(A)"
+				return "(B)"
+			JOY_BUTTON_X:
+				if dev == "PLAYSTATION": return "(□)"
+				if dev == "SWITCH": return "(Y)"
+				return "(X)"
+			JOY_BUTTON_Y:
+				if dev == "PLAYSTATION": return "(△)"
+				if dev == "SWITCH": return "(X)"
+				return "(Y)"
+			JOY_BUTTON_LEFT_SHOULDER:
+				if dev == "PLAYSTATION": return "L1"
+				if dev == "SWITCH": return "L"
+				return "LB"
+			JOY_BUTTON_RIGHT_SHOULDER:
+				if dev == "PLAYSTATION": return "R1"
+				if dev == "SWITCH": return "R"
+				return "RB"
+			JOY_BUTTON_LEFT_STICK:
+				return "L3" if dev == "PLAYSTATION" else "LS"
+			JOY_BUTTON_RIGHT_STICK:
+				return "R3" if dev == "PLAYSTATION" else "RS"
+			JOY_BUTTON_DPAD_UP:
+				return "↑"
+			JOY_BUTTON_DPAD_DOWN:
+				return "↓"
+			JOY_BUTTON_DPAD_LEFT:
+				return "←"
+			JOY_BUTTON_DPAD_RIGHT:
+				return "→"
+			JOY_BUTTON_START:
+				if dev == "PLAYSTATION": return "Options"
+				if dev == "SWITCH": return "+"
+				return "Menu"
+			JOY_BUTTON_BACK:
+				if dev == "PLAYSTATION": return "Share"
+				if dev == "SWITCH": return "-"
+				return "View"
+			_:
+				return "Btn%d" % idx
+	return ""
+
+
+func get_gamepad_display(action: String, device_type: String = "XBOX") -> String:
+	var b := _get_effective_gamepad(action)
+	if not b.is_empty():
+		return format_gamepad_binding(b, device_type)
+	if action == "pogo_attack":
+		var atk_lbl := get_gamepad_display("attack", device_type)
+		return "↓+" + (atk_lbl if atk_lbl != "" else "(X)")
+	return ""
+
+
 func set_assist(dmg_mult: float, enemy_spd: float, shake: float, hitstop: float, persist: bool = true) -> void:
 	assist_damage_mult = clampf(dmg_mult, 0.5, 1.0)
 	assist_enemy_speed = clampf(enemy_spd, 0.7, 1.0)
@@ -286,6 +507,7 @@ func serialize() -> Dictionary:
 		"colorblind_high_contrast": colorblind_high_contrast,
 		"active_save_slot": active_save_slot,
 		"key_bindings": key_bindings.duplicate(),
+		"gamepad_bindings": gamepad_bindings.duplicate(true),
 	}
 
 
@@ -311,10 +533,21 @@ func deserialize(data: Dictionary) -> void:
 	colorblind_high_contrast = bool(data.get("colorblind_high_contrast", false))
 	active_save_slot = clampi(int(data.get("active_save_slot", 1)), 1, 3)
 	var kb: Variant = data.get("key_bindings", {})
+	var gb: Variant = data.get("gamepad_bindings", {})
 	if int(data.get("key_layout_version", 1)) < KEY_LAYOUT_VERSION:
 		key_bindings = {}
+		gamepad_bindings = {}
 	else:
 		key_bindings = kb.duplicate() if kb is Dictionary else {}
+		gamepad_bindings = {}
+		if gb is Dictionary:
+			for act_k in (gb as Dictionary).keys():
+				var act_s := String(act_k)
+				var raw_v: Variant = (gb as Dictionary)[act_k]
+				if GAMEPAD_REBINDABLE_ACTIONS.has(act_s) and raw_v is Dictionary:
+					var norm := _normalize_gamepad_binding(raw_v as Dictionary)
+					if _is_valid_gamepad_binding(norm):
+						gamepad_bindings[act_s] = norm
 
 
 func save_settings(path: String = SETTINGS_PATH) -> bool:
@@ -343,5 +576,6 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 	if parsed is Dictionary:
 		deserialize(parsed as Dictionary)
 		_apply_key_bindings()
+		_apply_gamepad_bindings()
 		return true
 	return false

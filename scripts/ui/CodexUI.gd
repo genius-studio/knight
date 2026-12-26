@@ -26,6 +26,10 @@ func _ready() -> void:
 	visible = false
 	_build_ui()
 	LocaleManager.locale_changed.connect(func(_l): if visible: _refresh())
+	InputDeviceTracker.device_changed.connect(func(_d):
+		if _hint_lbl != null:
+			_hint_lbl.text = InputDeviceTracker.get_modal_hint()
+	)
 	GameState.skin_changed.connect(func(_s): if visible: _refresh())
 	GameState.accessories_changed.connect(func(_a): if visible: _refresh())
 	GameState.pet_changed.connect(func(_p): if visible: _refresh())
@@ -111,7 +115,7 @@ func _build_ui() -> void:
 	vb.add_child(_close_btn)
 
 	_hint_lbl = Label.new()
-	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "Move: Navigate  •  A / Enter: Select  •  B / Esc: Close")
+	_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint_lbl.add_theme_font_size_override("font_size", 13)
 	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.88, 0.78))
@@ -196,7 +200,7 @@ func _refresh() -> void:
 	_tab_skins.text = LocaleManager.t("ui.codex.tab_skins")
 	_tab_asc.text = LocaleManager.t("ui.codex.tab_ascension")
 	if _hint_lbl != null:
-		_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "Move: Navigate  •  A / Enter: Select  •  B / Esc: Close")
+		_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 	_close_btn.text = LocaleManager.t("ui.codex.close")
 
 	var active_col := Color(0.98, 0.88, 0.56)

@@ -20,7 +20,9 @@
     },
     "common": {
       "hint_choose": "WASD：选择  •  K / A：确认",
-      "hint_modal": "WASD：移动  •  K / A：确认  •  L / B：返回"
+      "hint_modal": "WASD：移动  •  K / A：确认  •  L / B：返回",
+      "hint_choose_fmt": "%s：选择  •  %s：确认",
+      "hint_modal_fmt": "%s：移动  •  %s：确认  •  %s：返回"
     },
     "curse_confirm": {
       "title": "诅咒宝箱",
@@ -73,8 +75,13 @@
       "assist_shake": "震屏强度",
       "assist_hitstop": "顿帧强度",
       "rebind_title": "键盘改键（点击后按新按键）",
+      "rebind_title_gamepad": "手柄改键（点击后按手柄键或扳机）",
       "rebind_press": "请按键...",
+      "rebind_press_gamepad": "请按手柄键...",
       "rebind_reset": "恢复默认",
+      "rebind_reset_gamepad": "恢复手柄默认",
+      "bind_mode_kb": "键盘按键",
+      "bind_mode_pad": "手柄按键",
       "tab_general": "音量与辅助",
       "tab_controls": "操作与改键",
       "act_move_left": "向左移动",

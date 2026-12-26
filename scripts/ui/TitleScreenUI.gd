@@ -23,6 +23,7 @@ func _ready() -> void:
 	layer = 15
 	_build_ui()
 	LocaleManager.locale_changed.connect(func(_l): refresh_locale())
+	InputDeviceTracker.device_changed.connect(func(_d): refresh_locale())
 
 
 func _build_ui() -> void:
@@ -218,4 +219,4 @@ func refresh_locale() -> void:
 	if _quit_btn != null:
 		_quit_btn.text = LocaleManager.t("ui.title.quit", "Quit")
 	if _title_hint != null:
-		_title_hint.text = LocaleManager.t("ui.title.controller_hint", "Keyboard + Xbox / PlayStation / Switch Controllers Supported")
+		_title_hint.text = "%s  •  %s" % [InputDeviceTracker.get_device_label(), InputDeviceTracker.get_modal_hint(false)]

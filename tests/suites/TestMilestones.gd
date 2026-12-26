@@ -462,3 +462,68 @@ static func _test_display_and_pause_nav(runner: Node) -> void:
 	runner._assert(not RoomBuilder._is_flora_occluded(250.0, 860.0, 0.0, 860.0, 1800.0, 300.0, test_solids), "Flora allowed on open floor outside terrace")
 	var daily_lbl := LocaleManager.t("ui.title.daily_btn")
 	runner._assert(not daily_lbl.contains("每日") and not daily_lbl.contains("Daily"), "Astral Seed mode renamed without '每日'/'Daily' (%s)" % daily_lbl)
+
+
+static func _test_gamepad_rebind_and_device_prompts(runner: Node) -> void:
+	print("[26] Gamepad Rebinding & Auto-Switching Device Prompts")
+	var saved_s := SettingsManager.serialize()
+	var saved_dev := InputDeviceTracker.current_device
+	SettingsManager.reset_gamepad_bindings()
+
+	# Button rebind + collision swap with swap_weapon (default Y)
+	runner._assert(SettingsManager.rebind_gamepad("attack", { "type": "button", "index": JOY_BUTTON_Y }, false), "rebind_gamepad binds attack to JOY_BUTTON_Y")
+	runner._assert(SettingsManager.get_gamepad_display("attack", InputDeviceTracker.DEVICE_XBOX) == "(Y)", "Xbox displays rebound attack as (Y)")
+	runner._assert(SettingsManager.get_gamepad_display("attack", InputDeviceTracker.DEVICE_PLAYSTATION) == "(△)", "PlayStation displays rebound attack as (△)")
+	runner._assert(SettingsManager.get_gamepad_display("attack", InputDeviceTracker.DEVICE_SWITCH) == "(X)", "Switch displays rebound attack as (X)")
+	runner._assert(SettingsManager.get_gamepad_display("swap_weapon", InputDeviceTracker.DEVICE_XBOX) == "(X)", "Collision swaps swap_weapon to previous attack binding (X)")
+
+	var atk_has_y := false
+	for ev in InputMap.action_get_events("attack"):
+		if ev is InputEventJoypadButton and int((ev as InputEventJoypadButton).button_index) == JOY_BUTTON_Y:
+			atk_has_y = true
+	runner._assert(atk_has_y, "InputMap action 'attack' updated with JOY_BUTTON_Y event")
+
+	# Trigger axis rebind
+	runner._assert(SettingsManager.rebind_gamepad("dash", { "type": "axis", "axis": JOY_AXIS_TRIGGER_LEFT, "dir": 1 }, false), "rebind_gamepad binds dash to left trigger axis")
+	runner._assert(SettingsManager.get_gamepad_display("dash", InputDeviceTracker.DEVICE_XBOX) == "LT", "Xbox formats left trigger as LT")
+	runner._assert(SettingsManager.get_gamepad_display("dash", InputDeviceTracker.DEVICE_PLAYSTATION) == "L2", "PlayStation formats left trigger as L2")
+	runner._assert(SettingsManager.get_gamepad_display("dash", InputDeviceTracker.DEVICE_SWITCH) == "ZL", "Switch formats left trigger as ZL")
+
+	# Serialize / deserialize round-trip
+	var ser := SettingsManager.serialize()
+	SettingsManager.reset_gamepad_bindings()
+	runner._assert(SettingsManager.get_gamepad_display("attack", InputDeviceTracker.DEVICE_XBOX) == "(X)", "reset_gamepad_bindings restores default attack (X)")
+	SettingsManager.deserialize(ser)
+	SettingsManager._apply_gamepad_bindings()
+	runner._assert(SettingsManager.get_gamepad_display("attack", InputDeviceTracker.DEVICE_XBOX) == "(Y)" and SettingsManager.get_gamepad_display("dash", InputDeviceTracker.DEVICE_XBOX) == "LT", "gamepad_bindings round-trips through serialize/deserialize")
+
+	# Auto-switching prompts across Keyboard / Xbox / PlayStation / Switch
+	var sig_count := [0]
+	var cb := func(_d: String): sig_count[0] += 1
+	InputDeviceTracker.device_changed.connect(cb)
+	var kev := InputEventKey.new()
+	kev.pressed = true
+	kev.physical_keycode = KEY_J
+	InputDeviceTracker.current_device = InputDeviceTracker.DEVICE_XBOX
+	InputDeviceTracker._input(kev)
+	runner._assert(InputDeviceTracker.current_device == InputDeviceTracker.DEVICE_KEYBOARD and sig_count[0] >= 1, "Pressing keyboard key auto-switches device to KEYBOARD")
+	var bev := InputEventJoypadButton.new()
+	bev.pressed = true
+	bev.button_index = JOY_BUTTON_A
+	InputDeviceTracker._input(bev)
+	runner._assert(InputDeviceTracker.is_gamepad() and InputDeviceTracker.get_prompt("attack") == "(Y)", "Joypad input auto-switches device and prompts reflect rebound gamepad key")
+	InputDeviceTracker.current_device = InputDeviceTracker.DEVICE_PLAYSTATION
+	runner._assert(InputDeviceTracker.get_modal_hint().contains("(×)") and InputDeviceTracker.get_modal_hint().contains("(○)"), "PlayStation modal hint switches to (×)/(○)")
+	InputDeviceTracker.current_device = InputDeviceTracker.DEVICE_SWITCH
+	runner._assert(InputDeviceTracker.get_modal_hint().contains("(B)") and InputDeviceTracker.get_modal_hint().contains("(A)"), "Switch modal hint switches to (B)/(A)")
+	InputDeviceTracker.device_changed.disconnect(cb)
+
+	var pui := PauseUI.new()
+	runner.add_child(pui)
+	runner._assert(pui._bind_kb_btn != null and pui._bind_pad_btn != null and pui._rebind_btns.size() == 9, "PauseUI exposes KB/Gamepad mode toggle and 9 rebind buttons")
+	pui.queue_free()
+
+	InputDeviceTracker.current_device = saved_dev
+	SettingsManager.deserialize(saved_s)
+	SettingsManager._apply_key_bindings()
+	SettingsManager._apply_gamepad_bindings()

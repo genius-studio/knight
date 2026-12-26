@@ -25,6 +25,10 @@ func _ready() -> void:
 		if visible and not _last_choices.is_empty():
 			open_choices(_last_choices)
 	)
+	InputDeviceTracker.device_changed.connect(func(_d):
+		if _hint_lbl != null:
+			_hint_lbl.text = InputDeviceTracker.get_modal_hint()
+	)
 
 
 func _build_ui() -> void:
@@ -69,7 +73,7 @@ func _build_ui() -> void:
 	close_wrap.add_child(_close_btn)
 
 	_hint_lbl = Label.new()
-	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
+	_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint_lbl.add_theme_font_size_override("font_size", 14)
 	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.88, 0.80))
@@ -93,7 +97,7 @@ func open_choices(choices: Array) -> void:
 	_title_lbl.text = LocaleManager.t("ui.relic.title", "CHOOSE A SPIRIT RELIC")
 	_close_btn.text = LocaleManager.t("ui.relic.cancel_btn", "Leave for Now")
 	_close_btn.visible = true
-	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
+	_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 	for c in _cards_row.get_children():
 		_cards_row.remove_child(c)
 		c.queue_free()
@@ -192,7 +196,7 @@ func _open_replace_view(new_relic_id: String) -> void:
 	_in_replace_view = true
 	_close_btn.visible = false
 	_title_lbl.text = LocaleManager.t("ui.relic.full_title", "RELIC SLOTS FULL (6/6) — REPLACE OR SALVAGE")
-	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Back")
+	_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 	for c in _cards_row.get_children():
 		_cards_row.remove_child(c)
 		c.queue_free()

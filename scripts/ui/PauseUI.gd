@@ -30,6 +30,9 @@ var _spd_lbl: Label
 var _shake_lbl: Label
 var _hitstop_lbl: Label
 var _rebind_title_lbl: Label
+var _bind_mode: String = "keyboard"
+var _bind_kb_btn: Button
+var _bind_pad_btn: Button
 var _reset_keys_btn: Button
 var _rebind_btns: Dictionary = {}
 var _rebinding_action: String = ""
@@ -72,12 +75,37 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var kev := event as InputEventKey
-		if kev.physical_keycode != KEY_ESCAPE and kev.physical_keycode != 0:
+		if kev.physical_keycode == KEY_ESCAPE:
+			_rebinding_action = ""
+			_update_locale_text()
+			get_viewport().set_input_as_handled()
+			return
+		if _bind_mode == "keyboard" and kev.physical_keycode != 0:
 			SettingsManager.rebind_key(_rebinding_action, int(kev.physical_keycode))
 			AudioManager.play_sfx("ui_confirm", -3.0, 0.04)
-		_rebinding_action = ""
-		_update_locale_text()
-		get_viewport().set_input_as_handled()
+			_rebinding_action = ""
+			_update_locale_text()
+			get_viewport().set_input_as_handled()
+			return
+	if _bind_mode == "gamepad":
+		if event is InputEventJoypadButton and event.pressed:
+			var bev := event as InputEventJoypadButton
+			if bev.button_index != JOY_BUTTON_START:
+				SettingsManager.rebind_gamepad(_rebinding_action, { "type": "button", "index": int(bev.button_index) })
+				AudioManager.play_sfx("ui_confirm", -3.0, 0.04)
+			_rebinding_action = ""
+			_update_locale_text()
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventJoypadMotion:
+			var mev := event as InputEventJoypadMotion
+			if (mev.axis == JOY_AXIS_TRIGGER_LEFT or mev.axis == JOY_AXIS_TRIGGER_RIGHT) and mev.axis_value > 0.55:
+				SettingsManager.rebind_gamepad(_rebinding_action, { "type": "axis", "axis": int(mev.axis), "dir": 1 })
+				AudioManager.play_sfx("ui_confirm", -3.0, 0.04)
+				_rebinding_action = ""
+				_update_locale_text()
+				get_viewport().set_input_as_handled()
+				return
 
 
 func _build_ui() -> void:
@@ -91,7 +119,7 @@ func _build_ui() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(680, 510)
+	panel.custom_minimum_size = Vector2(680, 560)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.04, 0.11, 0.17, 0.96)
 	st.border_color = Color(0.45, 0.96, 0.90, 0.85)
@@ -197,6 +225,31 @@ func _build_ui() -> void:
 	_controls_page.add_theme_constant_override("separation", 10)
 	vb.add_child(_controls_page)
 
+	var mode_row := HBoxContainer.new()
+	mode_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	mode_row.add_theme_constant_override("separation", 12)
+	_controls_page.add_child(mode_row)
+
+	_bind_kb_btn = Button.new()
+	_bind_kb_btn.custom_minimum_size = Vector2(180, 32)
+	_bind_kb_btn.pressed.connect(func():
+		_bind_mode = "keyboard"
+		_rebinding_action = ""
+		AudioManager.play_sfx("ui_move", -3.0, 0.04)
+		_update_locale_text()
+	)
+	mode_row.add_child(_bind_kb_btn)
+
+	_bind_pad_btn = Button.new()
+	_bind_pad_btn.custom_minimum_size = Vector2(180, 32)
+	_bind_pad_btn.pressed.connect(func():
+		_bind_mode = "gamepad"
+		_rebinding_action = ""
+		AudioManager.play_sfx("ui_move", -3.0, 0.04)
+		_update_locale_text()
+	)
+	mode_row.add_child(_bind_pad_btn)
+
 	_rebind_title_lbl = Label.new()
 	_rebind_title_lbl.add_theme_font_size_override("font_size", 15)
 	_rebind_title_lbl.add_theme_color_override("font_color", Color(0.64, 0.96, 1.0))
@@ -205,12 +258,12 @@ func _build_ui() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("v_separation", 7)
 	_controls_page.add_child(grid)
-	for act in ["attack", "pogo_attack", "jump", "dash", "skill", "heal", "interact"]:
+	for act in ["attack", "pogo_attack", "jump", "dash", "skill", "heal", "interact", "swap_weapon", "toggle_map"]:
 		var b := Button.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(200, 36)
+		b.custom_minimum_size = Vector2(200, 34)
 		b.pressed.connect(func():
 			_rebinding_action = act
 			_update_locale_text()
@@ -220,9 +273,12 @@ func _build_ui() -> void:
 
 	_reset_keys_btn = Button.new()
 	_reset_keys_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_reset_keys_btn.custom_minimum_size = Vector2(200, 36)
+	_reset_keys_btn.custom_minimum_size = Vector2(200, 34)
 	_reset_keys_btn.pressed.connect(func():
-		SettingsManager.reset_key_bindings()
+		if _bind_mode == "gamepad":
+			SettingsManager.reset_gamepad_bindings()
+		else:
+			SettingsManager.reset_key_bindings()
 		AudioManager.play_sfx("ui_move", -3.0, 0.04)
 	)
 	grid.add_child(_reset_keys_btn)
@@ -436,8 +492,31 @@ func _update_locale_text() -> void:
 	_spd_lbl.text = LocaleManager.t("ui.pause.assist_spd", "Foe Speed")
 	_shake_lbl.text = LocaleManager.t("ui.pause.assist_shake", "Shake")
 	_hitstop_lbl.text = LocaleManager.t("ui.pause.assist_hitstop", "Hitstop")
-	_rebind_title_lbl.text = LocaleManager.t("ui.pause.rebind_title", "Keybindings")
-	_reset_keys_btn.text = LocaleManager.t("ui.pause.rebind_reset", "Reset Keys")
+	if _bind_kb_btn != null and _bind_pad_btn != null:
+		_bind_kb_btn.text = LocaleManager.t("ui.pause.bind_mode_kb", "Keyboard")
+		_bind_pad_btn.text = LocaleManager.t("ui.pause.bind_mode_pad", "Gamepad")
+		var active_c := Color(0.98, 0.88, 0.56)
+		var idle_c := Color(0.76, 0.86, 0.88)
+		_bind_kb_btn.add_theme_color_override("font_color", active_c if _bind_mode == "keyboard" else idle_c)
+		_bind_pad_btn.add_theme_color_override("font_color", active_c if _bind_mode == "gamepad" else idle_c)
+		var bm_active := StyleBoxFlat.new()
+		bm_active.bg_color = Color(0.08, 0.22, 0.30, 0.96)
+		bm_active.border_color = Color(0.94, 0.82, 0.48, 0.96)
+		bm_active.set_border_width_all(2)
+		bm_active.set_corner_radius_all(6)
+		var bm_idle := StyleBoxFlat.new()
+		bm_idle.bg_color = Color(0.03, 0.08, 0.14, 0.85)
+		bm_idle.border_color = Color(0.32, 0.56, 0.62, 0.45)
+		bm_idle.set_border_width_all(1)
+		bm_idle.set_corner_radius_all(6)
+		_bind_kb_btn.add_theme_stylebox_override("normal", bm_active if _bind_mode == "keyboard" else bm_idle)
+		_bind_pad_btn.add_theme_stylebox_override("normal", bm_active if _bind_mode == "gamepad" else bm_idle)
+	if _bind_mode == "gamepad":
+		_rebind_title_lbl.text = LocaleManager.t("ui.pause.rebind_title_gamepad", "Gamepad Bindings")
+		_reset_keys_btn.text = LocaleManager.t("ui.pause.rebind_reset_gamepad", "Reset Gamepad")
+	else:
+		_rebind_title_lbl.text = LocaleManager.t("ui.pause.rebind_title", "Keybindings")
+		_reset_keys_btn.text = LocaleManager.t("ui.pause.rebind_reset", "Reset Keys")
 	_lang_btn.text = LocaleManager.t("ui.pause.language", "Language: English")
 	_codex_btn.text = LocaleManager.t("ui.pause.codex_btn", "Codex, Skins & Ascension")
 	_resume_btn.text = LocaleManager.t("ui.pause.resume", "Resume")
@@ -446,14 +525,19 @@ func _update_locale_text() -> void:
 		_title_btn.text = LocaleManager.t("ui.pause.return_title", "Main Menu")
 	_quit_btn.text = LocaleManager.t("ui.pause.quit", "Quit Game")
 
+	var pad_dev := InputDeviceTracker.current_device if InputDeviceTracker.is_gamepad() else InputDeviceTracker.DEVICE_XBOX
 	for act in _rebind_btns.keys():
 		var act_s := String(act)
 		var btn := _rebind_btns[act_s] as Button
 		if _rebinding_action == act_s:
-			btn.text = LocaleManager.t("ui.pause.rebind_press", "Press key...")
+			if _bind_mode == "gamepad":
+				btn.text = LocaleManager.t("ui.pause.rebind_press_gamepad", "Press button...")
+			else:
+				btn.text = LocaleManager.t("ui.pause.rebind_press", "Press key...")
 		else:
 			var act_label := LocaleManager.t("ui.pause.act_" + act_s, act_s.capitalize())
-			btn.text = "%s: %s" % [act_label, SettingsManager.get_key_display(act_s)]
+			var disp := SettingsManager.get_gamepad_display(act_s, pad_dev) if _bind_mode == "gamepad" else SettingsManager.get_key_display(act_s)
+			btn.text = "%s: %s" % [act_label, disp]
 
 	var t := InputDeviceTracker
 	_controls_lbl.text = LocaleManager.tf("ui.pause.controls_card", [
@@ -474,6 +558,7 @@ func _update_locale_text() -> void:
 
 func open_pause() -> void:
 	_rebinding_action = ""
+	_bind_mode = "gamepad" if InputDeviceTracker.is_gamepad() else "keyboard"
 	_update_locale_text()
 	visible = true
 	_resume_btn.grab_focus()

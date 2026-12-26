@@ -17,6 +17,10 @@ func _ready() -> void:
 	visible = false
 	_build_ui()
 	LocaleManager.locale_changed.connect(func(_l): _rebuild_cards())
+	InputDeviceTracker.device_changed.connect(func(_d):
+		if _hint_lbl != null:
+			_hint_lbl.text = InputDeviceTracker.get_modal_hint()
+	)
 
 
 func _build_ui() -> void:
@@ -64,7 +68,7 @@ func _build_ui() -> void:
 	close_wrap.add_child(_close_btn)
 
 	_hint_lbl = Label.new()
-	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
+	_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint_lbl.add_theme_font_size_override("font_size", 14)
 	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.88, 0.80))
@@ -81,7 +85,7 @@ func _rebuild_cards() -> void:
 	if _close_btn != null:
 		_close_btn.text = LocaleManager.t("ui.scroll.cancel_btn", "Leave for Now")
 	if _hint_lbl != null:
-		_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
+		_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 	for c in _row.get_children():
 		_row.remove_child(c)
 		c.queue_free()

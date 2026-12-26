@@ -81,6 +81,13 @@ const PROMPTS := {
 
 func _ready() -> void:
 	SettingsManager.bindings_changed.connect(func(): device_changed.emit(current_device))
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+
+
+func _on_joy_connection_changed(_device: int, connected: bool) -> void:
+	if not connected and is_gamepad() and Input.get_connected_joypads().is_empty():
+		current_device = DEVICE_KEYBOARD
+		device_changed.emit(current_device)
 
 
 func _input(event: InputEvent) -> void:
@@ -124,8 +131,40 @@ func get_prompt(action: String) -> String:
 			var custom := SettingsManager.get_key_display(action)
 			if custom != "":
 				return custom
+	elif is_gamepad():
+		var lookup := "pogo_attack" if action == "pogo" else action
+		if SettingsManager.GAMEPAD_REBINDABLE_ACTIONS.has(lookup):
+			var g_lbl := SettingsManager.get_gamepad_display(lookup, current_device)
+			if g_lbl != "":
+				return g_lbl
 	var table: Dictionary = PROMPTS.get(current_device, PROMPTS[DEVICE_KEYBOARD])
 	return String(table.get(action, action.to_upper()))
+
+
+func get_modal_hint(include_back: bool = true) -> String:
+	var nav := "WASD"
+	var confirm := "K"
+	var back := "L"
+	match current_device:
+		DEVICE_XBOX:
+			nav = "LS/D-Pad"
+			confirm = "(A)"
+			back = "(B)"
+		DEVICE_PLAYSTATION:
+			nav = "LS/D-Pad"
+			confirm = "(×)"
+			back = "(○)"
+		DEVICE_SWITCH:
+			nav = "LS/D-Pad"
+			confirm = "(B)"
+			back = "(A)"
+		DEVICE_TOUCH:
+			nav = LocaleManager.t("ui.hud.device_touch", "Touch")
+			confirm = "Tap"
+			back = "Back"
+	if include_back:
+		return LocaleManager.tf("ui.common.hint_modal_fmt", [nav, confirm, back], "%s: Navigate  •  %s: Confirm  •  %s: Back")
+	return LocaleManager.tf("ui.common.hint_choose_fmt", [nav, confirm], "%s: Select  •  %s: Confirm")
 
 
 func is_gamepad() -> bool:
