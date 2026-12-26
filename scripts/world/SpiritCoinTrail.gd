@@ -11,6 +11,7 @@ var state: TrailState = TrailState.IDLE
 
 var _remaining_time: float = 0.0
 var _collected_mask: Array[bool] = []
+var _ever_collected: Array[bool] = []
 var _collected_count: int = 0
 var _player_ref: Player = null
 var _pulse: float = 0.0
@@ -78,6 +79,10 @@ func _start_trail() -> void:
 	_remaining_time = time_limit
 	_collected_count = 0
 	_collected_mask.clear()
+	if _ever_collected.size() != coin_offsets.size():
+		_ever_collected.clear()
+		for _i in range(coin_offsets.size()):
+			_ever_collected.append(false)
 	for _i in range(coin_offsets.size()):
 		_collected_mask.append(false)
 	if _player_ref != null and is_instance_valid(_player_ref):
@@ -111,7 +116,9 @@ func _physics_process(delta: float) -> void:
 func _collect_coin(idx: int, world_pos: Vector2) -> void:
 	_collected_mask[idx] = true
 	_collected_count += 1
-	GameState.add_motes(motes_per_coin)
+	if idx >= 0 and idx < _ever_collected.size() and not _ever_collected[idx]:
+		_ever_collected[idx] = true
+		GameState.add_motes(motes_per_coin)
 	const PENTA_SEMITONES: Array[float] = [0.0, 2.0, 4.0, 7.0, 9.0, 12.0, 14.0, 16.0, 19.0, 21.0]
 	var semi: float = PENTA_SEMITONES[mini(_collected_count - 1, PENTA_SEMITONES.size() - 1)]
 	var ascending_pitch := pow(2.0, semi / 12.0)

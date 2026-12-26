@@ -100,10 +100,16 @@ def lowpass(samples: list[float], alpha: float, circular: bool = False) -> list[
     return out
 
 
-def highpass(samples: list[float], alpha: float = 0.985) -> list[float]:
+def highpass(samples: list[float], alpha: float = 0.985, circular: bool = False) -> list[float]:
     out = [0.0] * len(samples)
     prev_x = 0.0
     prev_y = 0.0
+    if circular and samples:
+        warm = min(len(samples), 4096)
+        for x in samples[-warm:]:
+            y = alpha * (prev_y + x - prev_x)
+            prev_x = x
+            prev_y = y
     for i, x in enumerate(samples):
         y = alpha * (prev_y + x - prev_x)
         out[i] = y
@@ -811,8 +817,8 @@ def gen_ambient_glimmerwood() -> None:
     rng = random.Random(det_seed("ambient_glimmerwood"))
     wind_l = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.045, circular=True)
     wind_r = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.045, circular=True)
-    brook_l = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.16, circular=True), 0.96)
-    brook_r = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.16, circular=True), 0.96)
+    brook_l = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.16, circular=True), 0.96, circular=True)
+    brook_r = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.16, circular=True), 0.96, circular=True)
     L, R = [0.0] * n, [0.0] * n
     for i in range(n):
         t = i / SR
@@ -833,20 +839,21 @@ def gen_ambient_conservatory() -> None:
     dur = 16.0
     n = int(SR * dur)
     rng = random.Random(det_seed("ambient_conservatory"))
-    air_l = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.14, circular=True), 0.965)
-    air_r = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.14, circular=True), 0.965)
+    air_l = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.14, circular=True), 0.965, circular=True)
+    air_r = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.14, circular=True), 0.965, circular=True)
     L, R = [0.0] * n, [0.0] * n
     freqs = [(739.99, 0.032, 0.0), (880.00, 0.024, 1.6), (1108.73, 0.020, 3.1)]  # F#5, A5, C#6
+    q_freqs = [(round(f * dur) / dur, round(f * 1.0018 * dur) / dur, amp, ph) for f, amp, ph in freqs]
     for i in range(n):
         t = i / SR
         mod_l = 0.58 + 0.42 * math.sin(2.0 * math.pi * t / dur)
         mod_r = 0.58 + 0.42 * math.sin(2.0 * math.pi * t / dur + 1.8)
         sh_l = 0.0
         sh_r = 0.0
-        for f, amp, ph in freqs:
+        for f_l, f_r, amp, ph in q_freqs:
             w = 0.55 + 0.45 * math.sin(2.0 * math.pi * 2.0 * t / dur + ph)
-            sh_l += math.sin(2.0 * math.pi * f * t + ph) * amp * w
-            sh_r += math.sin(2.0 * math.pi * (f * 1.0018) * t + ph + 0.7) * amp * w
+            sh_l += math.sin(2.0 * math.pi * f_l * t + ph) * amp * w
+            sh_r += math.sin(2.0 * math.pi * f_r * t + ph + 0.7) * amp * w
         L[i] = air_l[i] * 0.72 * mod_l + sh_l
         R[i] = air_r[i] * 0.72 * mod_r + sh_r
     for t_s, freq, pan in [(1.5, 1479.98, 0.72), (6.4, 1108.73, 0.25), (11.2, 1760.00, 0.62)]:
@@ -863,8 +870,8 @@ def gen_ambient_ashen_spire() -> None:
     rng = random.Random(det_seed("ambient_ashen_spire"))
     rum_l = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.022, circular=True)
     rum_r = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.022, circular=True)
-    wind_l = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.09, circular=True), 0.975)
-    wind_r = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.09, circular=True), 0.975)
+    wind_l = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.09, circular=True), 0.975, circular=True)
+    wind_r = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.09, circular=True), 0.975, circular=True)
     L, R = [0.0] * n, [0.0] * n
     for i in range(n):
         t = i / SR

@@ -88,6 +88,7 @@ var _dive_timer: float = 0.0
 var _dive_windup_timer: float = 0.0
 var _attack_buffer: float = 0.0
 var _pogo_buffer: float = 0.0
+var _joy_axis_held: Dictionary = {}
 var _dash_buffer: float = 0.0
 var _skill_buffer: float = 0.0
 var _last_buf_ms: int = 0
@@ -142,18 +143,36 @@ func _ready() -> void:
 	)
 
 
+func _is_action_rising_edge(event: InputEvent, action: String) -> bool:
+	if event is InputEventJoypadMotion:
+		var now_pressed := Input.is_action_pressed(action)
+		var was_pressed := bool(_joy_axis_held.get(action, false))
+		_joy_axis_held[action] = now_pressed
+		return now_pressed and not was_pressed
+	if event is InputEventKey and (event as InputEventKey).echo:
+		return false
+	return event.is_action_pressed(action)
+
+
+func _clear_active_cyclone() -> void:
+	_cyclone_timer = 0.0
+	if _active_cyclone != null and is_instance_valid(_active_cyclone):
+		_active_cyclone.queue_free()
+	_active_cyclone = null
+
+
 func _input(event: InputEvent) -> void:
 	if _dead or not controls_enabled or get_tree().paused:
 		return
-	if event.is_action_pressed("attack"):
+	if _is_action_rising_edge(event, "attack"):
 		_attack_buffer = 0.14
-	if event.is_action_pressed("pogo_attack"):
+	if _is_action_rising_edge(event, "pogo_attack"):
 		_pogo_buffer = 0.14
-	if event.is_action_pressed("dash"):
+	if _is_action_rising_edge(event, "dash"):
 		_dash_buffer = 0.14
-	if event.is_action_pressed("skill"):
+	if _is_action_rising_edge(event, "skill"):
 		_skill_buffer = 0.14
-	if event.is_action_pressed("jump") and not Input.is_action_pressed("move_down"):
+	if _is_action_rising_edge(event, "jump") and not (is_on_floor() and Input.is_action_pressed("move_down")):
 		_jump_buffer = JUMP_BUFFER_TIME
 
 
@@ -183,8 +202,8 @@ func reset_for_room(spawn_pos: Vector2) -> void:
 	_active_slash.clear()
 	_active_slash_timer = 0.0
 	_active_slash_hit_ids.clear()
-	_active_cyclone = null
-	_cyclone_timer = 0.0
+	_joy_axis_held.clear()
+	_clear_active_cyclone()
 	_dash_momentum_timer = 0.0
 	_dash_momentum_vx = 0.0
 	_is_focusing = false
@@ -687,8 +706,7 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 		_attack_cooldown = minf(_attack_cooldown, 0.06)
 		GameState.run_dash_cancels += 1
 		DebugLogger.log_event("player_dash_cancel", { "room_id": GameState.current_room_id })
-	_cyclone_timer = 0.0
-	_active_cyclone = null
+	_clear_active_cyclone()
 	_is_dashing = true
 	_dash_timer = DASH_DURATION
 	_dash_cooldown = float(mods["dash_cooldown"])
@@ -1139,8 +1157,7 @@ func _apply_spell_ward(mods: Dictionary) -> void:
 func _cancel_melee_for_spell() -> void:
 	_active_slash_timer = 0.0
 	_swing_facing_lock = 0.0
-	_cyclone_timer = 0.0
-	_active_cyclone = null
+	_clear_active_cyclone()
 
 
 func _cast_vengeful_spirit(mods: Dictionary) -> void:
@@ -1284,8 +1301,7 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 	_is_focusing = false
 	_heal_hold_time = 0.0
 	_focus_hum_played = false
-	_cyclone_timer = 0.0
-	_active_cyclone = null
+	_clear_active_cyclone()
 	velocity = kb
 	AudioManager.play_sfx("player_hurt", -0.5 if is_heavy else -2.5, 0.06)
 	if camera_rig != null:

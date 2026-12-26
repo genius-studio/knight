@@ -258,12 +258,12 @@ func _build_ui() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 7)
+	grid.add_theme_constant_override("v_separation", 5)
 	_controls_page.add_child(grid)
-	for act in ["attack", "pogo_attack", "jump", "dash", "skill", "heal", "interact", "swap_weapon", "toggle_map"]:
+	for act in ["move_left", "move_right", "move_up", "move_down", "attack", "pogo_attack", "jump", "dash", "skill", "heal", "interact", "swap_weapon", "toggle_map"]:
 		var b := Button.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(200, 34)
+		b.custom_minimum_size = Vector2(200, 30)
 		b.pressed.connect(func():
 			_rebinding_action = act
 			_update_locale_text()
@@ -273,7 +273,7 @@ func _build_ui() -> void:
 
 	_reset_keys_btn = Button.new()
 	_reset_keys_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_reset_keys_btn.custom_minimum_size = Vector2(200, 34)
+	_reset_keys_btn.custom_minimum_size = Vector2(200, 30)
 	_reset_keys_btn.pressed.connect(func():
 		if _bind_mode == "gamepad":
 			SettingsManager.reset_gamepad_bindings()
@@ -529,6 +529,8 @@ func _update_locale_text() -> void:
 	for act in _rebind_btns.keys():
 		var act_s := String(act)
 		var btn := _rebind_btns[act_s] as Button
+		var is_move_act := act_s in ["move_left", "move_right", "move_up", "move_down"]
+		btn.visible = (_bind_mode == "keyboard") if is_move_act else true
 		if _rebinding_action == act_s:
 			if _bind_mode == "gamepad":
 				btn.text = LocaleManager.t("ui.pause.rebind_press_gamepad", "Press button...")

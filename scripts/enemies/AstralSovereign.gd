@@ -101,6 +101,14 @@ func is_parryable_attack() -> bool:
 	return false
 
 
+func _on_staggered() -> void:
+	_state = BossState.RECOVER
+	_state_timer = 0.65
+	_combo_step = 0
+	_telegraph_alpha = 0.0
+	velocity.x = 0.0
+
+
 func _knockback_resistance() -> float:
 	return 0.06
 
@@ -362,11 +370,14 @@ func _draw() -> void:
 			draw_colored_polygon(pts, Color(1.0, 0.84, 0.34, 0.24))
 			draw_polyline(pts, Color(1.0, 0.94, 0.62, 0.68), 2.2, true)
 
-	# Golden parryable 4-point star glint during wind-ups
-	if _telegraph_alpha > 0.05:
+	# Golden parryable 4-point star glint during wind-ups AND active parryable frames
+	if _telegraph_alpha > 0.05 or can_be_parried():
+		var g_alpha := maxf(_telegraph_alpha, 0.88 if can_be_parried() else 0.0)
 		var glint_c := Vector2(_facing * 64.0, -114.0)
-		var sz := 16.0 + _telegraph_alpha * 18.0
-		var col := Color(_telegraph_color.r, _telegraph_color.g, _telegraph_color.b, _telegraph_alpha)
+		var sz := 16.0 + g_alpha * 18.0
+		var col := Color(_telegraph_color.r, _telegraph_color.g, _telegraph_color.b, g_alpha)
+		if can_be_parried():
+			draw_arc(Vector2(0, -108.0), 68.0, 0.0, TAU, 24, Color(1.0, 0.88, 0.36, 0.68), 3.0, true)
 		draw_line(glint_c + Vector2(-sz, 0), glint_c + Vector2(sz, 0), col, 3.0)
 		draw_line(glint_c + Vector2(0, -sz), glint_c + Vector2(0, sz), col, 3.0)
-		draw_circle(glint_c, 6.0 * _telegraph_alpha, Color(1.0, 0.98, 0.88, _telegraph_alpha))
+		draw_circle(glint_c, 6.0 * g_alpha, Color(1.0, 0.98, 0.88, g_alpha))

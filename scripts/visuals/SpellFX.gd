@@ -218,16 +218,16 @@ class HowlingWraithsPillar extends Node2D:
 		var l := PointLight2D.new()
 		l.texture = GlowTextureFactory.get_radial_glow(192, 2.0)
 		l.color = Color(0.55, 0.94, 1.0, 1.0)
-		l.energy = 1.45
-		l.texture_scale = 3.4
+		l.energy = 0.95
+		l.texture_scale = 3.0
 		l.position = Vector2(0, -145)
 		add_child(l)
 
-		# 3 bold overlapping shader-driven ascending spectral flame plumes (vivid & unmistakable!)
+		# 3 overlapping shader-driven ascending spectral flame plumes (balanced contrast so silhouettes stay readable)
 		var defs := [
-			{ "x": -56.0, "y": -142.0, "sx": 1.55, "sy": 2.55, "phase": 0.6, "edge": Color(0.24, 0.66, 1.0, 1.0), "core": Color(0.86, 0.99, 1.0, 1.0), "alpha": 0.94 },
-			{ "x": 56.0, "y": -146.0, "sx": 1.55, "sy": 2.62, "phase": 4.1, "edge": Color(0.24, 0.66, 1.0, 1.0), "core": Color(0.86, 0.99, 1.0, 1.0), "alpha": 0.94 },
-			{ "x": 0.0, "y": -186.0, "sx": 2.25, "sy": 3.15, "phase": 2.3, "edge": Color(0.36, 0.72, 1.0, 1.0), "core": Color(0.95, 1.0, 1.0, 1.0), "alpha": 0.86 },
+			{ "x": -56.0, "y": -142.0, "sx": 1.55, "sy": 2.55, "phase": 0.6, "edge": Color(0.20, 0.56, 0.96, 1.0), "core": Color(0.72, 0.94, 1.0, 1.0), "alpha": 0.68 },
+			{ "x": 56.0, "y": -146.0, "sx": 1.55, "sy": 2.62, "phase": 4.1, "edge": Color(0.20, 0.56, 0.96, 1.0), "core": Color(0.72, 0.94, 1.0, 1.0), "alpha": 0.68 },
+			{ "x": 0.0, "y": -186.0, "sx": 2.25, "sy": 3.15, "phase": 2.3, "edge": Color(0.28, 0.62, 0.96, 1.0), "core": Color(0.78, 0.95, 1.0, 1.0), "alpha": 0.58 },
 		]
 		for d in defs:
 			var sp := Sprite2D.new()
@@ -236,7 +236,7 @@ class HowlingWraithsPillar extends Node2D:
 			mat.shader = load("res://shaders/spell_wisp.gdshader")
 			mat.set_shader_parameter("vertical_mode", 1.0)
 			mat.set_shader_parameter("scroll_speed", 3.8)
-			mat.set_shader_parameter("intensity", 1.55)
+			mat.set_shader_parameter("intensity", 1.12)
 			mat.set_shader_parameter("phase", float(d["phase"]))
 			mat.set_shader_parameter("color_edge", d["edge"] as Color)
 			mat.set_shader_parameter("color_core", d["core"] as Color)
@@ -264,7 +264,7 @@ class HowlingWraithsPillar extends Node2D:
 		p.scale_amount_min = 0.26
 		p.scale_amount_max = 0.66
 		p.texture = GlowTextureFactory.get_soft_dot(32)
-		p.color = Color(0.76, 0.98, 1.0, 0.95)
+		p.color = Color(0.68, 0.94, 1.0, 0.72)
 		var pmat := CanvasItemMaterial.new()
 		pmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		p.material = pmat
@@ -281,7 +281,7 @@ class HowlingWraithsPillar extends Node2D:
 		var prog := clampf(_age / 0.46, 0.0, 1.0)
 		for i in range(_plume_mats.size()):
 			_plume_mats[i].set_shader_parameter("dissolve", prog * 0.62)
-			var base_a := 0.86 if i == 2 else 0.94
+			var base_a := 0.58 if i == 2 else 0.68
 			_plumes[i].modulate.a = base_a * (1.0 - prog * prog)
 			_plumes[i].position.y -= delta * 78.0
 		if _life <= 0.0:

@@ -221,7 +221,7 @@ static func compute(state: Node) -> Dictionary:
 		"melee_scroll_mult": melee_scroll_mult,
 		"spell_scroll_mult": spell_scroll_mult * (1.0 + relic_spell_dmg_mult),
 		"rally_recovery_mult": 1.0 + float(s_lvl) * 0.18 + float(will_rank) * 0.18 + affix_rally_bonus + rally_recovery_bonus,
-		"rally_window_bonus": float(v_lvl) * 0.45 + float(will_rank) * 0.6 + rally_window_bonus_rel,
+		"rally_window_bonus": float(s_lvl) * 0.25 + float(v_lvl) * 0.45 + float(will_rank) * 0.6 + rally_window_bonus_rel,
 		"boss_dmg_mult": 1.0 + float(boss_slayer_rank) * 0.10,
 		"parry_heal": parry_heal,
 		"shadow_dash_soul_gain": shadow_dash_soul_gain,

@@ -236,9 +236,9 @@ func _build_ui() -> void:
 	_hp_label.size = Vector2(280, 24)
 	_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_hp_label.add_theme_font_size_override("font_size", 13)
-	_hp_label.add_theme_color_override("font_color", Color(0.96, 1.0, 0.99, 0.96))
-	_hp_label.add_theme_color_override("font_outline_color", Color(0.02, 0.10, 0.14, 0.92))
-	_hp_label.add_theme_constant_override("outline_size", 3)
+	_hp_label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 1.0))
+	_hp_label.add_theme_color_override("font_outline_color", Color(0.01, 0.04, 0.07, 0.98))
+	_hp_label.add_theme_constant_override("outline_size", 4)
 	hp_bg.add_child(_hp_label)
 
 	var row1 := HBoxContainer.new()
@@ -250,10 +250,10 @@ func _build_ui() -> void:
 	row1.add_child(_flasks_box)
 
 	_flask_hint_lbl = Label.new()
-	_flask_hint_lbl.add_theme_font_size_override("font_size", 11)
-	_flask_hint_lbl.add_theme_color_override("font_color", Color(0.72, 0.96, 0.84, 0.78))
-	_flask_hint_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.10, 0.88))
-	_flask_hint_lbl.add_theme_constant_override("outline_size", 2)
+	_flask_hint_lbl.add_theme_font_size_override("font_size", 12)
+	_flask_hint_lbl.add_theme_color_override("font_color", Color(0.84, 1.0, 0.90, 0.96))
+	_flask_hint_lbl.add_theme_color_override("font_outline_color", Color(0.01, 0.04, 0.08, 0.96))
+	_flask_hint_lbl.add_theme_constant_override("outline_size", 3)
 	row1.add_child(_flask_hint_lbl)
 
 	_shade_gem = Panel.new()
@@ -262,10 +262,10 @@ func _build_ui() -> void:
 	row1.add_child(_shade_gem)
 
 	_shade_hint_lbl = Label.new()
-	_shade_hint_lbl.add_theme_font_size_override("font_size", 11)
-	_shade_hint_lbl.add_theme_color_override("font_color", Color(0.82, 0.76, 1.0, 0.78))
-	_shade_hint_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.10, 0.88))
-	_shade_hint_lbl.add_theme_constant_override("outline_size", 2)
+	_shade_hint_lbl.add_theme_font_size_override("font_size", 12)
+	_shade_hint_lbl.add_theme_color_override("font_color", Color(0.90, 0.84, 1.0, 0.96))
+	_shade_hint_lbl.add_theme_color_override("font_outline_color", Color(0.01, 0.04, 0.08, 0.96))
+	_shade_hint_lbl.add_theme_constant_override("outline_size", 3)
 	row1.add_child(_shade_hint_lbl)
 
 	_motes_label = Label.new()
@@ -392,9 +392,12 @@ func _build_ui() -> void:
 	_boss_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_name_label.add_theme_font_override("font", boss_serif)
 	_boss_name_label.add_theme_font_size_override("font_size", 26)
-	_boss_name_label.add_theme_color_override("font_color", Color(0.98, 0.86, 0.62))
-	_boss_name_label.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.04, 0.96))
-	_boss_name_label.add_theme_constant_override("outline_size", 6)
+	_boss_name_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.66))
+	_boss_name_label.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.04, 0.92))
+	_boss_name_label.add_theme_constant_override("outline_size", 3)
+	_boss_name_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.01, 0.03, 0.85))
+	_boss_name_label.add_theme_constant_override("shadow_offset_x", 0)
+	_boss_name_label.add_theme_constant_override("shadow_offset_y", 2)
 	_boss_panel.add_child(_boss_name_label)
 
 	var boss_wrap := CenterContainer.new()

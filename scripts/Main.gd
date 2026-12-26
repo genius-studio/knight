@@ -247,9 +247,22 @@ func _build_title_overlay() -> void:
 	)
 	_title_layer.boss_rush_requested.connect(_start_boss_rush)
 	_title_layer.daily_requested.connect(_start_daily_run)
+	_title_layer.save_slot_changed.connect(_on_title_slot_changed)
 	_title_layer.codex_requested.connect(func(): _codex_ui.open_codex())
 	_title_layer.quit_requested.connect(func(): quit_game_cleanly(0))
 	add_child(_title_layer)
+
+
+func _on_title_slot_changed(_slot: int) -> void:
+	if not _in_title:
+		return
+	GameState.start_new_run(0, true)
+	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
+	_load_room_index(0, false)
+	_player.controls_enabled = false
+	_set_signposts_title_hidden(true)
+	if _hud != null:
+		_hud._refresh_onboarding_pill()
 
 
 func _build_fade_overlay() -> void:

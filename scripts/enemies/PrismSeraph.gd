@@ -88,6 +88,13 @@ func is_parryable_attack() -> bool:
 	return false
 
 
+func _on_staggered() -> void:
+	_state = BossState.RECOVER
+	_state_timer = 0.65
+	_telegraph_alpha = 0.0
+	velocity.x = 0.0
+
+
 func _knockback_resistance() -> float:
 	return 0.08
 

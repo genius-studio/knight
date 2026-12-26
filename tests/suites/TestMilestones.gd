@@ -520,10 +520,110 @@ static func _test_gamepad_rebind_and_device_prompts(runner: Node) -> void:
 
 	var pui := PauseUI.new()
 	runner.add_child(pui)
-	runner._assert(pui._bind_kb_btn != null and pui._bind_pad_btn != null and pui._rebind_btns.size() == 9, "PauseUI exposes KB/Gamepad mode toggle and 9 rebind buttons")
+	runner._assert(pui._bind_kb_btn != null and pui._bind_pad_btn != null and pui._rebind_btns.size() == 13, "PauseUI exposes KB/Gamepad mode toggle and 13 rebind buttons (4 move + 9 action)")
+	pui._bind_mode = "gamepad"
+	pui._update_locale_text()
+	var vis_pad := 0
+	for k in pui._rebind_btns.keys():
+		if (pui._rebind_btns[k] as Button).visible:
+			vis_pad += 1
+	pui._bind_mode = "keyboard"
+	pui._update_locale_text()
+	var vis_kb := 0
+	for k in pui._rebind_btns.keys():
+		if (pui._rebind_btns[k] as Button).visible:
+			vis_kb += 1
+	runner._assert(vis_pad == 9 and vis_kb == 13, "PauseUI shows 9 buttons in gamepad mode and 13 in keyboard mode (%d / %d)" % [vis_pad, vis_kb])
 	pui.queue_free()
 
 	InputDeviceTracker.current_device = saved_dev
 	SettingsManager.deserialize(saved_s)
 	SettingsManager._apply_key_bindings()
 	SettingsManager._apply_gamepad_bindings()
+
+
+static func _test_r4_critic_p1_fixes(runner: Node) -> void:
+	print("[27] R4 Critic P1 Fixes: CoinTrail Exploit, Rally Window, Boss Stagger, Trigger Jitter & Slot Signal")
+	# 1. SpiritCoinTrail prevents infinite timeout mote farming
+	var saved_run_motes := GameState.run_motes
+	var trail := SpiritCoinTrail.new()
+	trail.setup([Vector2(0, 0), Vector2(100, 0)], 10.0, 12)
+	runner.add_child(trail)
+	trail._start_trail()
+	trail._collect_coin(0, Vector2.ZERO)
+	var after_first := GameState.run_motes
+	trail._reset_trail()
+	trail._start_trail()
+	trail._collect_coin(0, Vector2.ZERO)
+	runner._assert(after_first == saved_run_motes + 12 and GameState.run_motes == after_first, "SpiritCoinTrail prevents duplicate mote farming across timeout resets")
+	trail.queue_free()
+	GameState.run_motes = saved_run_motes
+
+	# 2. iron_will upgrade rally_window_bonus wired into GameState.take_damage()
+	var saved_meta := GameState.serialize_meta()
+	var saved_hp := GameState.hp
+	var saved_max := GameState.max_hp
+	var saved_osp := GameState._osp_ready
+	GameState.upgrade_ranks["iron_will"] = 2
+	GameState.max_hp = 100.0
+	GameState.hp = 100.0
+	GameState._osp_ready = true
+	GameState.take_damage(10.0, "test")
+	runner._assert(GameState.rally_timer >= GameState.RALLY_WINDOW_SEC + 1.19, "iron_will rank 2 extends rally_timer via rally_window_bonus (%.2f)" % GameState.rally_timer)
+	GameState.deserialize_meta(saved_meta)
+	GameState.max_hp = saved_max
+	GameState.hp = saved_hp
+	GameState._osp_ready = saved_osp
+
+	# 3. Bosses & VoidReaver implement _on_staggered() leaving attack state
+	var et := EclipseTwin.new()
+	runner.add_child(et)
+	et._state = EclipseTwin.BossState.DASH
+	et._chains_left = 2
+	et.apply_stagger(1.0)
+	runner._assert(not et.can_be_parried() and et._state == EclipseTwin.BossState.RECOVER and et._chains_left == 0, "EclipseTwin stagger exits DASH and clears chains_left")
+	et.queue_free()
+
+	var asov := AstralSovereign.new()
+	runner.add_child(asov)
+	asov._state = AstralSovereign.BossState.COMBO
+	asov._combo_step = 2
+	asov.apply_stagger(1.0)
+	runner._assert(not asov.can_be_parried() and asov._state == AstralSovereign.BossState.RECOVER and asov._combo_step == 0, "AstralSovereign stagger exits COMBO and clears combo_step")
+	asov.queue_free()
+
+	var vr := VoidReaver.new()
+	runner.add_child(vr)
+	vr._state = VoidReaver.State.REAP
+	vr.apply_stagger(1.0)
+	runner._assert(not vr.can_be_parried() and vr._state == VoidReaver.State.RECOVER, "VoidReaver stagger exits REAP into RECOVER")
+	vr.queue_free()
+
+	# 4. Player analog rising edge & midair Down+Jump preservation
+	var pl := Player.new()
+	runner.add_child(pl)
+	pl.controls_enabled = true
+	var fake_motion := InputEventJoypadMotion.new()
+	fake_motion.axis = JOY_AXIS_TRIGGER_RIGHT
+	fake_motion.axis_value = 0.8
+	Input.action_press("dash", 0.8)
+	var first_edge := pl._is_action_rising_edge(fake_motion, "dash")
+	var second_edge := pl._is_action_rising_edge(fake_motion, "dash")
+	Input.action_release("dash")
+	var reset_edge := pl._is_action_rising_edge(fake_motion, "dash")
+	runner._assert(first_edge and not second_edge and not reset_edge, "Analog trigger rising-edge blocks jitter refills")
+	Input.action_press("move_down")
+	var j_ev := InputEventKey.new()
+	j_ev.pressed = true
+	j_ev.physical_keycode = KEY_K
+	pl._jump_buffer = 0.0
+	pl._input(j_ev)
+	Input.action_release("move_down")
+	runner._assert(pl._jump_buffer > 0.0, "Holding Down while airborne preserves jump buffer")
+	pl.queue_free()
+
+	# 5. TitleScreenUI emits save_slot_changed
+	var t := TitleScreenUI.new()
+	runner.add_child(t)
+	runner._assert(t.has_signal("save_slot_changed"), "TitleScreenUI exposes save_slot_changed signal")
+	t.queue_free()

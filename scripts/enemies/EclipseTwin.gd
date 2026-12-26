@@ -118,6 +118,14 @@ func is_parryable_attack() -> bool:
 	return _state == BossState.DASH or (_state == BossState.TELEGRAPH_DASH and _state_timer < 0.15)
 
 
+func _on_staggered() -> void:
+	_state = BossState.RECOVER
+	_state_timer = 0.65
+	_chains_left = 0
+	_telegraph_alpha = 0.0
+	velocity.x = 0.0
+
+
 func _knockback_resistance() -> float:
 	return 0.08
 

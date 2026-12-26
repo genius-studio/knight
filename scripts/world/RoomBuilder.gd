@@ -550,7 +550,8 @@ static func _build_solid_block(
 		var sides: Array[float] = [-1.0, 1.0]
 		for side in sides:
 			var sx: float = x if side < 0.0 else (x + w)
-			var is_flush := false
+			var exposed_top: float = y + 6.0
+			var exposed_bottom: float = y + h
 			for os in all_solids:
 				if not (os is Dictionary):
 					continue
@@ -561,25 +562,29 @@ static func _build_solid_block(
 				var oh := float(od.get("h", 0.0))
 				if is_equal_approx(ox, x) and is_equal_approx(oy, y) and is_equal_approx(ow, w) and is_equal_approx(oh, h):
 					continue
-				var vert_overlap := oy < (y + h - 12.0) and (oy + oh) > (y + 12.0)
-				if not vert_overlap:
-					continue
 				var other_edge: float = (ox + ow) if side < 0.0 else ox
-				if absf(other_edge - sx) <= 16.0:
-					is_flush = true
+				if absf(other_edge - sx) > 16.0:
+					continue
+				if oy <= exposed_top + 12.0 and (oy + oh) >= exposed_bottom - 12.0:
+					exposed_bottom = exposed_top
 					break
-			if is_flush:
+				if oy > exposed_top + 12.0 and oy < exposed_bottom:
+					exposed_bottom = minf(exposed_bottom, oy + 6.0)
+				elif (oy + oh) > exposed_top and (oy + oh) < exposed_bottom - 12.0:
+					exposed_top = maxf(exposed_top, oy + oh - 6.0)
+			var span_h: float = exposed_bottom - exposed_top
+			if span_h < 24.0:
 				continue
 			var pts := PackedVector2Array()
-			pts.append(Vector2(sx, y + 6.0))
-			var steps := maxi(3, int(h / 44.0))
+			pts.append(Vector2(sx, exposed_top))
+			var steps := maxi(3, int(span_h / 44.0))
 			for si in range(steps + 1):
-				var sy: float = y + (h * float(si) / float(steps))
+				var sy: float = exposed_top + (span_h * float(si) / float(steps))
 				var bulge: float = side * side_rng.randf_range(8.0, 22.0) * (1.0 - absf((float(si) / float(steps)) - 0.35) * 0.45)
 				pts.append(Vector2(sx + bulge, sy))
-			pts.append(Vector2(sx, y + h))
-			pts.append(Vector2(sx - side * 14.0, y + h))
-			pts.append(Vector2(sx - side * 14.0, y + 6.0))
+			pts.append(Vector2(sx, exposed_bottom))
+			pts.append(Vector2(sx - side * 14.0, exposed_bottom))
+			pts.append(Vector2(sx - side * 14.0, exposed_top))
 			var cpoly := Polygon2D.new()
 			cpoly.polygon = pts
 			if cliff_tex != null:

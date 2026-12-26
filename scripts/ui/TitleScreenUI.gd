@@ -4,6 +4,7 @@ extends CanvasLayer
 signal begin_requested
 signal boss_rush_requested
 signal daily_requested
+signal save_slot_changed(slot: int)
 signal codex_requested
 signal quit_requested
 
@@ -132,6 +133,7 @@ func _build_ui() -> void:
 		var next_slot := (SettingsManager.active_save_slot % 3) + 1
 		GameState.switch_save_slot(next_slot)
 		_slot_btn.text = LocaleManager.tf("ui.title.slot_btn_fmt", [SettingsManager.active_save_slot], "Save Slot %d / 3")
+		save_slot_changed.emit(next_slot)
 	)
 	btns.add_child(_slot_btn)
 

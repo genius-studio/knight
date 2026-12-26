@@ -63,6 +63,13 @@ func is_parryable_attack() -> bool:
 	return _state == State.REAP or (_state == State.TELEGRAPH_REAP and _state_timer < 0.15)
 
 
+func _on_staggered() -> void:
+	_state = State.RECOVER
+	_state_timer = 0.65
+	_telegraph_alpha = 0.0
+	velocity.x = 0.0
+
+
 func _knockback_resistance() -> float:
 	return 0.20
 

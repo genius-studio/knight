@@ -832,6 +832,8 @@ func take_damage(amount: float, source: String = "unknown") -> bool:
 
 	var s_lvl := int(scrolls.get("survival", 0))
 	var rally_ratio := minf(0.96, 0.85 + float(s_lvl) * 0.03)
+	var mods := get_stat_modifiers()
+	var rally_win_dur := RALLY_WINDOW_SEC + float(mods.get("rally_window_bonus", 0.0))
 
 	# One-Shot Protection (Dead Cells-inspired): non-cursed lethal hit from >= 25% HP clamps to 1 HP once
 	if _osp_ready and hp >= max_hp * OSP_HP_THRESHOLD and (hp - scaled_dmg) <= 0.0:
@@ -840,7 +842,7 @@ func take_damage(amount: float, source: String = "unknown") -> bool:
 		_osp_ready = false
 		run_osp_triggers += 1
 		rally_hp = minf(max_hp - hp, rally_hp + maxf(0.0, pre_hp - 1.0) * rally_ratio)
-		rally_timer = RALLY_WINDOW_SEC + float(s_lvl) * 0.25 + float(scrolls.get("vitality_surge", 0)) * 0.45
+		rally_timer = rally_win_dur
 		kill_streak = 0
 		streak_changed.emit(kill_streak)
 		hp_changed.emit(hp, max_hp)
@@ -865,7 +867,7 @@ func take_damage(amount: float, source: String = "unknown") -> bool:
 		DebugLogger.log_event("phoenix_revive", { "hp_after": hp, "room_id": current_room_id })
 		return false
 	rally_hp = minf(max_hp - hp, rally_hp + actual * rally_ratio)
-	rally_timer = RALLY_WINDOW_SEC + float(s_lvl) * 0.25 + float(scrolls.get("vitality_surge", 0)) * 0.45
+	rally_timer = rally_win_dur
 	kill_streak = 0
 	streak_changed.emit(kill_streak)
 	hp_changed.emit(hp, max_hp)
