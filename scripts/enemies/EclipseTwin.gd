@@ -262,7 +262,7 @@ func _physics_process(delta: float) -> void:
 			if is_on_floor() or _state_timer <= 0.0:
 				if player_ref != null and player_ref.camera_rig != null:
 					player_ref.camera_rig.add_shake(0.45, Vector2.DOWN)
-				AudioManager.play_sfx("slam_impact", -2.5, 0.12 if is_umbra else -0.04)
+				AudioManager.play_sfx("slam_impact", -2.5, 0.04, 1.12 if is_umbra else 0.96)
 				_spawn_floor_waves()
 				_state = BossState.RECOVER
 				_state_timer = 0.58 / p_mult

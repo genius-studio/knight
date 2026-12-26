@@ -149,6 +149,8 @@ func _input(event: InputEvent) -> void:
 		_dash_buffer = 0.14
 	if event.is_action_pressed("skill"):
 		_skill_buffer = 0.14
+	if event.is_action_pressed("jump") and not Input.is_action_pressed("move_down"):
+		_jump_buffer = JUMP_BUFFER_TIME
 
 
 func reset_for_room(spawn_pos: Vector2) -> void:
@@ -250,6 +252,8 @@ func _physics_process(delta: float) -> void:
 		_dash_buffer = maxf(0.0, _dash_buffer - real_dt)
 	if _skill_buffer > 0.0:
 		_skill_buffer = maxf(0.0, _skill_buffer - real_dt)
+	if _jump_buffer > 0.0:
+		_jump_buffer = maxf(0.0, _jump_buffer - real_dt)
 
 	if _dash_cooldown > 0.0:
 		_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
@@ -428,17 +432,13 @@ func _physics_process(delta: float) -> void:
 					DebugLogger.log_event("player_spell", { "spell": "energy_wave", "soul_after": roundf(GameState.soul) })
 					_cast_vengeful_spirit(mods)
 
-		# Jump buffer & drop-through
-		if Input.is_action_just_pressed("jump"):
-			if aim_y > 0.55 and is_on_floor():
-				_drop_through_timer = 0.22
-				collision_mask = 1
-				velocity.y = 140.0
-				position.y += 4.0
-			else:
-				_jump_buffer = JUMP_BUFFER_TIME
-		else:
-			_jump_buffer = maxf(0.0, _jump_buffer - delta)
+		# Jump buffer & drop-through (jump press buffered in _input across hitstop)
+		if Input.is_action_just_pressed("jump") and aim_y > 0.55 and is_on_floor():
+			_drop_through_timer = 0.22
+			collision_mask = 1
+			velocity.y = 140.0
+			position.y += 4.0
+			_jump_buffer = 0.0
 
 		if Input.is_action_just_released("jump") and velocity.y < -160.0 and not _is_dashing and not _is_diving:
 			_jump_cut_active = true
@@ -879,8 +879,9 @@ func _evaluate_active_slash() -> void:
 		var e_pos := (e as Node2D).global_position + Vector2(0, -36.0)
 		if hit_center.distance_to(e_pos) <= hit_radius + _get_enemy_hit_padding(e):
 			_active_slash_hit_ids[eid] = true
-			# Hollow Knight PARRY CLASH check (NEVER hijack down-pogo strikes!)
-			if slash_type != "down" and e.has_method("is_parryable_attack") and bool(e.is_parryable_attack()):
+			# Hollow Knight PARRY CLASH check (NEVER hijack down-pogo strikes or staggered enemies!)
+			var can_parry := bool(e.can_be_parried()) if e.has_method("can_be_parried") else (e.has_method("is_parryable_attack") and bool(e.is_parryable_attack()))
+			if slash_type != "down" and can_parry:
 				_trigger_parry(e as Node2D)
 				parried = true
 				hit_anything = true

@@ -149,7 +149,7 @@
       "survival": "生 存",
       "brutality_desc": "近战伤害 +15%\n最大生命 +5%",
       "tactics_desc": "法术与能量波伤害 +15%\n最大生命 +5%",
-      "survival_desc": "最大生命 +12%\n强化弹反与追击恢复",
+      "survival_desc": "最大生命 +12%\n强化弹反与橙血挽回",
       "tempest": "疾 风",
       "precision": "洞 察",
       "vitality_surge": "灵 泉",
@@ -241,7 +241,7 @@
     },
     "signposts": {
       "combat_basics": "%s 攻击 / 长按蓄力斩\n%s 下劈  •  %s 冲刺",
-      "spells_basics": "能量法术：%s 能量波  •  ↑+%s 升空冲击\n↓+%s 下砸冲击  •  长按 %s 长按回血",
+      "spells_basics": "能量法术：%s 能量波  •  ↑+%s 升空冲击\n↓+%s 下砸冲击  •  长按 %s 蓄力回血",
       "wall_jump_parry": "贴墙按 %s 蹬墙跳探索高台密室\n金色闪光时按 %s 拼刀弹反  •  %s 切换副武器"
     },
     "boss": {
@@ -253,8 +253,9 @@
     },
     "gamble_confirm": {
       "title": "献血祭坛",
-      "body": "牺牲当前 25% 生命值，换取一枚史诗遗物（栏满则改为 +65 微光）？",
-      "accept": "献祭生命"
+      "body": "牺牲 25% 最大生命值，换取一枚史诗遗物（栏满则改为 +65 微光）？",
+      "accept": "献祭生命",
+      "insufficient_hp": "生命值不足，无法献祭！"
     },
     "onboarding": {
       "badge_fmt": "新手引导 %d/%d  ✦  %s",
@@ -555,7 +556,7 @@
     },
     "iron_will": {
       "name": "不屈意志",
-      "desc": "每级虚血追击窗口 +0.6s，追击恢复 +18%。"
+      "desc": "每级橙血挽回窗口 +0.6s，挽回量 +18%。"
     },
     "mote_magnet": {
       "name": "微光共鸣",

@@ -262,7 +262,7 @@ func _rebuild() -> void:
 		)
 
 	if not _scroll_sold:
-		var sc := maxi(10, int(round(45.0 * disc)))
+		var sc := maxi(15, int(round(80.0 * disc)))
 		_add_row("buy_scroll", LocaleManager.t("ui.merchant.item_scroll_name"), LocaleManager.t("ui.merchant.item_scroll_desc"), GameState.get_rarity_color("epic"), sc, avail >= sc, func():
 			if _spend_run_motes(sc):
 				GameState.add_scroll("brutality")
@@ -372,7 +372,7 @@ func _add_row(row_key: String, title: String, desc: String, col: Color, cost: in
 		btn.add_theme_stylebox_override("focus", muted_foc)
 		btn.add_theme_color_override("font_color", Color(0.58, 0.62, 0.68))
 		btn.pressed.connect(func():
-			AudioManager.play_sfx("ui_move", -7.5, -0.18)
+			AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82)
 			_pulse_motes_label()
 			DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "denied_unaffordable", "item_id": row_key })
 		)

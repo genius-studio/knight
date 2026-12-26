@@ -284,12 +284,18 @@ func _build_midground_trees(room_type: String, biome: String = "glimmerwood", ro
 		tree_tint = Color(0.64, 0.70, 0.82, 0.88)
 
 	var base_y := maxf(975.0, room_height - 105.0)
+	var is_architectural_biome := (biome == "conservatory" or biome == "ashen_spire")
 	var specs := [
+		[130.0, 0.92, false],
+		[1810.0, 0.96, true],
+	] if is_architectural_biome else [
 		[160.0, 0.96, false],
 		[760.0, 1.08, true],
 		[1360.0, 0.92, false],
 		[1780.0, 1.02, true],
 	]
+	if is_architectural_biome:
+		tree_tint = tree_tint.darkened(0.28)
 	for i in range(specs.size()):
 		var spec: Array = specs[i]
 		var tx: float = spec[0]
@@ -308,8 +314,8 @@ func _build_midground_trees(room_type: String, biome: String = "glimmerwood", ro
 			sp.modulate = tree_tint
 			_mid_root.add_child(sp)
 
-		# Hanging glowing lantern blossom pod accent
-		if lantern != null and (i % 2 == 0):
+		# Hanging glowing lantern blossom pod accent (Glimmerwood forest only so gothic spires stay clean!)
+		if not is_architectural_biome and lantern != null and (i % 2 == 0):
 			var ls := Sprite2D.new()
 			ls.texture = lantern
 			ls.position = Vector2(tx + 95.0, 210.0 + float(i) * 28.0)

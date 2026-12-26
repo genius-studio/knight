@@ -260,6 +260,20 @@ func start_new_run(seed_value: int = 0, preview_only: bool = false) -> void:
 		})
 
 
+func activate_preview_run() -> void:
+	if in_run:
+		return
+	in_run = true
+	total_runs += 1
+	save_meta()
+	DebugLogger.log_event("run_start", {
+		"seed": run_seed,
+		"depth": depth,
+		"ascension": ascension_level,
+		"weapon": current_weapon_id,
+	})
+
+
 func end_run(victory: bool = false) -> void:
 	in_run = false
 	bank_motes += run_motes

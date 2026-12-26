@@ -10,6 +10,7 @@ var _tab_asc: Button
 var _scroll: ScrollContainer
 var _content: VBoxContainer
 var _close_btn: Button
+var _hint_lbl: Label
 var _active_tab: int = 0
 
 var _selected_row_key: String = ""
@@ -108,12 +109,12 @@ func _build_ui() -> void:
 	)
 	vb.add_child(_close_btn)
 
-	var hint := Label.new()
-	hint.text = LocaleManager.t("ui.common.hint_modal", "Move: Navigate  •  A / Enter: Select  •  B / Esc: Close")
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_color", Color(0.76, 0.84, 0.88, 0.78))
-	vb.add_child(hint)
+	_hint_lbl = Label.new()
+	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "Move: Navigate  •  A / Enter: Select  •  B / Esc: Close")
+	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_lbl.add_theme_font_size_override("font_size", 13)
+	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.88, 0.78))
+	vb.add_child(_hint_lbl)
 
 
 func _restore_focus(prefer_first: bool = false) -> void:
@@ -193,6 +194,8 @@ func _refresh() -> void:
 	_tab_codex.text = LocaleManager.t("ui.codex.tab_codex")
 	_tab_skins.text = LocaleManager.t("ui.codex.tab_skins")
 	_tab_asc.text = LocaleManager.t("ui.codex.tab_ascension")
+	if _hint_lbl != null:
+		_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "Move: Navigate  •  A / Enter: Select  •  B / Esc: Close")
 	_close_btn.text = LocaleManager.t("ui.codex.close")
 
 	var active_col := Color(0.98, 0.88, 0.56)
@@ -250,7 +253,7 @@ func _refresh() -> void:
 			if active:
 				btn.text = LocaleManager.t("ui.codex.skin_equipped")
 				_make_muted_btn(btn)
-				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, -0.18))
+				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82))
 			elif unlocked:
 				btn.text = LocaleManager.t("ui.codex.skin_equip")
 				btn.pressed.connect(func():
@@ -264,7 +267,7 @@ func _refresh() -> void:
 				var key := "ui.codex.skin_locked_kills" if req_t == "kills" else ("ui.codex.skin_locked_depth" if req_t == "depth" else "ui.codex.skin_locked_streak")
 				btn.text = LocaleManager.tf(key, [req_v])
 				_make_muted_btn(btn)
-				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, -0.18))
+				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82))
 			row.add_child(btn)
 			btn.focus_entered.connect(func():
 				_selected_row_key = row_key
@@ -372,7 +375,7 @@ func _refresh() -> void:
 			if GameState.ascension_level == lvl:
 				btn.text = LocaleManager.t("ui.codex.asc_active")
 				_make_muted_btn(btn)
-				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, -0.18))
+				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82))
 			elif lvl <= GameState.max_ascension_unlocked:
 				btn.text = LocaleManager.t("ui.codex.asc_select")
 				btn.pressed.connect(func():
@@ -383,7 +386,7 @@ func _refresh() -> void:
 			else:
 				btn.text = LocaleManager.t("ui.codex.asc_locked")
 				_make_muted_btn(btn)
-				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, -0.18))
+				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82))
 			row.add_child(btn)
 			btn.focus_entered.connect(func():
 				_selected_row_key = row_key
@@ -401,6 +404,8 @@ func _refresh() -> void:
 		b.focus_neighbor_bottom = _row_buttons[i + 1].get_path() if i + 1 < _row_buttons.size() else _close_btn.get_path()
 	if not _row_buttons.is_empty():
 		_close_btn.focus_neighbor_top = _row_buttons[_row_buttons.size() - 1].get_path()
+	else:
+		_close_btn.focus_neighbor_top = tab_btns[clampi(_active_tab, 0, 2)].get_path()
 	if visible:
 		_restore_focus(false)
 

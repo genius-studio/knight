@@ -682,9 +682,15 @@ static func _build_one_way_platform(
 		slab.color = Color(0.045, 0.125, 0.165, 1.0)
 	parent.add_child(slab)
 
-	# Drape lush moss trim along platform lip with randomized flip parity & subtle tint
+	# Drape lush moss trim along platform lip with biome tint & randomized flip parity
 	var trim_flip_base := rng.randi() % 2
-	var trim_tint := Color(rng.randf_range(0.90, 1.04), 1.0, rng.randf_range(0.92, 1.04), 1.0)
+	var pal_moss: Color = pal["moss"]
+	var trim_tint := Color(
+		pal_moss.r * rng.randf_range(0.92, 1.05),
+		pal_moss.g * rng.randf_range(0.92, 1.05),
+		pal_moss.b * rng.randf_range(0.92, 1.05),
+		pal_moss.a
+	)
 	if moss_trim != null:
 		var ts := moss_trim.get_size()
 		var strip_h := rng.randf_range(42.0, 50.0)
@@ -710,12 +716,18 @@ static func _build_one_way_platform(
 	var rim := Line2D.new()
 	rim.points = PackedVector2Array([Vector2(x + 4, y), Vector2(x + w - 4, y)])
 	rim.width = 1.8
-	rim.default_color = Color(0.48, 1.0, 0.88, 0.28)
+	var pal_acc: Color = pal["accent"]
+	rim.default_color = Color(pal_acc.r, pal_acc.g, pal_acc.b, 0.32)
 	rim.z_index = 2
 	parent.add_child(rim)
 
 	# Hanging painterly ferns & glowing lantern blossom underneath with varied density
 	var grass_shader := load("res://shaders/foliage_sway.gdshader")
+	var ow_fern_tint := Color(0.86, 1.0, 0.94, 0.92)
+	if biome == "conservatory":
+		ow_fern_tint = Color(0.66, 0.78, 1.0, 0.86)
+	elif biome == "ashen_spire":
+		ow_fern_tint = Color(0.72, 0.62, 0.48, 0.76)
 	if fern_tex != null:
 		var f_count := maxi(1, int(w / rng.randf_range(120.0, 175.0)))
 		for i in range(f_count):
@@ -728,7 +740,7 @@ static func _build_one_way_platform(
 			fern.offset = Vector2(0, -fs.y * 0.42)
 			fern.position = Vector2(clampf(fx, x + 28.0, x + w - 28.0), y + rng.randf_range(30.0, 42.0))
 			fern.flip_h = (rng.randf() > 0.5)
-			fern.modulate = Color(rng.randf_range(0.74, 0.88), rng.randf_range(0.92, 1.0), rng.randf_range(0.84, 0.96), 0.92)
+			fern.modulate = Color(ow_fern_tint.r * rng.randf_range(0.88, 1.04), ow_fern_tint.g * rng.randf_range(0.90, 1.04), ow_fern_tint.b * rng.randf_range(0.88, 1.04), ow_fern_tint.a)
 			var fmat := ShaderMaterial.new()
 			fmat.shader = grass_shader
 			fmat.set_shader_parameter("hang_down", 1.0)

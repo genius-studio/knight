@@ -7,6 +7,7 @@ signal cancelled
 var _title_lbl: Label
 var _row: HBoxContainer
 var _close_btn: Button
+var _hint_lbl: Label
 var _first_btn: Button = null
 
 
@@ -62,12 +63,12 @@ func _build_ui() -> void:
 	)
 	close_wrap.add_child(_close_btn)
 
-	var hint_lbl := Label.new()
-	hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
-	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint_lbl.add_theme_font_size_override("font_size", 14)
-	hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.88, 0.80))
-	vb.add_child(hint_lbl)
+	_hint_lbl = Label.new()
+	_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
+	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_lbl.add_theme_font_size_override("font_size", 14)
+	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.88, 0.80))
+	vb.add_child(_hint_lbl)
 
 	_rebuild_cards()
 
@@ -79,6 +80,8 @@ func _rebuild_cards() -> void:
 	_title_lbl.text = LocaleManager.t("ui.scroll.title", "✦  P O W E R   S C R O L L  ✦")
 	if _close_btn != null:
 		_close_btn.text = LocaleManager.t("ui.scroll.cancel_btn", "Leave for Now")
+	if _hint_lbl != null:
+		_hint_lbl.text = LocaleManager.t("ui.common.hint_modal", "WASD: Navigate  •  K / A: Confirm  •  L / B: Close")
 	for c in _row.get_children():
 		_row.remove_child(c)
 		c.queue_free()

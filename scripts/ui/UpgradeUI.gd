@@ -239,13 +239,13 @@ func _rebuild_rows() -> void:
 			btn.text = LocaleManager.t("ui.upgrade.maxed", "MAXED")
 			_make_muted_btn(btn)
 			btn.pressed.connect(func():
-				AudioManager.play_sfx("ui_move", -7.5, -0.18)
+				AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82)
 			)
 		elif not can_buy:
 			btn.text = "✦ %d" % cost
 			_make_muted_btn(btn)
 			btn.pressed.connect(func():
-				AudioManager.play_sfx("ui_move", -7.5, -0.18)
+				AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82)
 				_pulse_motes_label()
 			)
 		else:
@@ -311,7 +311,7 @@ func _rebuild_rows() -> void:
 			if not can_bp:
 				_make_muted_btn(bp_btn)
 				bp_btn.pressed.connect(func():
-					AudioManager.play_sfx("ui_move", -7.5, -0.18)
+					AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82)
 					_pulse_motes_label()
 				)
 			else:

@@ -67,6 +67,13 @@ func is_parryable_attack() -> bool:
 	return _state == State.LUNGE or (_state == State.TELEGRAPH and _state_timer < 0.14)
 
 
+func _on_staggered() -> void:
+	_state = State.RECOVER
+	_state_timer = 0.25
+	_cd_timer = maxf(_cd_timer, 0.85)
+	_telegraph_alpha = 0.0
+
+
 func _knockback_resistance() -> float:
 	return 1.05
 
@@ -186,12 +193,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# Violet shadow aura ring + golden parryable star glint
+	# Violet shadow aura ring + standard telegraph/parry star & health bar
 	draw_arc(Vector2(0, -44), 32.0, 0.0, TAU, 24, Color(0.68, 0.36, 1.0, 0.28), 2.0, true)
-	if _telegraph_alpha > 0.05:
-		var c := Vector2(_facing * 30.0, -56.0)
-		var sz := 12.0 + _telegraph_alpha * 14.0
-		var col := Color(_telegraph_color.r, _telegraph_color.g, _telegraph_color.b, _telegraph_alpha)
-		draw_line(c + Vector2(-sz, 0), c + Vector2(sz, 0), col, 2.8)
-		draw_line(c + Vector2(0, -sz), c + Vector2(0, sz), col, 2.8)
-		draw_circle(c, 4.5 * _telegraph_alpha, Color(1.0, 0.98, 0.85, _telegraph_alpha))
+	_draw_telegraph_ring(Vector2(_facing * 30.0, -56.0), 30.0)
+	_draw_health_bar(-110.0, 56.0)

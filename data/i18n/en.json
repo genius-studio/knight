@@ -37,7 +37,7 @@
       "quit": "Quit",
       "controller_hint": "Keyboard + Xbox / PlayStation / Switch Controllers Supported",
       "boss_rush_btn": "Boss Rush",
-      "daily_btn": "Daily Seed",
+      "daily_btn": "Daily Challenge",
       "slot_btn_fmt": "Save Slot %d / 3"
     },
     "hud": {
@@ -253,8 +253,9 @@
     },
     "gamble_confirm": {
       "title": "BLOOD ALTAR",
-      "body": "Sacrifice 25% current HP for an Epic Relic (or +65 Spirit Motes if slots are full)?",
-      "accept": "Sacrifice HP"
+      "body": "Sacrifice 25% Max HP for an Epic Relic (or +65 Spirit Motes if slots are full)?",
+      "accept": "Sacrifice HP",
+      "insufficient_hp": "Not enough HP to sacrifice!"
     },
     "onboarding": {
       "badge_fmt": "Guide %d/%d  ✦  %s",
@@ -263,7 +264,7 @@
       "step_pogo": "Mid-air [%s] for Down Strike bounce",
       "step_dash": "Press [%s] to Dash quickly",
       "step_spell": "Press [%s] to cast an Energy Spell",
-      "step_heal": "Tap [%s] for Potion or hold to Focus",
+      "step_heal": "Tap [%s] for Potion or hold to Heal",
       "complete": "✦ Basic Controls Mastered!"
     },
     "parkour": {
@@ -515,7 +516,7 @@
     "astral_spear": {
       "name": "Astral Spear",
       "style": "Piercing • Air Crit",
-      "desc": "Star-forged lance built for towering reach, precise crits, and effortless pogo chains."
+      "desc": "Star-forged lance built for towering reach, precise crits, and effortless down-strike chains."
     },
     "sun_chakram": {
       "name": "Sun Chakram",

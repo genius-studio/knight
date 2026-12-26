@@ -21,6 +21,7 @@ func _ready() -> void:
 	_test_milestone_a_and_b()
 	_test_milestone_c_expansion()
 	_test_audio_polish()
+	_test_r3_critic_fixes()
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
@@ -1503,3 +1504,49 @@ func _test_audio_polish() -> void:
 		_assert((bgm_stream as AudioStreamWAV).loop_end >= 650000, "Compressed WAV loop_end uses full duration (%d)" % (bgm_stream as AudioStreamWAV).loop_end)
 	else:
 		_assert(bgm_stream != null, "bgm_sanctuary stream loaded")
+
+
+func _test_r3_critic_fixes() -> void:
+	print("[20] R3 Critic Regression Fixes: Parry Stagger, Preview Run, GambleShrine & HUD Hints")
+	# 1. Staggered enemies must NOT remain parryable and must exit attack states
+	var fl := FrostLancer.new()
+	add_child(fl)
+	fl.apply_config(DataLoader.get_enemy("frost_lancer"), 1)
+	fl._state = FrostLancer.State.LUNGE
+	_assert(fl.can_be_parried(), "FrostLancer is parryable during LUNGE")
+	fl.apply_stagger(1.4)
+	_assert(not fl.can_be_parried() and fl._state == FrostLancer.State.RECOVER, "apply_stagger clears parryable state and resets FrostLancer to RECOVER")
+	fl.queue_free()
+
+	# 2. Preview run transitions cleanly into active run with total_runs += 1 exactly once
+	var saved_m := GameState.serialize_meta()
+	GameState.deserialize_meta({ "total_runs": 5 })
+	GameState.start_new_run(7777, true)
+	_assert(not GameState.in_run and GameState.total_runs == 5, "start_new_run(..., true) keeps in_run=false and total_runs unchanged")
+	GameState.activate_preview_run()
+	_assert(GameState.in_run and GameState.total_runs == 6, "activate_preview_run() starts the run and increments total_runs once")
+	GameState.activate_preview_run()
+	_assert(GameState.total_runs == 6, "activate_preview_run() is idempotent")
+
+	# 3. GambleShrine must NOT consume itself when HP <= 25% max_hp
+	GameState.max_hp = 100.0
+	GameState.hp = 20.0
+	var gs := GambleShrine.new()
+	add_child(gs)
+	var gres := gs.accept_gamble()
+	_assert(String(gres.get("kind", "")) == "insufficient_hp" and not gs.used, "GambleShrine stays unused when HP is insufficient")
+	gs.queue_free()
+	GameState.deserialize_meta(saved_m)
+
+	# 4. GameHUD populates bottom controls hint immediately after _ready()
+	var hud := GameHUD.new()
+	add_child(hud)
+	_assert(hud._controls_label != null and hud._controls_label.text != "", "GameHUD populates controls hint immediately on ready")
+	hud.queue_free()
+
+	# 5. Third biome (ashen_spire) now hosts cursed chests
+	var ashen_cursed := 0
+	for rm in DataLoader.rooms:
+		if String(rm.get("biome", "")) == "ashen_spire" and rm.has("cursed_chest"):
+			ashen_cursed += 1
+	_assert(ashen_cursed >= 2, "Ashen Spire hosts at least 2 cursed chests (%d)" % ashen_cursed)

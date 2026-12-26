@@ -23,6 +23,7 @@ var _duck_db: float = 0.0
 var _bgm_target_db: float = -10.5
 var _combat_target_db: float = -14.5
 var _bgm_lpf_idx: int = -1
+var _amb_lpf_idx: int = -1
 var _last_play_ms: Dictionary = {}
 var master_volume: float = 1.0
 var bgm_volume: float = 0.85
@@ -124,6 +125,14 @@ func _setup_audio_buses() -> void:
 		AudioServer.add_bus_effect(bi, lpf)
 		_bgm_lpf_idx = 0
 		AudioServer.set_bus_effect_enabled(bi, _bgm_lpf_idx, false)
+	var ai := AudioServer.get_bus_index("Ambience")
+	if ai >= 0 and AudioServer.get_bus_effect_count(ai) == 0:
+		var alpf := AudioEffectLowPassFilter.new()
+		alpf.cutoff_hz = 1200.0
+		alpf.resonance = 0.65
+		AudioServer.add_bus_effect(ai, alpf)
+		_amb_lpf_idx = 0
+		AudioServer.set_bus_effect_enabled(ai, _amb_lpf_idx, false)
 	# Prevent clipping on layered parry + spell + impact peaks
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var lim := AudioEffectLimiter.new()
@@ -137,6 +146,9 @@ func set_bgm_paused_filter(active: bool) -> void:
 	var bi := AudioServer.get_bus_index("BGM")
 	if bi >= 0 and _bgm_lpf_idx >= 0 and _bgm_lpf_idx < AudioServer.get_bus_effect_count(bi):
 		AudioServer.set_bus_effect_enabled(bi, _bgm_lpf_idx, active)
+	var ai := AudioServer.get_bus_index("Ambience")
+	if ai >= 0 and _amb_lpf_idx >= 0 and _amb_lpf_idx < AudioServer.get_bus_effect_count(ai):
+		AudioServer.set_bus_effect_enabled(ai, _amb_lpf_idx, active)
 
 
 func set_volumes(master: float, bgm: float, sfx: float, persist: bool = true) -> void:

@@ -126,11 +126,20 @@ func is_parryable_attack() -> bool:
 	return false
 
 
+func can_be_parried() -> bool:
+	return not _dead and _stagger_timer <= 0.0 and is_parryable_attack()
+
+
+func _on_staggered() -> void:
+	pass
+
+
 func apply_stagger(duration: float = 1.4) -> void:
 	EnemyBase.release_attack_token(self)
 	_stagger_timer = maxf(_stagger_timer, duration)
 	_telegraph_alpha = 0.0
 	velocity.x *= -0.25
+	_on_staggered()
 
 
 func _blocks_attack_from(_attacker_x: float) -> bool:
@@ -539,8 +548,8 @@ func _draw_telegraph_ring(center: Vector2, radius: float) -> void:
 		var col := Color(_telegraph_color.r, _telegraph_color.g, _telegraph_color.b, _telegraph_alpha * 0.9)
 		draw_arc(center, radius * (0.8 + 0.35 * (1.0 - _telegraph_alpha)), 0.0, TAU, 24, col, 3.0, true)
 		draw_circle(center, 7.0 * _telegraph_alpha, Color(1.3, 0.95, 0.5, _telegraph_alpha))
-	# Always show the golden parry star during active parryable frames (even if _telegraph_alpha faded!)
-	if is_parryable_attack():
+	# Always show the golden parry star during active parryable frames (never while staggered!)
+	if can_be_parried():
 		var gp := center + Vector2(0, -radius * 0.45)
 		var gcol := Color(1.0, 0.96, 0.56, 0.98)
 		draw_colored_polygon(PackedVector2Array([

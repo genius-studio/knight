@@ -59,6 +59,12 @@ func is_parryable_attack() -> bool:
 	return _state == State.LEAP
 
 
+func _on_staggered() -> void:
+	_state = State.IDLE
+	_state_timer = 0.6
+	_telegraph_alpha = 0.0
+
+
 func _physics_process(delta: float) -> void:
 	if _dead:
 		return

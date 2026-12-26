@@ -63,6 +63,13 @@ func is_parryable_attack() -> bool:
 	return (_state == State.BASH and _state_timer > 0.14) or (_state == State.TELEGRAPH and _state_timer < 0.14)
 
 
+func _on_staggered() -> void:
+	_state = State.RECOVER
+	_state_timer = 0.25
+	_cd_timer = maxf(_cd_timer, 0.85)
+	_telegraph_alpha = 0.0
+
+
 func _blocks_attack_from(attacker_x: float) -> bool:
 	if _stagger_timer > 0.0 or _state == State.RECOVER:
 		return false

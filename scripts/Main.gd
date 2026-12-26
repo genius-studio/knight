@@ -116,9 +116,12 @@ func _ready() -> void:
 		if chest != null and is_instance_valid(chest):
 			chest.accept_curse(_player)
 		elif shrine != null and is_instance_valid(shrine):
-			shrine.accept_gamble()
+			var g_res := shrine.accept_gamble()
 			get_tree().paused = false
 			_hud.set_prompt_suppressed(false)
+			if String(g_res.get("kind", "")) == "insufficient_hp":
+				AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82)
+				_hud.show_alert(LocaleManager.t("ui.gamble_confirm.insufficient_hp", "Not enough HP to sacrifice!"))
 		else:
 			get_tree().paused = false
 			_hud.set_prompt_suppressed(false)
@@ -333,6 +336,7 @@ func _build_title_overlay() -> void:
 	_start_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_confirm", -2.0, 0.03)
 		AudioManager.set_bgm_paused_filter(false)
+		GameState.activate_preview_run()
 		_in_title = false
 		_title_layer.visible = false
 		_hud.set_hud_visible(true)
@@ -713,7 +717,7 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 			if ep != null and is_instance_valid(ep):
 				ep.set_unlocked(true)
 				unlocked_any = true
-		if unlocked_any:
+		if unlocked_any and rtype != "boss":
 			AudioManager.play_sfx("relic_select", -3.5, 0.05)
 		# Spawning a bonus Relic Pedestal & unlocking next Ascension after clearing a Boss!
 		if rtype == "boss":
@@ -884,7 +888,7 @@ func _return_to_title() -> void:
 	_touch_ui.set_gameplay_active(false)
 	AudioManager.set_bgm_paused_filter(false)
 	_in_title = true
-	GameState.start_new_run(0)
+	GameState.start_new_run(0, true)
 	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
 	_load_room_index(0, false)
 	_player.controls_enabled = false
@@ -915,7 +919,7 @@ func _on_gamble_prompt_requested(shrine: GambleShrine) -> void:
 	_hud.set_prompt_suppressed(true)
 	_confirm_ui.open_confirm(
 		LocaleManager.t("ui.gamble_confirm.title", "BLOOD ALTAR"),
-		LocaleManager.t("ui.gamble_confirm.body", "Sacrifice 25% current HP for an Epic Relic (or +65 Spirit Motes if slots are full)?"),
+		LocaleManager.t("ui.gamble_confirm.body", "Sacrifice 25% Max HP for an Epic Relic (or +65 Spirit Motes if slots are full)?"),
 		LocaleManager.t("ui.gamble_confirm.accept", "Sacrifice HP"),
 		LocaleManager.t("ui.curse_confirm.cancel", "Leave")
 	)

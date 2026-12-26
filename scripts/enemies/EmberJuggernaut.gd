@@ -74,6 +74,13 @@ func is_parryable_attack() -> bool:
 	return _state == State.TELEGRAPH and _state_timer < 0.16
 
 
+func _on_staggered() -> void:
+	_state = State.RECOVER
+	_state_timer = 0.25
+	_cd_timer = maxf(_cd_timer, 0.85)
+	_telegraph_alpha = 0.0
+
+
 func _physics_process(delta: float) -> void:
 	if _dead:
 		return

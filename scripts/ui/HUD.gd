@@ -90,6 +90,10 @@ func _ready() -> void:
 		_on_weapon_changed(GameState.get_active_weapon())
 		_refresh_onboarding_pill()
 	)
+	SettingsManager.bindings_changed.connect(func():
+		_update_controls_hint()
+		_refresh_onboarding_pill()
+	)
 	LocaleManager.locale_changed.connect(func(_l): _refresh_all())
 	get_viewport().size_changed.connect(func():
 		if _root_ctrl != null:
@@ -307,7 +311,8 @@ func _build_ui() -> void:
 	# Top-right: Flawless Kill Streak & Curse Banner
 	var top_right := VBoxContainer.new()
 	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	top_right.offset_left = -280
+	top_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	top_right.offset_left = -356
 	top_right.offset_right = -28
 	top_right.offset_top = 24
 	top_right.add_theme_constant_override("separation", 8)
@@ -568,6 +573,7 @@ func _refresh_all() -> void:
 		])
 	if _last_boss_active:
 		_on_boss_updated(true, _last_boss_name, _last_boss_hp, _last_boss_max)
+	_update_controls_hint()
 	_refresh_onboarding_pill()
 
 
