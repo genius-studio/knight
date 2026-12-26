@@ -51,7 +51,7 @@
 
 ```mermaid
 flowchart LR
-    NOW["当前基线 v0.1.3+ (cadd4b8)"] --> MA["阶段 A：Steam 新品节 Demo (v0.2.x)"]
+    NOW["当前基线 v0.1.4"] --> MA["阶段 A：Steam 新品节 Demo (v0.2.x)"]
     MA --> MB["阶段 B：Steam Early Access (v0.5.x)"]
     MB --> MC["阶段 C：1.0 正式商业发售 (v1.0.0)"]
 ```
@@ -176,5 +176,5 @@ flowchart LR
 - **M1 · 垂直切片与五视角评审**：确立三大参考支柱，5 视角评委全数 `APPROVED`（画面 `8.3` / 动作 `8.8` / 肉鸽 `8.7` / 新手 `9.1` / 音频 `9.1`）。
 - **M2 · 主角 16 姿势与双 Boss 池**：完成主角 16 张手绘姿势帧（含 4 帧跑动）及 3 大生态区、6 位正式 Boss。
 - **M3 · 操作统一与无浮岛纵深**：统一 `WASD + J/K/L/H/U/N/F` 与空洞骑士手柄映射；战斗房全面改为无浮岛实心台阶；上线 `DebugLogger` 遥测。
-- **M4 · 开源发布与三平台 CI**：双协议开源、自定义图标与 GitHub Actions `macOS / Windows / Linux(SteamOS)` 自动构建（`v0.1.0`–`v0.1.3`）。
+- **M4 · 开源发布与三平台 CI**：双协议开源、自定义图标与 GitHub Actions `macOS / Windows / Linux(SteamOS)` 自动构建（`v0.1.0`–`v0.1.4`）。
 - **M5 · 阶段 A/B/C 工程与跑酷扩展**：补齐 8 张 Wave 1–2 立绘（`15/24`）、42 房/12 武器/40 遗物/12 升级、Boss 演出、攻击令牌、显示设置、Boss Rush、每日挑战、3 存档槽、6 步新手引导与跑酷可选奖励（`689 passed, 0 failed`）。

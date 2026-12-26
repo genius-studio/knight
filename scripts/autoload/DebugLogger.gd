@@ -89,7 +89,7 @@ func start_session(custom_path: String = "") -> bool:
 	_flush_timer = 0.0
 
 	log_event("session_start", {
-		"game_version": String(ProjectSettings.get_setting("application/config/version", "0.1.3")),
+		"game_version": String(ProjectSettings.get_setting("application/config/version", "0.1.4")),
 		"os": OS.get_name(),
 		"display": DisplayServer.get_name(),
 		"locale": SettingsManager.locale,
