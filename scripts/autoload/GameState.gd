@@ -14,6 +14,7 @@ signal curse_changed(remaining: int)
 signal one_shot_protected
 signal shade_cloak_changed(ready: bool, progress: float)
 signal skin_changed(skin_id: String)
+signal accessories_changed(equipped: Dictionary)
 signal pet_changed(pet_id: String)
 signal pet_unlocked(pet_id: String)
 signal ascension_changed(level: int)
@@ -34,6 +35,28 @@ const SKIN_DEFS: Array[Dictionary] = [
 	{ "id": "amethyst_veil", "tint": "#e6d8ff", "rim": "#c890ff", "aura": "#b47aff", "req_type": "kills", "req_val": 15 },
 	{ "id": "gilded_dawn", "tint": "#fff2dc", "rim": "#ffd472", "aura": "#ffcf66", "req_type": "depth", "req_val": 2 },
 	{ "id": "crimson_eclipse", "tint": "#ffd8de", "rim": "#ff6a82", "aura": "#ff4d6d", "req_type": "streak", "req_val": 8 },
+	{ "id": "silverplate_knight", "tint": "#eef5ff", "rim": "#d8e8ff", "aura": "#88b8ff", "req_type": "boss_kills", "req_val": 2 },
+	{ "id": "astral_scholar", "tint": "#ede6ff", "rim": "#ffd87a", "aura": "#b894ff", "req_type": "parkour_chests", "req_val": 3 },
+	{ "id": "velvet_eclipse", "tint": "#ffe0e8", "rim": "#ff5884", "aura": "#d43878", "req_type": "streak", "req_val": 12 },
+]
+
+const ACCESSORY_SLOTS: Array[String] = ["head", "back", "trail"]
+const ACCESSORY_DEFS: Array[Dictionary] = [
+	# Head slot
+	{ "id": "laurel_crown", "slot": "head", "color": "#d8f4ff", "req_type": "default", "req_val": 0 },
+	{ "id": "scholar_glasses", "slot": "head", "color": "#ffd46a", "req_type": "lore_or_relics", "req_val": 6 },
+	{ "id": "gothic_ribbon", "slot": "head", "color": "#e84a70", "req_type": "kills", "req_val": 20 },
+	{ "id": "astral_halo", "slot": "head", "color": "#ffe286", "req_type": "boss_kills", "req_val": 1 },
+	# Back slot
+	{ "id": "butterfly_wings", "slot": "back", "color": "#7cf2ff", "req_type": "default", "req_val": 0 },
+	{ "id": "floating_tome", "slot": "back", "color": "#b894ff", "req_type": "parkour_chests", "req_val": 2 },
+	{ "id": "eclipse_rings", "slot": "back", "color": "#ffcf66", "req_type": "depth", "req_val": 3 },
+	{ "id": "crimson_scarf", "slot": "back", "color": "#e8385c", "req_type": "streak", "req_val": 6 },
+	# Trail slot (afterimage & dash dust tint)
+	{ "id": "sakura_petals", "slot": "trail", "color": "#ff9ec4", "req_type": "default", "req_val": 0 },
+	{ "id": "starlight_feathers", "slot": "trail", "color": "#ffe286", "req_type": "boss_kills", "req_val": 1 },
+	{ "id": "azure_arcs", "slot": "trail", "color": "#64e8ff", "req_type": "depth", "req_val": 2 },
+	{ "id": "crimson_roses", "slot": "trail", "color": "#ff4d6d", "req_type": "streak", "req_val": 10 },
 ]
 
 const PET_DEFS: Array[Dictionary] = [
@@ -79,6 +102,7 @@ var total_kills: int = 0
 var ascension_level: int = 0
 var max_ascension_unlocked: int = 0
 var active_skin_id: String = "moonlit_silver"
+var active_accessories: Dictionary = { "head": "", "back": "", "trail": "" }
 var active_pet_id: String = ""
 var boss_kills: int = 0
 var parkour_chests_opened: int = 0
@@ -541,8 +565,58 @@ func is_skin_unlocked(skin_id: String) -> bool:
 	match req:
 		"kills": return total_kills >= val
 		"depth": return best_depth >= val
-		"streak": return best_streak >= val
+		"streak": return best_streak >= val or (skin_id == "velvet_eclipse" and special_victories >= 1)
+		"boss_kills": return boss_kills >= val or special_victories >= 1
+		"parkour_chests": return parkour_chests_opened >= val or discovered_lore.size() >= 3
 		_: return true
+
+
+func get_accessory_def(acc_id: String) -> Dictionary:
+	for a in ACCESSORY_DEFS:
+		if String(a["id"]) == acc_id:
+			return a
+	return {}
+
+
+func is_accessory_unlocked(acc_id: String) -> bool:
+	var d := get_accessory_def(acc_id)
+	if d.is_empty():
+		return false
+	var req := String(d.get("req_type", "default"))
+	var val := int(d.get("req_val", 0))
+	match req:
+		"default": return true
+		"kills": return total_kills >= val
+		"depth": return best_depth >= val
+		"streak": return best_streak >= val
+		"boss_kills": return boss_kills >= val
+		"parkour_chests": return parkour_chests_opened >= val
+		"lore_or_relics": return discovered_relics.size() >= val or discovered_lore.size() >= 3
+		_: return false
+
+
+func set_accessory(slot: String, acc_id: String, persist: bool = true) -> bool:
+	if not ACCESSORY_SLOTS.has(slot):
+		return false
+	if acc_id != "":
+		var d := get_accessory_def(acc_id)
+		if d.is_empty() or String(d.get("slot", "")) != slot or not is_accessory_unlocked(acc_id):
+			return false
+	active_accessories[slot] = acc_id
+	accessories_changed.emit(active_accessories.duplicate())
+	if persist:
+		save_meta()
+	return true
+
+
+func get_active_trail_color() -> Color:
+	var tid := String(active_accessories.get("trail", ""))
+	if tid == "":
+		return Color(0.0, 0.0, 0.0, 0.0)
+	var d := get_accessory_def(tid)
+	if d.is_empty():
+		return Color(0.0, 0.0, 0.0, 0.0)
+	return Color(String(d.get("color", "#64f8ff")))
 
 
 func set_skin(skin_id: String, persist: bool = true) -> bool:

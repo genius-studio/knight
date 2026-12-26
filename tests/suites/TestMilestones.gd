@@ -395,3 +395,39 @@ static func _test_title_and_anchors(runner: Node) -> void:
 	runner._assert(is_equal_approx(rel.x, 550.0) and is_equal_approx(rel.y, 890.0), "RoomBuilder.resolve_pos resolves on_solid relative anchor")
 	var leg := RoomBuilder.resolve_pos([120, 340], rm)
 	runner._assert(is_equal_approx(leg.x, 120.0) and is_equal_approx(leg.y, 340.0), "RoomBuilder.resolve_pos keeps legacy [x, y] compatibility")
+
+
+static func _test_wardrobe_and_accessories(runner: Node) -> void:
+	print("[24] Heroine Layered Wardrobe & 3-Slot Accessories")
+	var saved_m := GameState.serialize_meta()
+	GameState.deserialize_meta({})
+	runner._assert(GameState.SKIN_DEFS.size() == 7, "7 heroine skins defined (incl. Knight/Scholar/Velvet Eclipse)")
+	runner._assert(GameState.ACCESSORY_DEFS.size() == 12 and GameState.ACCESSORY_SLOTS.size() == 3, "12 accessories across 3 slots defined")
+	runner._assert(not GameState.is_skin_unlocked("silverplate_knight"), "silverplate_knight starts locked")
+	runner._assert(GameState.is_accessory_unlocked("laurel_crown") and not GameState.is_accessory_unlocked("astral_halo"), "Starter accessory unlocked, milestone accessory locked")
+	runner._assert(GameState.set_accessory("head", "laurel_crown", false), "Can equip unlocked head accessory")
+	runner._assert(not GameState.set_accessory("head", "astral_halo", false), "Cannot equip locked head accessory")
+	runner._assert(not GameState.set_accessory("back", "laurel_crown", false), "Rejects accessory equipped in wrong slot")
+	runner._assert(GameState.set_accessory("trail", "sakura_petals", false) and GameState.get_active_trail_color().a > 0.5, "Trail accessory exposes active tint color")
+	var ser := GameState.serialize_meta()
+	GameState.deserialize_meta({})
+	runner._assert(String(GameState.active_accessories["head"]) == "", "Cleared meta resets equipped accessories")
+	GameState.deserialize_meta(ser)
+	runner._assert(String(GameState.active_accessories["head"]) == "laurel_crown" and String(GameState.active_accessories["trail"]) == "sakura_petals", "Accessories round-trip cleanly across save")
+
+	var acc_node := HeroineAccessories.new()
+	runner.add_child(acc_node)
+	var has_col := false
+	for ch in acc_node.get_children():
+		if ch is CollisionShape2D:
+			has_col = true
+	runner._assert(not has_col, "HeroineAccessories has zero collision shapes (purely cosmetic)")
+	acc_node.queue_free()
+
+	var cui := CodexUI.new()
+	runner.add_child(cui)
+	cui._active_tab = 1
+	cui._refresh()
+	runner._assert(cui._row_buttons.size() >= 25, "CodexUI Tab 1 builds skins, pets & 3-slot accessories (%d)" % cui._row_buttons.size())
+	cui.queue_free()
+	GameState.deserialize_meta(saved_m)

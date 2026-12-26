@@ -125,6 +125,8 @@
       "skin_locked_kills": "Unlock: %d Total Kills",
       "skin_locked_depth": "Unlock: Reach Depth %d",
       "skin_locked_streak": "Unlock: Streak ×%d",
+      "skin_locked_boss": "Unlock: %d Boss Kills",
+      "skin_locked_parkour": "Unlock: %d Vaults / 3 Lore",
       "asc_desc_0": "Ascension 0 — Standard balance.",
       "asc_desc_1": "Ascension I — Foes +22% HP, +16% DMG, +6% Speed, +25% Motes.",
       "asc_desc_2": "Ascension II — Foes +44% HP, +32% DMG, +12% Speed, +50% Motes, Flask -15%.",
@@ -140,7 +142,17 @@
       "pet_req_biome2_boss": "Beat Act 2 Boss",
       "pet_req_codex_relics": "12 Relics / 3 Lore",
       "pet_req_biome3_boss": "Beat Act 3 Boss",
-      "pet_req_special_victory": "Boss Rush / Daily"
+      "pet_req_special_victory": "Boss Rush / Daily",
+      "acc_header_head": "Head Accessories (Cosmetic)",
+      "acc_header_back": "Back Accessories (Cosmetic)",
+      "acc_header_trail": "Dash & Afterimage Trail",
+      "acc_none": "None",
+      "acc_req_kills": "Need %d Kills",
+      "acc_req_depth": "Reach Depth %d",
+      "acc_req_streak": "Streak ×%d",
+      "acc_req_boss_kills": "Beat %d Boss",
+      "acc_req_parkour_chests": "Open %d Vaults",
+      "acc_req_lore_or_relics": "%d Relics / 3 Lore"
     },
     "scroll": {
       "title": "✦  P O W E R   S C R O L L  ✦",
@@ -277,7 +289,24 @@
     "moonlit_silver": "Moonlit Silver",
     "amethyst_veil": "Amethyst Veil",
     "gilded_dawn": "Gilded Dawn",
-    "crimson_eclipse": "Crimson Eclipse"
+    "crimson_eclipse": "Crimson Eclipse",
+    "silverplate_knight": "Silverplate Knight",
+    "astral_scholar": "Astral Scholar",
+    "velvet_eclipse": "Velvet Eclipse"
+  },
+  "accessories": {
+    "laurel_crown": "Silver Laurel Crown",
+    "scholar_glasses": "Scholar Gold Spectacles",
+    "gothic_ribbon": "Gothic Lace Ribbon",
+    "astral_halo": "Astral Halo",
+    "butterfly_wings": "Prism Butterfly Wings",
+    "floating_tome": "Floating Grimoire",
+    "eclipse_rings": "Eclipse Twin Rings",
+    "crimson_scarf": "Crimson Velvet Scarf",
+    "sakura_petals": "Sakura Petals",
+    "starlight_feathers": "Starlight Feathers",
+    "azure_arcs": "Azure Arcs",
+    "crimson_roses": "Crimson Rose Dust"
   },
   "lore": {
     "lore_sanctuary": {

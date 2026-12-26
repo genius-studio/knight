@@ -125,6 +125,8 @@
       "skin_locked_kills": "解锁条件：累计击杀 %d",
       "skin_locked_depth": "解锁条件：抵达第 %d 层",
       "skin_locked_streak": "解锁条件：无伤连击 ×%d",
+      "skin_locked_boss": "解锁条件：击败 %d 位 Boss",
+      "skin_locked_parkour": "解锁条件：%d 跑酷宝箱 / 3 碑文",
       "asc_desc_0": "飞升 0 — 标准难度。",
       "asc_desc_1": "飞升 I — 敌人生命 +22%、伤害 +16%、速度 +6%、微光 +25%。",
       "asc_desc_2": "飞升 II — 敌人生命 +44%、伤害 +32%、速度 +12%、微光 +50%、药水 -15%。",
@@ -140,7 +142,17 @@
       "pet_req_biome2_boss": "击败第 2 层 Boss",
       "pet_req_codex_relics": "12 遗物 / 3 碑文",
       "pet_req_biome3_boss": "击败第 3 层 Boss",
-      "pet_req_special_victory": "通关连战/每日"
+      "pet_req_special_victory": "通关连战/每日",
+      "acc_header_head": "头部饰品（纯外观）",
+      "acc_header_back": "背部饰品（纯外观）",
+      "acc_header_trail": "冲刺与残影尾迹",
+      "acc_none": "无",
+      "acc_req_kills": "累计击杀 %d",
+      "acc_req_depth": "抵达第 %d 层",
+      "acc_req_streak": "无伤连击 ×%d",
+      "acc_req_boss_kills": "击败 %d 位 Boss",
+      "acc_req_parkour_chests": "开启 %d 个宝箱",
+      "acc_req_lore_or_relics": "%d 遗物 / 3 碑文"
     },
     "scroll": {
       "title": "✦  力 量 卷 轴  ✦",
@@ -277,7 +289,24 @@
     "moonlit_silver": "月华银霜",
     "amethyst_veil": "紫晶幽纱",
     "gilded_dawn": "鎏金晨曦",
-    "crimson_eclipse": "绯月日蚀"
+    "crimson_eclipse": "绯月日蚀",
+    "silverplate_knight": "圣银骑士铠",
+    "astral_scholar": "星穹秘学者",
+    "velvet_eclipse": "暗月礼服"
+  },
+  "accessories": {
+    "laurel_crown": "月桂银冠",
+    "scholar_glasses": "学者金丝眼镜",
+    "gothic_ribbon": "哥特蕾丝发带",
+    "astral_halo": "星辉光环",
+    "butterfly_wings": "半透明蝶翼",
+    "floating_tome": "悬浮魔导书",
+    "eclipse_rings": "日蚀双环",
+    "crimson_scarf": "绯红丝带",
+    "sakura_petals": "樱瓣飘散",
+    "starlight_feathers": "星屑金羽",
+    "azure_arcs": "幽蓝电弧",
+    "crimson_roses": "绯红玫瑰尘"
   },
   "lore": {
     "lore_sanctuary": {

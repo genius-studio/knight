@@ -13,7 +13,11 @@ static func spawn_afterimage(fx_parent: Node, tex: Texture2D, pos: Vector2, faci
 	var s := (HeroineRig.BASE_HEIGHT * float(HeroineRig.POSE_HEIGHT_MULT.get("dash", 0.86))) / maxf(ts.y, 1.0)
 	ghost.scale = Vector2(s * facing, s)
 	ghost.offset = Vector2(0.0, -ts.y * 0.485)
-	ghost.modulate = Color(0.35, 0.25, 0.95, 0.68) if is_shade else Color(0.42, 0.98, 1.0, 0.52)
+	var trail_col := GameState.get_active_trail_color()
+	if trail_col.a > 0.01:
+		ghost.modulate = Color(trail_col.r, trail_col.g, trail_col.b, 0.66 if is_shade else 0.54)
+	else:
+		ghost.modulate = Color(0.35, 0.25, 0.95, 0.68) if is_shade else Color(0.42, 0.98, 1.0, 0.52)
 	ghost.global_position = pos
 	ghost.material = add_mat
 	fx_parent.add_child(ghost)
@@ -39,7 +43,8 @@ static func spawn_dust_burst(fx_parent: Node, pos: Vector2, count: int) -> void:
 	p.scale_amount_min = 0.16
 	p.scale_amount_max = 0.34
 	p.texture = GlowTextureFactory.get_soft_dot(32)
-	p.color = Color(0.65, 1.0, 0.92, 0.65)
+	var trail_col := GameState.get_active_trail_color()
+	p.color = Color(trail_col.r, trail_col.g, trail_col.b, 0.72) if trail_col.a > 0.01 else Color(0.65, 1.0, 0.92, 0.65)
 	p.emitting = true
 	fx_parent.add_child(p)
 	var tw := p.create_tween()

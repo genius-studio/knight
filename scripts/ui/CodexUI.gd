@@ -27,6 +27,7 @@ func _ready() -> void:
 	_build_ui()
 	LocaleManager.locale_changed.connect(func(_l): if visible: _refresh())
 	GameState.skin_changed.connect(func(_s): if visible: _refresh())
+	GameState.accessories_changed.connect(func(_a): if visible: _refresh())
 	GameState.pet_changed.connect(func(_p): if visible: _refresh())
 	GameState.ascension_changed.connect(func(_a): if visible: _refresh())
 
@@ -264,7 +265,7 @@ func _refresh() -> void:
 			else:
 				var req_t := String(sdef["req_type"])
 				var req_v := int(sdef["req_val"])
-				var key := "ui.codex.skin_locked_kills" if req_t == "kills" else ("ui.codex.skin_locked_depth" if req_t == "depth" else "ui.codex.skin_locked_streak")
+				var key := "ui.codex.skin_locked_kills" if req_t == "kills" else ("ui.codex.skin_locked_depth" if req_t == "depth" else ("ui.codex.skin_locked_boss" if req_t == "boss_kills" else ("ui.codex.skin_locked_parkour" if req_t == "parkour_chests" else "ui.codex.skin_locked_streak")))
 				btn.text = LocaleManager.tf(key, [req_v])
 				_make_muted_btn(btn)
 				btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82))
@@ -357,6 +358,94 @@ func _refresh() -> void:
 			_row_buttons.append(pbtn)
 			_row_keys.append(pkey)
 			_row_nodes.append(prow)
+
+		# 3-Slot Layered Accessories section (Head / Back / Trail)
+		for slot in GameState.ACCESSORY_SLOTS:
+			_add_info_line("— " + LocaleManager.t("ui.codex.acc_header_" + slot, slot.to_upper()) + " —", Color(0.96, 0.86, 0.56), 16)
+			var slot_none_key := "acc_none_" + slot
+			var sn_row := HBoxContainer.new()
+			sn_row.add_theme_constant_override("separation", 14)
+			var sn_lbl := Label.new()
+			sn_lbl.text = LocaleManager.t("ui.codex.acc_none", "None")
+			sn_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sn_lbl.add_theme_font_size_override("font_size", 16)
+			sn_row.add_child(sn_lbl)
+			var sn_idx := _row_buttons.size()
+			var sn_btn := Button.new()
+			sn_btn.custom_minimum_size = Vector2(180, 34)
+			sn_btn.focus_mode = Control.FOCUS_ALL
+			var cur_in_slot := String(GameState.active_accessories.get(slot, ""))
+			if cur_in_slot == "":
+				sn_btn.text = LocaleManager.t("ui.codex.skin_equipped")
+				_make_muted_btn(sn_btn)
+				sn_btn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82))
+			else:
+				sn_btn.text = LocaleManager.t("ui.codex.skin_equip")
+				sn_btn.pressed.connect(func():
+					_selected_row_key = slot_none_key
+					_selected_row_idx = sn_idx
+					GameState.set_accessory(slot, "")
+				)
+			sn_row.add_child(sn_btn)
+			sn_btn.focus_entered.connect(func():
+				_selected_row_key = slot_none_key
+				_selected_row_idx = sn_idx
+				_ensure_row_visible(sn_row)
+			)
+			_content.add_child(sn_row)
+			_row_buttons.append(sn_btn)
+			_row_keys.append(slot_none_key)
+			_row_nodes.append(sn_row)
+
+			for adef in GameState.ACCESSORY_DEFS:
+				if String(adef["slot"]) != slot:
+					continue
+				var aid := String(adef["id"])
+				var akey := "acc_" + aid
+				var aunlocked := GameState.is_accessory_unlocked(aid)
+				var aactive := (cur_in_slot == aid)
+				var arow := HBoxContainer.new()
+				arow.add_theme_constant_override("separation", 14)
+				var aswatch := ColorRect.new()
+				aswatch.custom_minimum_size = Vector2(24, 24)
+				aswatch.color = Color(String(adef["color"]))
+				arow.add_child(aswatch)
+				var albl := Label.new()
+				albl.text = LocaleManager.t("accessories." + aid, aid)
+				albl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				albl.add_theme_font_size_override("font_size", 16)
+				arow.add_child(albl)
+				var aidx := _row_buttons.size()
+				var abtn := Button.new()
+				abtn.custom_minimum_size = Vector2(180, 34)
+				abtn.focus_mode = Control.FOCUS_ALL
+				if aactive:
+					abtn.text = LocaleManager.t("ui.codex.skin_equipped")
+					_make_muted_btn(abtn)
+					abtn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82))
+				elif aunlocked:
+					abtn.text = LocaleManager.t("ui.codex.skin_equip")
+					abtn.pressed.connect(func():
+						_selected_row_key = akey
+						_selected_row_idx = aidx
+						GameState.set_accessory(slot, aid)
+					)
+				else:
+					var areq := String(adef["req_type"])
+					var aval := int(adef["req_val"])
+					abtn.text = LocaleManager.tf("ui.codex.acc_req_" + areq, [aval], "Locked")
+					_make_muted_btn(abtn)
+					abtn.pressed.connect(func(): AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82))
+				arow.add_child(abtn)
+				abtn.focus_entered.connect(func():
+					_selected_row_key = akey
+					_selected_row_idx = aidx
+					_ensure_row_visible(arow)
+				)
+				_content.add_child(arow)
+				_row_buttons.append(abtn)
+				_row_keys.append(akey)
+				_row_nodes.append(arow)
 	else:
 		for lvl in range(4):
 			var row_key := "asc_%d" % lvl

@@ -59,9 +59,12 @@ var _swing_is_heavy: bool = false
 
 var _pivot: Node2D
 var _body_sp: Sprite2D
+var _accessories: HeroineAccessories
 var _living_mat: ShaderMaterial
 var _pose_lit: Dictionary = {}
 var _pose_diffuse: Dictionary = {}
+var _skin_pose_lit: Dictionary = {}
+var _skin_pose_diffuse: Dictionary = {}
 var _active_pose: String = "idle"
 var _weapon_rim_color: Color = Color(0.55, 0.96, 1.0, 1.0)
 var _skin_tint: Color = Color.WHITE
@@ -148,6 +151,8 @@ func _ready() -> void:
 	_body_sp = Sprite2D.new()
 	_body_sp.material = _living_mat
 	_pivot.add_child(_body_sp)
+	_accessories = HeroineAccessories.new()
+	_pivot.add_child(_accessories)
 	_apply_pose("idle")
 
 	set_weapon_data(GameState.get_active_weapon())
@@ -166,15 +171,15 @@ func _ready() -> void:
 func _apply_pose(pose_key: String) -> void:
 	if _body_sp == null:
 		return
-	var tex: Texture2D = _pose_lit.get(pose_key, null)
+	var tex: Texture2D = _skin_pose_lit.get(pose_key, _pose_lit.get(pose_key, null))
 	if tex == null:
-		tex = _pose_lit.get("idle", null)
+		tex = _skin_pose_lit.get("idle", _pose_lit.get("idle", null))
 		pose_key = "idle"
 	if tex == null:
 		return
 	_active_pose = pose_key
 	_body_sp.texture = tex
-	var diff_tex: Texture2D = _pose_diffuse.get(pose_key, tex)
+	var diff_tex: Texture2D = _skin_pose_diffuse.get(pose_key, _pose_diffuse.get(pose_key, tex))
 	var h := maxf(diff_tex.get_size().y, 1.0)
 	var mult := float(POSE_HEIGHT_MULT.get(pose_key, 1.0))
 	var s := (BASE_HEIGHT * mult) / h
@@ -188,8 +193,22 @@ func apply_skin(skin_id: String) -> void:
 	_skin_rim = Color(String(d.get("rim", "#8cf5ff")))
 	var ac := Color(String(d.get("aura", "#72f5ff")))
 	_skin_aura = Color(ac.r, ac.g, ac.b, 0.13)
+	_skin_pose_lit.clear()
+	_skin_pose_diffuse.clear()
+	if skin_id != "moonlit_silver":
+		for k in POSE_KEYS:
+			var dp := "res://assets/art/heroine/%s/heroine_%s.png" % [skin_id, k]
+			var np := "res://assets/art/heroine/%s/heroine_%s_n.png" % [skin_id, k]
+			if ResourceLoader.exists(dp):
+				var dt := GlowTextureFactory.load_tex(dp)
+				var lt := GlowTextureFactory.make_lit_texture(dp, np)
+				if dt != null:
+					_skin_pose_diffuse[k] = dt
+				if lt != null:
+					_skin_pose_lit[k] = lt
 	if _body_sp != null:
-		_body_sp.modulate = _skin_tint
+		_body_sp.modulate = Color.WHITE if not _skin_pose_lit.is_empty() else _skin_tint
+		_apply_pose(_active_pose)
 
 
 func set_weapon_data(w: Dictionary) -> void:
