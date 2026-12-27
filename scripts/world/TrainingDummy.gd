@@ -27,12 +27,13 @@ func _ready() -> void:
 	add_child(col)
 
 	_dps_lbl = Label.new()
-	_dps_lbl.position = Vector2(-110, -138)
+	_dps_lbl.position = Vector2(-110, -148)
 	_dps_lbl.custom_minimum_size = Vector2(220, 42)
 	_dps_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_dps_lbl.add_theme_font_size_override("font_size", 14)
-	_dps_lbl.add_theme_color_override("font_color", Color(0.86, 0.98, 0.94))
-	_dps_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.10, 0.95))
+	_dps_lbl.visible = false
+	_dps_lbl.add_theme_font_size_override("font_size", 15)
+	_dps_lbl.add_theme_color_override("font_color", Color(0.92, 0.90, 0.80))
+	_dps_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.06, 0.95))
 	_dps_lbl.add_theme_constant_override("outline_size", 4)
 	_dps_lbl.text = LocaleManager.t("ui.dummy.idle", "DPS: 0")
 	add_child(_dps_lbl)
@@ -40,7 +41,7 @@ func _ready() -> void:
 
 func set_title_hidden(hidden: bool) -> void:
 	if _dps_lbl != null:
-		_dps_lbl.visible = not hidden
+		_dps_lbl.visible = (not hidden) and _reset_timer > 0.0
 
 
 func _knockback_resistance() -> float:
@@ -75,7 +76,9 @@ func _physics_process(delta: float) -> void:
 		if _reset_timer <= 0.0:
 			_combo_total = 0.0
 	if _dps_lbl != null:
-		_dps_lbl.text = LocaleManager.tf("ui.dummy.stats_fmt", [roundi(sum_3s / 3.0), roundi(_last_hit), roundi(_combo_total)], "DPS %d  •  HIT %d\nTOTAL %d")
+		_dps_lbl.visible = _reset_timer > 0.0
+		if _dps_lbl.visible:
+			_dps_lbl.text = LocaleManager.tf("ui.dummy.stats_fmt", [roundi(sum_3s / 3.0), roundi(_last_hit), roundi(_combo_total)], "DPS %d  •  HIT %d\nTOTAL %d")
 	queue_redraw()
 
 
@@ -86,13 +89,14 @@ func _die() -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, _hit_tilt, _hit_scale)
-	# Wooden cross-post training dummy with glowing target rune
-	draw_rect(Rect2(-6, -86, 12, 86), Color(0.42, 0.30, 0.20, 0.98))
-	draw_rect(Rect2(-34, -64, 68, 12), Color(0.46, 0.32, 0.22, 0.98))
-	var sack := PackedVector2Array([Vector2(-20, -76), Vector2(20, -76), Vector2(18, -32), Vector2(-18, -32)])
-	draw_colored_polygon(sack, Color(0.66, 0.56, 0.42, 0.96).lerp(Color.WHITE, _flash_timer * 0.8))
-	draw_polyline(sack, Color(0.32, 0.96, 0.88, 0.85), 2.0, true)
-	draw_circle(Vector2(0, -54), 10.0, Color(0.35, 0.98, 0.88, 0.85))
-	draw_circle(Vector2(0, -54), 4.5, Color(1.0, 0.92, 0.48, 0.98))
-	draw_circle(Vector2(0, -90), 14.0, Color(0.72, 0.62, 0.46, 0.98))
+	# Weathered timber & muted burlap training dummy that blends into Sanctuary foliage
+	draw_rect(Rect2(-6, -86, 12, 86), Color(0.28, 0.21, 0.15, 0.98))
+	draw_rect(Rect2(-34, -64, 68, 11), Color(0.32, 0.24, 0.17, 0.98))
+	var sack := PackedVector2Array([Vector2(-20, -76), Vector2(20, -76), Vector2(17, -32), Vector2(-17, -32)])
+	draw_colored_polygon(sack, Color(0.46, 0.39, 0.30, 0.96).lerp(Color.WHITE, _flash_timer * 0.72))
+	draw_polyline(sack, Color(0.22, 0.17, 0.13, 0.90), 2.0, true)
+	draw_line(Vector2(-10, -56), Vector2(10, -56), Color(0.26, 0.20, 0.14, 0.85), 2.4)
+	draw_line(Vector2(0, -66), Vector2(0, -46), Color(0.26, 0.20, 0.14, 0.85), 2.4)
+	draw_circle(Vector2(0, -90), 13.0, Color(0.50, 0.42, 0.32, 0.98))
+	draw_arc(Vector2(0, -90), 13.0, 0.0, TAU, 16, Color(0.22, 0.17, 0.13, 0.85), 1.8, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -20,6 +20,9 @@ var _pause_ui: PauseUI
 var _codex_ui: CodexUI
 var _confirm_ui: ConfirmChoiceUI
 var _run_end_ui: RunEndUI
+var _story_curtain: StoryCurtainUI
+var _pending_run_end_victory: bool = false
+var _pending_run_end_summary: Dictionary = {}
 var _pending_curse_chest: CursedChest = null
 var _pending_gamble_shrine: GambleShrine = null
 var _pending_pause_action: String = ""
@@ -168,6 +171,21 @@ func _ready() -> void:
 	_run_end_ui.new_run_requested.connect(_start_fresh_run)
 	_run_end_ui.return_to_title_requested.connect(_return_to_title)
 	add_child(_run_end_ui)
+
+	_story_curtain = StoryCurtainUI.new()
+	_story_curtain.finished.connect(func():
+		if not _pending_run_end_summary.is_empty():
+			var v := _pending_run_end_victory
+			var s := _pending_run_end_summary.duplicate(true)
+			_pending_run_end_summary.clear()
+			_run_end_ui.open_summary(v, s)
+		else:
+			get_tree().paused = false
+			if _player != null:
+				_player.notify_modal_closed()
+	)
+	add_child(_story_curtain)
+
 	GameState.run_ended.connect(func(v, s):
 		_death_pending = false
 		_death_seq_id += 1
@@ -176,7 +194,12 @@ func _ready() -> void:
 		_confirm_ui.visible = false
 		AudioManager.set_bgm_paused_filter(true)
 		get_tree().paused = true
-		_run_end_ui.open_summary(v, s)
+		if v and _story_curtain != null and not _has_capture_flag() and DisplayServer.get_name() != "headless":
+			_pending_run_end_victory = v
+			_pending_run_end_summary = s.duplicate(true)
+			_story_curtain.play_victory_epilogue()
+		else:
+			_run_end_ui.open_summary(v, s)
 	)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 
@@ -297,6 +320,10 @@ func _build_title_overlay() -> void:
 		_touch_ui.set_gameplay_active(true)
 		_set_signposts_title_hidden(false)
 		_player.controls_enabled = true
+		if GameState.total_runs <= 1 and _story_curtain != null and not _has_capture_flag() and DisplayServer.get_name() != "headless":
+			_pending_run_end_summary.clear()
+			get_tree().paused = true
+			_story_curtain.play_opening()
 	)
 	_title_layer.boss_rush_requested.connect(_start_boss_rush)
 	_title_layer.daily_requested.connect(_start_daily_run)

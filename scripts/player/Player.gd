@@ -454,8 +454,6 @@ func _physics_process(delta: float) -> void:
 						DebugLogger.log_event("player_heal", { "kind": "flask", "hp_after": roundf(GameState.hp) })
 						_rumble(0.28, 0.20, 0.08)
 						_spawn_heal_burst()
-					elif GameState.current_room_id == "sanctuary_start":
-						GameState.mark_onboarding_step("heal")
 				_focus_completed_this_press = false
 				_heal_hold_time = 0.0
 				_is_focusing = false
@@ -863,8 +861,6 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 		hit_radius = 76.0 * range_mult
 		dmg = float(combo_dmgs[0]) * 1.08
 
-	GameState.mark_onboarding_step("pogo" if slash_type == "down" else "attack")
-
 	_attack_cooldown = float(mods["weapon_cooldown"]) * (1.22 if is_finisher and not is_great else 1.0)
 	_swing_facing_lock = 0.025
 	_combo_reset_timer = 0.72
@@ -1067,9 +1063,12 @@ func _evaluate_active_slash() -> void:
 						_spawn_ring_burst((e as Node2D).global_position + Vector2(0, -36), Color(0.82, 0.62, 1.0, 0.9), 48.0)
 				if slash_type == "down":
 					pogo_hit = true
-				elif not is_on_floor():
-					# Crisp brief aerial hang for smooth multi-hit juggle combos!
-					velocity.y = minf(velocity.y, -115.0)
+					GameState.mark_onboarding_step("pogo")
+				else:
+					GameState.mark_onboarding_step("attack")
+					if not is_on_floor():
+						# Crisp brief aerial hang for smooth multi-hit juggle combos!
+						velocity.y = minf(velocity.y, -115.0)
 				# Energy gain on melee hit (2 normal hits = 34 >= 33 spell!) + combat activity + Rally recovery
 				GameState.mark_combat_activity()
 				var soul_gain := (17.0 if not is_crit else 24.0) + float(mods["soul_bonus_on_hit"])
@@ -1167,6 +1166,7 @@ func _trigger_projectile_deflect(pos: Vector2) -> void:
 func _trigger_parry(enemy: Node2D) -> void:
 	var mods := GameState.get_stat_modifiers()
 	GameState.mark_combat_activity()
+	GameState.mark_onboarding_step("parry")
 	GameState.run_parries += 1
 	_invuln_timer = maxf(_invuln_timer, 0.30)
 	if _rig != null:

@@ -137,14 +137,14 @@ static func _test_milestone_c_expansion(runner: Node) -> void:
 	# Progressive First-Run Onboarding (6 steps + persistence + HUD auto-hide)
 	var saved_ob := GameState.serialize_meta()
 	GameState.deserialize_meta({})
-	runner._assert(GameState.ONBOARDING_STEPS.size() == 6 and not GameState.is_onboarding_complete(), "Onboarding starts incomplete with 6 steps")
+	runner._assert(GameState.ONBOARDING_STEPS.size() == 7 and not GameState.is_onboarding_complete(), "Onboarding starts incomplete with 7 steps")
 	runner._assert(GameState.get_next_onboarding_step() == "jump", "First onboarding step is jump")
 	var ob_hud := GameHUD.new()
 	runner.add_child(ob_hud)
 	runner._assert(ob_hud._onboarding_pill != null, "GameHUD builds progressive onboarding pill")
 	for step_id in GameState.ONBOARDING_STEPS:
 		GameState.mark_onboarding_step(step_id)
-	runner._assert(GameState.is_onboarding_complete() and GameState.get_next_onboarding_step() == "", "Marking all 6 steps completes onboarding")
+	runner._assert(GameState.is_onboarding_complete() and GameState.get_next_onboarding_step() == "", "Marking all 7 steps completes onboarding")
 	ob_hud._refresh_onboarding_pill()
 	runner._assert(not ob_hud._onboarding_pill.visible, "Onboarding pill hides automatically when complete")
 	var ob_ser := GameState.serialize_meta()
@@ -1078,3 +1078,46 @@ static func _test_phase3_content_and_ui_polish(runner: Node) -> void:
 	# 7. Main.gd clears remaining curse on solo Boss defeat
 	var main_src := FileAccess.get_file_as_string("res://scripts/Main.gd")
 	runner._assert(main_src.contains("GameState.curse_remaining = 0"), "P3: Main clears remaining curse on boss defeat")
+
+
+static func _test_assessment_polish_wave(runner: Node) -> void:
+	print("[33] Assessment Polish Wave: Dummy, Onboarding Mastery, Terminology, Energy Gauge, Story, SecretWall & Economy")
+	# 1. TrainingDummy hides DPS label until hit
+	var td := TrainingDummy.new()
+	runner.add_child(td)
+	runner._assert(td._dps_lbl != null and not td._dps_lbl.visible, "Dummy DPS label hidden initially to avoid signpost overlap")
+	td.take_damage(25.0, Vector2(100.0, 0.0))
+	td._physics_process(0.016)
+	runner._assert(td._dps_lbl.visible, "Dummy DPS label appears after being struck")
+	td.queue_free()
+
+	# 2. zh_CN.json contains zero '拼刀' occurrences (unified '弹反')
+	var zh_txt := FileAccess.get_file_as_string("res://data/i18n/zh_CN.json")
+	runner._assert(not zh_txt.contains("拼刀"), "zh_CN.json unifies parry terminology to '弹反' (0 '拼刀')")
+
+	# 3. ONBOARDING_STEPS contains 'parry' (7 steps total)
+	runner._assert(GameState.ONBOARDING_STEPS.has("parry") and GameState.ONBOARDING_STEPS.size() == 7, "Onboarding includes Act 1 parry step (7 steps)")
+
+	# 4. StoryCurtainUI instantiates cleanly and exposes required API
+	var sc := StoryCurtainUI.new()
+	runner.add_child(sc)
+	runner._assert(sc.has_signal("finished") and sc.has_method("play_opening") and sc.has_method("play_victory_epilogue"), "StoryCurtainUI exposes opening, epilogue, and finished signal")
+	sc.queue_free()
+
+	# 5. SecretWall ambient light is subtle (< 0.15)
+	var sw := SecretWall.new()
+	runner.add_child(sw)
+	runner._assert(sw._light != null and sw._light.energy < 0.15, "SecretWall ambient glow is subtle (%.2f < 0.15)" % (sw._light.energy if sw._light != null else 1.0))
+	sw.queue_free()
+
+	# 6. Meta economy rebalanced for 7-room Acts (>= 4800 total motes)
+	var total_cost := 0
+	for u in DataLoader.upgrades:
+		var base_c := int(u.get("base_cost", 0))
+		var step_c := int(u.get("cost_step", 0))
+		var ranks := int(u.get("max_rank", 1))
+		for r in range(ranks):
+			total_cost += base_c + r * step_c
+	for wid in GameState.BLUEPRINT_COSTS.keys():
+		total_cost += int(GameState.BLUEPRINT_COSTS[wid])
+	runner._assert(total_cost >= 4800, "Meta progression total cost rebalanced for 7-room Acts (%d >= 4800)" % total_cost)

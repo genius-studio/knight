@@ -291,22 +291,24 @@ func _build_ui() -> void:
 	row2_bg.add_child(row2)
 
 	_weapon_label = Label.new()
-	_weapon_label.add_theme_font_size_override("font_size", 13)
-	_weapon_label.add_theme_color_override("font_color", Color(0.64, 0.98, 1.0, 0.92))
-	_weapon_label.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.1, 0.9))
+	_weapon_label.add_theme_font_size_override("font_size", 16)
+	_weapon_label.add_theme_color_override("font_color", Color(0.64, 0.98, 1.0, 0.94))
+	_weapon_label.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.1, 0.92))
 	_weapon_label.add_theme_constant_override("outline_size", 3)
 	row2.add_child(_weapon_label)
 
 	_scrolls_label = Label.new()
-	_scrolls_label.add_theme_font_size_override("font_size", 13)
-	_scrolls_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.78, 0.92))
-	_scrolls_label.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.1, 0.9))
+	_scrolls_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	_scrolls_label.tooltip_text = LocaleManager.t("ui.hud.scrolls_tooltip", "Brutality (+Melee)  •  Tactics (+Spell)  •  Survival (+HP & Rally)")
+	_scrolls_label.add_theme_font_size_override("font_size", 16)
+	_scrolls_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.78, 0.94))
+	_scrolls_label.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.1, 0.92))
 	_scrolls_label.add_theme_constant_override("outline_size", 3)
 	row2.add_child(_scrolls_label)
 
 	_ascension_lbl = Label.new()
 	_ascension_lbl.visible = false
-	_ascension_lbl.add_theme_font_size_override("font_size", 12)
+	_ascension_lbl.add_theme_font_size_override("font_size", 15)
 	_ascension_lbl.add_theme_color_override("font_color", Color(1.0, 0.72, 0.42, 0.96))
 	row2.add_child(_ascension_lbl)
 
@@ -350,22 +352,27 @@ func _build_ui() -> void:
 	_curse_banner.add_child(_curse_label)
 	top_right.add_child(_curse_banner)
 
+	var onboard_wrap := CenterContainer.new()
+	onboard_wrap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	onboard_wrap.offset_bottom = -164
+	onboard_wrap.offset_top = -212
+	onboard_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(onboard_wrap)
+
 	_onboarding_pill = PanelContainer.new()
 	_onboarding_pill.visible = false
-	_onboarding_style = _make_glass_style(Color(0.03, 0.11, 0.18, 0.86), Color(0.46, 0.94, 0.92, 0.82), 10, 2)
-	_onboarding_style.content_margin_left = 14
-	_onboarding_style.content_margin_right = 14
-	_onboarding_style.content_margin_top = 6
-	_onboarding_style.content_margin_bottom = 6
+	_onboarding_style = _make_glass_style(Color(0.025, 0.095, 0.16, 0.88), Color(0.46, 0.94, 0.92, 0.85), 12, 2)
+	_onboarding_style.content_margin_left = 18
+	_onboarding_style.content_margin_right = 18
+	_onboarding_style.content_margin_top = 7
+	_onboarding_style.content_margin_bottom = 7
 	_onboarding_pill.add_theme_stylebox_override("panel", _onboarding_style)
 	_onboarding_lbl = Label.new()
 	_onboarding_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_onboarding_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_onboarding_lbl.custom_minimum_size = Vector2(280, 0)
-	_onboarding_lbl.add_theme_font_size_override("font_size", 14)
-	_onboarding_lbl.add_theme_color_override("font_color", Color(0.90, 1.0, 0.96))
+	_onboarding_lbl.add_theme_font_size_override("font_size", 18)
+	_onboarding_lbl.add_theme_color_override("font_color", Color(0.92, 1.0, 0.96))
 	_onboarding_pill.add_child(_onboarding_lbl)
-	top_right.add_child(_onboarding_pill)
+	onboard_wrap.add_child(_onboarding_pill)
 
 	# Top-center room breadcrumb + boss bar
 	var top_center := VBoxContainer.new()
@@ -595,6 +602,7 @@ func _refresh_onboarding_pill() -> void:
 		"attack": key_str = t.get_prompt("attack")
 		"pogo": key_str = t.get_prompt("pogo")
 		"dash": key_str = t.get_prompt("dash")
+		"parry": key_str = t.get_prompt("attack")
 		"spell": key_str = t.get_prompt("skill")
 		"heal": key_str = t.get_prompt("heal")
 	var step_text := LocaleManager.tf("ui.onboarding.step_" + next_step, [key_str], next_step)
@@ -748,6 +756,8 @@ func _on_scrolls_changed(sc: Dictionary) -> void:
 		adv_parts.append("◈%s:%d" % [ab_p, int(sc["precision"])])
 	if int(sc.get("vitality_surge", 0)) > 0:
 		adv_parts.append("◉%s:%d" % [ab_v, int(sc["vitality_surge"])])
+	if _scrolls_label != null:
+		_scrolls_label.tooltip_text = LocaleManager.t("ui.hud.scrolls_tooltip", "Brutality (+Melee)  •  Tactics (+Spell)  •  Survival (+HP & Rally)")
 	var base := "⚔%s:%d  ✦%s:%d  ♥%s:%d" % [ab_b, int(sc.get("brutality", 0)), ab_t, int(sc.get("tactics", 0)), ab_s, int(sc.get("survival", 0))]
 	_scrolls_label.text = base if adv_parts.is_empty() else (base + "  " + "  ".join(adv_parts))
 
@@ -804,7 +814,7 @@ func _on_relics_changed(relic_list: Array) -> void:
 		)
 		var lbl := Label.new()
 		lbl.text = rname
-		lbl.add_theme_font_size_override("font_size", 13)
+		lbl.add_theme_font_size_override("font_size", 15)
 		lbl.add_theme_color_override("font_color", col.lightened(0.28))
 		badge.add_child(lbl)
 		_relics_box.add_child(badge)
@@ -958,33 +968,36 @@ class SoulVesselWidget extends Control:
 			queue_redraw()
 
 	func _draw() -> void:
-		var c := Vector2(36, 36)
-		var r := 30.0
-		draw_circle(c, r + 3.0, Color(0.02, 0.07, 0.12, 0.88))
-		# Clipped fill drawn as horizontal chord slices
-		var fill_y := c.y + r - (_fill * r * 2.0)
-		var wave := sin(_t * 4.5) * 2.0 if _fill > 0.05 and _fill < 0.98 else 0.0
-		var col := Color(0.86, 0.98, 1.0, 0.95) if _can_cast else Color(0.35, 0.72, 0.82, 0.85)
-		var step := 2
-		for yy in range(int(fill_y + wave), int(c.y + r), step):
-			var dy := float(yy) - c.y
-			var span := sqrt(maxf(0.0, r * r - dy * dy))
-			if span > 1.0:
-				draw_line(Vector2(c.x - span + 2.0, float(yy)), Vector2(c.x + span - 2.0, float(yy)), col, float(step) + 0.5)
-		# Ornate glowing glass rim + 33-SOUL (1 spell cast) tick lines
-		var rim_col := Color(0.55, 1.0, 0.96, 0.95) if _can_cast else Color(0.38, 0.64, 0.72, 0.72)
-		draw_arc(c, r, 0.0, TAU, 36, rim_col, 3.0, true)
-		var ticks: Array[float] = [0.333, 0.666]
-		for frac in ticks:
-			var ty: float = c.y + r - (frac * r * 2.0)
-			draw_line(Vector2(c.x - 28, ty), Vector2(c.x - 13, ty), Color(0.02, 0.06, 0.12, 0.88), 3.6)
-			draw_line(Vector2(c.x + 13, ty), Vector2(c.x + 28, ty), Color(0.02, 0.06, 0.12, 0.88), 3.6)
-			draw_line(Vector2(c.x - 27, ty), Vector2(c.x - 14, ty), Color(1.0, 0.92, 0.56, 0.95), 1.8)
-			draw_line(Vector2(c.x + 14, ty), Vector2(c.x + 27, ty), Color(1.0, 0.92, 0.56, 0.95), 1.8)
+		# Clean 3-charge crystal energy gauge (each segment = 33 Energy = 1 Spell or Focus Heal)
+		var frame := Rect2(14, 4, 44, 64)
+		var frame_rim := Color(0.55, 1.0, 0.96, 0.95) if _can_cast else Color(0.38, 0.62, 0.72, 0.72)
+		draw_rect(frame, Color(0.02, 0.07, 0.12, 0.90), true)
+		draw_rect(frame, frame_rim, false, 2.2)
+
+		var total_charges := _fill * 3.0
+		var cell_w := 34.0
+		var cell_h := 16.0
+		var cell_x := 19.0
+		var gap := 4.0
+		# Draw bottom-to-top (idx 0 = bottom charge, idx 2 = top charge)
+		for i in range(3):
+			var cy := 48.0 - float(i) * (cell_h + gap)
+			var cell_rect := Rect2(cell_x, cy, cell_w, cell_h)
+			draw_rect(cell_rect, Color(0.05, 0.14, 0.22, 0.85), true)
+			var seg_fill := clampf(total_charges - float(i), 0.0, 1.0)
+			if seg_fill > 0.01:
+				var is_full := seg_fill >= 0.999
+				var fill_h := cell_h * seg_fill
+				var fill_rect := Rect2(cell_x, cy + (cell_h - fill_h), cell_w, fill_h)
+				var col := Color(0.58, 0.98, 1.0, 0.98) if is_full else Color(0.28, 0.66, 0.78, 0.82)
+				draw_rect(fill_rect, col, true)
+				if is_full:
+					draw_rect(Rect2(cell_x + 2.0, cy + 2.0, cell_w - 4.0, 4.0), Color(0.92, 1.0, 1.0, 0.80), true)
+			draw_rect(cell_rect, Color(0.85, 0.98, 1.0, 0.90) if seg_fill >= 0.999 else Color(0.32, 0.54, 0.64, 0.55), false, 1.4)
+
 		if _can_cast:
-			draw_arc(c, r + 3.5 + sin(_t * 6.0) * 1.2, 0.0, TAU, 36, Color(0.65, 1.0, 1.0, 0.35), 2.0, true)
+			var glow_a := 0.20 + sin(_t * 5.0) * 0.10
+			draw_rect(frame.grow(3.0), Color(0.55, 1.0, 0.98, glow_a), false, 2.0)
 		if _regenerating:
-			var pulse_r := r + 5.0 + fmod(_t * 14.0, 8.0)
-			var pulse_a := (1.0 - fmod(_t * 1.75, 1.0)) * 0.55
-			draw_arc(c, pulse_r, 0.0, TAU, 36, Color(0.55, 0.98, 1.0, pulse_a), 2.2, true)
-		draw_arc(c, r - 6.0, -2.4, -1.2, 14, Color(1.0, 1.0, 1.0, 0.55), 3.0, true)
+			var p := fmod(_t * 1.8, 1.0)
+			draw_rect(frame.grow(2.0 + p * 6.0), Color(0.55, 0.98, 1.0, (1.0 - p) * 0.45), false, 2.0)

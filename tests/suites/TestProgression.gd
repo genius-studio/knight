@@ -120,7 +120,7 @@ static func _test_phase2_and_3(runner: Node) -> void:
 	runner._assert(not GameState.is_weapon_unlocked("thorn_halberd"), "Thorn Halberd starts locked behind blueprint")
 	var found_bp := GameState.grant_next_blueprint(false)
 	runner._assert(found_bp == "thorn_halberd" and GameState.found_blueprints.has("thorn_halberd"), "grant_next_blueprint discovers thorn_halberd")
-	runner._assert(GameState.unlock_blueprint("thorn_halberd", false) and GameState.is_weapon_unlocked("thorn_halberd") and GameState.bank_motes == 45, "unlock_blueprint deducts bank_motes and unlocks weapon")
+	runner._assert(GameState.unlock_blueprint("thorn_halberd", false) and GameState.is_weapon_unlocked("thorn_halberd") and GameState.bank_motes == 15, "unlock_blueprint deducts bank_motes and unlocks weapon")
 	var bp_meta := GameState.serialize_meta()
 	GameState.deserialize_meta({})
 	runner._assert(not GameState.is_weapon_unlocked("thorn_halberd"), "Cleared meta resets blueprint lock")

@@ -23,9 +23,9 @@ func _ready() -> void:
 	_pulse = randf() * TAU
 	_light = PointLight2D.new()
 	_light.texture = GlowTextureFactory.get_radial_glow(128, 2.2)
-	_light.color = Color(0.55, 0.96, 1.0, 1.0)
-	_light.energy = 0.45
-	_light.texture_scale = 1.4
+	_light.color = Color(0.46, 0.82, 0.88, 1.0)
+	_light.energy = 0.08
+	_light.texture_scale = 1.2
 	_light.position = Vector2(0, -42)
 	add_child(_light)
 
@@ -37,7 +37,8 @@ func _process(delta: float) -> void:
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 28.0)
 	if _light != null:
-		_light.energy = 0.42 + sin(_pulse) * 0.14 + _flash * 0.7
+		var dmg_boost := 0.25 if hp < max_hp else 0.0
+		_light.energy = 0.08 + sin(_pulse) * 0.025 + dmg_boost + _flash * 0.75
 	queue_redraw()
 
 
@@ -77,20 +78,21 @@ func _shatter() -> void:
 
 func _draw() -> void:
 	var ox := sin(_pulse * 12.0) * _shake if _shake > 0.1 else 0.0
-	var slab := Rect2(-23 + ox, -84, 46, 84)
-	var base_col := Color(0.16, 0.24, 0.28, 0.96).lerp(Color(0.85, 0.98, 1.0, 1.0), _flash * 0.55)
-	var rim_col := Color(0.42, 0.72, 0.74, 0.75)
-	draw_rect(slab, base_col)
-	draw_rect(slab, rim_col, false, 2.2)
+	var slab_pts := PackedVector2Array([
+		Vector2(-24 + ox, 0), Vector2(-22 + ox, -74), Vector2(-12 + ox, -86),
+		Vector2(14 + ox, -84), Vector2(24 + ox, -70), Vector2(23 + ox, 0),
+	])
+	var base_col := Color(0.10, 0.15, 0.18, 0.96).lerp(Color(0.85, 0.96, 1.0, 1.0), _flash * 0.55)
+	draw_colored_polygon(slab_pts, base_col)
 
-	# Subtle glowing rune seam hinting that this wall is breakable
-	var glow_a := 0.38 + sin(_pulse) * 0.18
-	var seam_col := Color(0.56, 0.98, 1.0, glow_a)
-	draw_line(Vector2(-2 + ox, -74), Vector2(4 + ox, -52), seam_col, 2.0)
-	draw_line(Vector2(4 + ox, -52), Vector2(-5 + ox, -28), seam_col, 2.0)
-	draw_line(Vector2(-5 + ox, -28), Vector2(2 + ox, -10), seam_col, 1.8)
-
+	# Subtle mossy hairline crack (only reveals glow clearly once struck!)
 	var ratio := clampf(hp / maxf(max_hp, 1.0), 0.0, 1.0)
+	var seam_a := 0.22 if ratio >= 0.99 else lerpf(0.75, 0.96, 1.0 - ratio)
+	var seam_col := Color(0.42, 0.78, 0.80, seam_a)
+	draw_line(Vector2(-2 + ox, -74), Vector2(4 + ox, -52), seam_col, 1.6 if ratio >= 0.99 else 2.4)
+	draw_line(Vector2(4 + ox, -52), Vector2(-5 + ox, -28), seam_col, 1.6 if ratio >= 0.99 else 2.4)
+	draw_line(Vector2(-5 + ox, -28), Vector2(2 + ox, -10), seam_col, 1.4 if ratio >= 0.99 else 2.0)
+
 	if ratio < 0.75:
 		draw_line(Vector2(4 + ox, -52), Vector2(18 + ox, -40), Color(0.75, 1.0, 1.0, 0.85), 2.4)
 		draw_line(Vector2(-5 + ox, -28), Vector2(-18 + ox, -18), Color(0.75, 1.0, 1.0, 0.82), 2.2)

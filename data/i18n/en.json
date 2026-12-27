@@ -65,7 +65,8 @@
       },
       "pet_unlocked_fmt": "✦ Companion Unlocked: %s",
       "wave2_alert": "✦ WAVE 2 — REINFORCEMENTS!",
-      "elite_cleared": "✦ ELITE CLEARED — BONUS SCROLL!"
+      "elite_cleared": "✦ ELITE CLEARED — BONUS SCROLL!",
+      "scrolls_tooltip": "Brutality (+15% Melee)  •  Tactics (+15% Spell)  •  Survival (+12% HP & Rally)"
     },
     "pause": {
       "title": "PAUSED",
@@ -310,9 +311,19 @@
       "step_attack": "Press [%s] to Slash (try the Dummy!)",
       "step_pogo": "Mid-air [%s] for Down Strike bounce",
       "step_dash": "Press [%s] to Dash quickly",
+      "step_parry": "Time [%s] on golden flash to Parry",
       "step_spell": "Press [%s] to cast an Energy Spell",
       "step_heal": "Tap [%s] for Potion or hold to Heal",
       "complete": "✦ Basic Controls Mastered!"
+    },
+    "story": {
+      "open_1": "When the canopy sank into twilight, every lantern forgot its flame.",
+      "open_2": "Only one pale spark endured — clinging to the roots beneath the sanctuary.",
+      "open_3": "Step into the dark, reclaim the scattered motes, and ascend to the Ashen Spire.",
+      "end_1": "The Sovereign's crown shattered into silent silver dust.",
+      "end_2": "Across the Glass Conservatory and Glimmerwood, the ancient lanterns stirred awake.",
+      "end_3": "Dawn returns — yet deeper trials await beneath the pale light.",
+      "skip_hint": "Press %s / Esc to skip"
     },
     "parkour": {
       "trail_started": "Collect all motes!",

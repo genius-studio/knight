@@ -28,7 +28,7 @@ signal run_ended(victory: bool, summary: Dictionary)
 
 const SAVE_PATH := "user://save_data.json"
 const SAVE_VERSION := 1
-const ONBOARDING_STEPS: Array[String] = ["jump", "attack", "pogo", "dash", "spell", "heal"]
+const ONBOARDING_STEPS: Array[String] = ["jump", "attack", "pogo", "dash", "parry", "spell", "heal"]
 
 const SKIN_DEFS: Array[Dictionary] = [
 	{ "id": "moonlit_silver", "tint": "#ffffff", "rim": "#8cf5ff", "aura": "#72f5ff", "req_type": "default", "req_val": 0 },
@@ -82,15 +82,15 @@ const RALLY_WINDOW_SEC := 2.4
 const OSP_HP_THRESHOLD := 0.25
 const STARTER_WEAPONS: Array[String] = ["luminous_nail", "crescent_twins", "moonlight_blade"]
 const BLUEPRINT_COSTS: Dictionary = {
-	"thorn_halberd": 55,
-	"sylph_whip": 65,
-	"starfall_lantern": 75,
-	"eclipse_scythe": 80,
-	"tempest_twinblades": 70,
-	"obsidian_hammer": 85,
-	"astral_spear": 80,
-	"sun_chakram": 75,
-	"void_sawblade": 90,
+	"thorn_halberd": 85,
+	"sylph_whip": 100,
+	"starfall_lantern": 115,
+	"eclipse_scythe": 125,
+	"tempest_twinblades": 110,
+	"obsidian_hammer": 135,
+	"astral_spear": 125,
+	"sun_chakram": 115,
+	"void_sawblade": 145,
 }
 
 # Persistent meta data
