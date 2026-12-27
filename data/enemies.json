@@ -12,7 +12,7 @@
       "detect_range": 440,
       "attack_range": 300,
       "attack_cooldown": 1.4,
-      "mote_drop": 14
+      "mote_drop": 4
     },
     "spore_wisp": {
       "id": "spore_wisp",
@@ -22,10 +22,10 @@
       "attack_damage": 14,
       "move_speed": 155,
       "projectile_speed": 410,
-      "telegraph_time": 0.60,
+      "telegraph_time": 0.6,
       "preferred_dist": 310,
       "attack_cooldown": 2.0,
-      "mote_drop": 16
+      "mote_drop": 5
     },
     "thorn_sentinel": {
       "id": "thorn_sentinel",
@@ -40,7 +40,7 @@
       "attack_range": 250,
       "attack_cooldown": 1.65,
       "blocks_front": true,
-      "mote_drop": 22
+      "mote_drop": 7
     },
     "vine_hopper": {
       "id": "vine_hopper",
@@ -54,23 +54,23 @@
       "telegraph_time": 0.44,
       "detect_range": 480,
       "attack_cooldown": 1.45,
-      "mote_drop": 18
+      "mote_drop": 5
     },
     "root_warden": {
       "id": "root_warden",
       "name": "Root Warden",
       "hp": 2300,
-      "contact_damage": 16,
-      "slam_damage": 22,
-      "thorn_damage": 16,
-      "cleave_damage": 24,
+      "contact_damage": 19,
+      "slam_damage": 26,
+      "thorn_damage": 19,
+      "cleave_damage": 29,
       "move_speed": 145,
       "dash_speed": 700,
       "shockwave_speed": 440,
       "telegraph_time": 0.54,
       "attack_cooldown": 1.32,
       "stagger_duration": 1.8,
-      "mote_drop": 110
+      "mote_drop": 36
     },
     "hollowed_stag": {
       "id": "hollowed_stag",
@@ -83,36 +83,36 @@
       "charge_speed": 640,
       "telegraph_time": 0.48,
       "attack_cooldown": 1.28,
-      "mote_drop": 48
+      "mote_drop": 15
     },
     "mirror_warden": {
       "id": "mirror_warden",
       "name": "Warden of Mirrors",
       "hp": 2800,
-      "contact_damage": 16,
-      "prism_damage": 20,
-      "cleave_damage": 24,
-      "dash_damage": 22,
+      "contact_damage": 19,
+      "prism_damage": 24,
+      "cleave_damage": 29,
+      "dash_damage": 26,
       "move_speed": 150,
       "dash_speed": 760,
       "telegraph_time": 0.52,
       "attack_cooldown": 1.25,
-      "mote_drop": 125
+      "mote_drop": 41
     },
     "astral_sovereign": {
       "id": "astral_sovereign",
       "name": "Astral Sovereign",
       "hp": 3600,
-      "contact_damage": 18,
-      "combo_damage": 24,
-      "thrust_damage": 26,
-      "lance_damage": 22,
-      "plunge_damage": 28,
+      "contact_damage": 22,
+      "combo_damage": 29,
+      "thrust_damage": 31,
+      "lance_damage": 26,
+      "plunge_damage": 34,
       "move_speed": 195,
       "dash_speed": 880,
       "telegraph_time": 0.44,
       "attack_cooldown": 1.05,
-      "mote_drop": 180
+      "mote_drop": 59
     },
     "shade_assassin": {
       "id": "shade_assassin",
@@ -122,9 +122,9 @@
       "attack_damage": 18,
       "move_speed": 210,
       "lunge_speed": 720,
-      "telegraph_time": 0.40,
+      "telegraph_time": 0.4,
       "attack_cooldown": 1.65,
-      "mote_drop": 26
+      "mote_drop": 8
     },
     "crystal_weaver": {
       "id": "crystal_weaver",
@@ -137,7 +137,7 @@
       "projectile_speed": 410,
       "telegraph_time": 0.62,
       "attack_cooldown": 2.45,
-      "mote_drop": 24
+      "mote_drop": 7
     },
     "ember_juggernaut": {
       "id": "ember_juggernaut",
@@ -150,7 +150,7 @@
       "telegraph_time": 0.64,
       "attack_cooldown": 2.35,
       "blocks_front": true,
-      "mote_drop": 38
+      "mote_drop": 11
     },
     "gale_harpy": {
       "id": "gale_harpy",
@@ -162,7 +162,7 @@
       "swoop_speed": 760,
       "telegraph_time": 0.46,
       "attack_cooldown": 1.95,
-      "mote_drop": 22
+      "mote_drop": 7
     },
     "aether_jelly": {
       "id": "aether_jelly",
@@ -173,7 +173,7 @@
       "move_speed": 82,
       "telegraph_time": 0.72,
       "attack_cooldown": 2.85,
-      "mote_drop": 24
+      "mote_drop": 7
     },
     "ash_gargoyle": {
       "id": "ash_gargoyle",
@@ -185,7 +185,7 @@
       "move_speed": 135,
       "telegraph_time": 0.62,
       "attack_cooldown": 2.45,
-      "mote_drop": 32
+      "mote_drop": 10
     },
     "thorn_crawler": {
       "id": "thorn_crawler",
@@ -197,63 +197,63 @@
       "roll_speed": 540,
       "telegraph_time": 0.44,
       "attack_cooldown": 1.95,
-      "mote_drop": 22
+      "mote_drop": 7
     },
     "mycelium_matriarch": {
       "id": "mycelium_matriarch",
       "name": "Mycelium Matriarch",
       "hp": 2200,
-      "contact_damage": 16,
-      "spore_damage": 18,
-      "sweep_damage": 24,
-      "bomb_damage": 20,
+      "contact_damage": 19,
+      "spore_damage": 22,
+      "sweep_damage": 29,
+      "bomb_damage": 24,
       "move_speed": 165,
       "sweep_speed": 780,
       "telegraph_time": 0.56,
       "attack_cooldown": 1.28,
-      "mote_drop": 120
+      "mote_drop": 39
     },
     "prism_seraph": {
       "id": "prism_seraph",
       "name": "Prism Seraph",
       "hp": 2800,
-      "contact_damage": 16,
-      "feather_damage": 20,
-      "swoop_damage": 26,
-      "mirage_damage": 24,
+      "contact_damage": 19,
+      "feather_damage": 24,
+      "swoop_damage": 31,
+      "mirage_damage": 29,
       "move_speed": 205,
       "swoop_speed": 920,
-      "telegraph_time": 0.50,
+      "telegraph_time": 0.5,
       "attack_cooldown": 1.15,
-      "mote_drop": 135
+      "mote_drop": 44
     },
     "eclipse_sol": {
       "id": "eclipse_sol",
       "name": "Eclipse Sol",
       "hp": 1850,
-      "contact_damage": 17,
-      "slash_damage": 22,
-      "plunge_damage": 25,
-      "wave_damage": 19,
+      "contact_damage": 20,
+      "slash_damage": 26,
+      "plunge_damage": 30,
+      "wave_damage": 23,
       "move_speed": 210,
       "dash_speed": 900,
       "telegraph_time": 0.46,
       "attack_cooldown": 1.25,
-      "mote_drop": 95
+      "mote_drop": 31
     },
     "eclipse_umbra": {
       "id": "eclipse_umbra",
       "name": "Eclipse Umbra",
       "hp": 1850,
-      "contact_damage": 17,
-      "slash_damage": 22,
-      "plunge_damage": 25,
-      "wave_damage": 19,
+      "contact_damage": 20,
+      "slash_damage": 26,
+      "plunge_damage": 30,
+      "wave_damage": 23,
       "move_speed": 210,
       "dash_speed": 900,
       "telegraph_time": 0.46,
       "attack_cooldown": 1.25,
-      "mote_drop": 95
+      "mote_drop": 31
     },
     "moss_colossus": {
       "id": "moss_colossus",
@@ -266,7 +266,7 @@
       "telegraph_time": 0.62,
       "attack_cooldown": 1.85,
       "blocks_front": true,
-      "mote_drop": 52
+      "mote_drop": 16
     },
     "void_reaver": {
       "id": "void_reaver",
@@ -279,7 +279,7 @@
       "reap_speed": 760,
       "telegraph_time": 0.46,
       "attack_cooldown": 1.45,
-      "mote_drop": 58
+      "mote_drop": 18
     },
     "frost_lancer": {
       "id": "frost_lancer",
@@ -291,7 +291,7 @@
       "lunge_speed": 690,
       "telegraph_time": 0.44,
       "attack_cooldown": 1.65,
-      "mote_drop": 26
+      "mote_drop": 8
     },
     "plague_bomber": {
       "id": "plague_bomber",
@@ -302,7 +302,7 @@
       "move_speed": 110,
       "telegraph_time": 0.62,
       "attack_cooldown": 2.55,
-      "mote_drop": 24
+      "mote_drop": 7
     },
     "rune_sentinel": {
       "id": "rune_sentinel",
@@ -313,7 +313,7 @@
       "move_speed": 65,
       "telegraph_time": 0.68,
       "attack_cooldown": 2.65,
-      "mote_drop": 28
+      "mote_drop": 8
     }
   }
 }

@@ -144,7 +144,7 @@ class MapCanvas extends Control:
 				draw_dashed_line(Vector2(prev_x + 20.0, node_y + 18.0), Vector2(cx - 18.0, alt_y), alt_col, 1.6, 5.0)
 				draw_circle(Vector2(cx, alt_y), 11.0, Color(0.10, 0.16, 0.24, 0.85))
 				draw_arc(Vector2(cx, alt_y), 11.0, 0.0, TAU, 20, alt_col, 1.5, true)
-				draw_string(font, Vector2(cx - 64.0, alt_y + 24.0), LocaleManager.t("ui.map.branch_hint", "Alt") + ": " + LocaleManager.room_name(alt, alt), HORIZONTAL_ALIGNMENT_CENTER, 128.0, 10, Color(alt_col.r, alt_col.g, alt_col.b, 0.86))
+				draw_string(font, Vector2(cx - 78.0, alt_y + 24.0), LocaleManager.t("ui.map.branch_hint", "Alt") + ": " + LocaleManager.room_name(alt, alt), HORIZONTAL_ALIGNMENT_CENTER, 156.0, 13, Color(alt_col.r, alt_col.g, alt_col.b, 0.90))
 
 		# Main nodes
 		for i in range(n):

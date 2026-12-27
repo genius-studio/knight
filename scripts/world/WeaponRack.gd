@@ -91,7 +91,8 @@ func get_prompt_text() -> String:
 	var wid := String(w.get("id", ""))
 	var w_name := LocaleManager.entity_field("weapons", wid, "name", String(w.get("name", "")))
 	var w_style := LocaleManager.entity_field("weapons", wid, "style", String(w.get("style", "")))
-	return "%s  %s" % [InputDeviceTracker.get_prompt("interact"), LocaleManager.tf("ui.prompts.try_weapon_fmt", [w_name, w_style])]
+	var prompt_key := "ui.prompts.try_weapon_downgrade_fmt" if GameState.current_weapon_tier > 0 else "ui.prompts.try_weapon_fmt"
+	return "%s  %s" % [InputDeviceTracker.get_prompt("interact"), LocaleManager.tf(prompt_key, [w_name, w_style])]
 
 
 func interact(player: Player) -> void:

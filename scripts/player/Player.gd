@@ -1073,7 +1073,7 @@ func _evaluate_active_slash() -> void:
 				GameState.mark_combat_activity()
 				var soul_gain := (17.0 if not is_crit else 24.0) + float(mods["soul_bonus_on_hit"])
 				GameState.add_soul(soul_gain)
-				GameState.recover_rally((12.0 if not is_crit else 18.0) * float(mods["rally_recovery_mult"]))
+				GameState.recover_rally((6.0 if not is_crit else 10.0) * float(mods["rally_recovery_mult"]))
 				DebugLogger.log_event("player_attack_hit", {
 					"weapon": GameState.current_weapon_id,
 					"slash_type": slash_type,

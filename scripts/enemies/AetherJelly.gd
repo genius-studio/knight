@@ -135,6 +135,7 @@ func _drop_lantern_orbs() -> void:
 		proj.global_position = global_position + Vector2(0.0, -8.0)
 		proj.velocity = v
 		proj.damage = roundf(_attack_damage * 0.85)
+		proj.source_id = enemy_id
 		proj.color = Color(0.48, 1.0, 0.90, 1.0)
 		proj.player_ref = player_ref
 		if fx_container != null:

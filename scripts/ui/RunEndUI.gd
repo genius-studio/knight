@@ -148,9 +148,13 @@ func _render() -> void:
 	else:
 		var src_id := String(_last_summary.get("last_damage_source", GameState.last_damage_source))
 		var src_clean := src_id.replace("_voltaic", "")
-		var src_name := LocaleManager.entity_field("enemies", src_clean, "name", "")
-		if src_name == "":
-			src_name = LocaleManager.t("ui.run_end.source_" + src_clean, src_clean if src_clean != "" else LocaleManager.t("ui.run_end.source_unknown", "Unknown"))
+		var src_name := ""
+		if src_clean != "" and LocaleManager.has_key("enemies.%s.name" % src_clean):
+			src_name = LocaleManager.t("enemies.%s.name" % src_clean)
+		elif src_clean != "" and LocaleManager.has_key("ui.run_end.source_%s" % src_clean):
+			src_name = LocaleManager.t("ui.run_end.source_%s" % src_clean)
+		else:
+			src_name = LocaleManager.t("ui.run_end.source_unknown", "Unknown")
 		var cause_line := LocaleManager.tf("ui.run_end.defeated_by_fmt", [src_name], "Defeated by: %s")
 		_stats_lbl.text = "%s\n%s\n\n%s\n%s" % [mode_tag, base_stats, cause_line, details]
 	_retry_btn.text = LocaleManager.t("ui.run_end.retry", "Reborn — New Run")

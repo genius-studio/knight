@@ -28,7 +28,7 @@ signal run_ended(victory: bool, summary: Dictionary)
 
 const SAVE_PATH := "user://save_data.json"
 const SAVE_VERSION := 1
-const ONBOARDING_STEPS: Array[String] = ["jump", "attack", "pogo", "dash", "parry", "spell", "heal"]
+const ONBOARDING_STEPS: Array[String] = ["jump", "attack", "pogo", "dash", "spell", "heal", "parry"]
 
 const SKIN_DEFS: Array[Dictionary] = [
 	{ "id": "moonlit_silver", "tint": "#ffffff", "rim": "#8cf5ff", "aura": "#72f5ff", "req_type": "default", "req_val": 0 },
@@ -78,7 +78,7 @@ const WEAPON_TIER_SUFFIXES: Array[String] = ["", " +", " ++", " S"]
 const WEAPON_TIER_DMG_MULT: Array[float] = [1.0, 1.18, 1.38, 1.62]
 const BASE_MOVE_SPEED := 460.0
 const BASE_DASH_COOLDOWN := 0.58
-const RALLY_WINDOW_SEC := 2.4
+const RALLY_WINDOW_SEC := 1.65
 const OSP_HP_THRESHOLD := 0.25
 const STARTER_WEAPONS: Array[String] = ["luminous_nail", "crescent_twins", "moonlight_blade"]
 const BLUEPRINT_COSTS: Dictionary = {
@@ -857,7 +857,7 @@ func take_damage(amount: float, source: String = "unknown") -> bool:
 		damage_taken_by_room[current_room_id] = float(damage_taken_by_room.get(current_room_id, 0.0)) + scaled_dmg
 
 	var s_lvl := int(scrolls.get("survival", 0))
-	var rally_ratio := minf(0.80, 0.50 + float(s_lvl) * 0.04)
+	var rally_ratio := minf(0.60, 0.30 + float(s_lvl) * 0.03)
 	var mods := get_stat_modifiers()
 	var rally_win_dur := RALLY_WINDOW_SEC + float(mods.get("rally_window_bonus", 0.0))
 

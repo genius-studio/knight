@@ -274,6 +274,7 @@
       "reward_door_flawless_locked": "无伤门未解锁（需达成 ×%d 无伤连击）",
       "read_lore": "阅读石碑铭文",
       "try_weapon_fmt": "试用武器 → %s（%s）",
+      "try_weapon_downgrade_fmt": "试用武器 → %s（%s）[强化 -1]",
       "portal_locked": "击败剩余敌人以解除封印",
       "portal_next": "前往下一片林间",
       "portal_route_fmt": "前往 %s（%s）",
@@ -699,6 +700,18 @@
     "astral_citadel": "星穹堡垒"
   },
   "enemies": {
+    "bramble_stalker": {
+      "name": "荆棘潜行者"
+    },
+    "spore_wisp": {
+      "name": "孢子灵萤"
+    },
+    "thorn_sentinel": {
+      "name": "荆棘哨卫"
+    },
+    "vine_hopper": {
+      "name": "藤跃虫"
+    },
     "root_warden": {
       "name": "根 脉 守 卫",
       "title": "荆棘古林之心"

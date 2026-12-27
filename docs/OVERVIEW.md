@@ -29,8 +29,8 @@ flowchart LR
 | **敌人矩阵** | **24 个敌人条目**（6 正式 Boss · 3 中 Boss · 15 常规怪）；**18 个已完成独立手绘立绘且 18/18 配备 Sobel 法线图**（含全部 Boss/中 Boss、`GaleHarpy`、`CrystalWeaver`、`FrostLancer`），剩余 6 个已预埋自动加载 |
 | **构筑与玩法** | **12 把武器**（独立挥砍轮廓 + 专属 `crit_condition` 暴击条件）· **40 件遗物**（含免死复生/毒云/拼刀回血等质变）· **6 词缀** · **6 卷轴** · **12 圣所永久升级**（双列大面板） |
 | **互动与跑酷** | 弹跳菌 / 上升气流 / 周期火焰喷口 / 血祭祭坛 / 限时试炼宝箱 / **限时微光币链** / **高空跑酷宝箱** / 营地实时 DPS 木桩 |
-| **模式与体验** | 标准闯关（飞升 0–3）· **Boss Rush（6 Boss 连战）** · **星历试炼（按日轮换固定种子）** · **3 独立存档槽** · **7 皮肤 & 3 槽 12 饰品衣橱** · **6 只纯观赏小宠物** · **7 步真掌握新手引导（含弹反，视线区底部居中）** · **开场/通关叙事帷幕（`StoryCurtainUI`）** · **窗口分辨率切换 / 键鼠+手柄双端改键 & 提示自动切换** / 辅助 / **暂停返回主菜单** |
-| **工程质量** | 中英双语严格对齐（`en` / `zh_CN`，中文统一 **“弹反”**）· **924 自动化测试全绿（`tests/suites/` 4 套件，含 Boss 站撸 Bot 存活门禁，0 退出泄漏）** · 9 张自动实机截图 · `tools/audit_rooms.py` 巡检 · GitHub Actions 三平台 CI 导出 |
+| **模式与体验** | 标准闯关（飞升 0–3）· **Boss Rush（6 Boss 连战）** · **星历试炼（按日轮换固定种子）** · **3 独立存档槽** · **7 皮肤 & 3 槽 12 饰品衣橱** · **6 只纯观赏小宠物** · **7 步真掌握新手引导（`spell/heal` 在前，`parry` 收尾，视线区底部居中）** · **开场/通关叙事帷幕（含生态区远景底衬）** · **窗口分辨率切换 / 键鼠+手柄双端改键 & 提示自动切换** / 辅助 / **暂停返回主菜单** |
+| **工程质量** | 中英双语严格对齐（`en` / `zh_CN`，中文统一 **“弹反”**，29 种死因零裸 key）· **929 自动化测试全绿（`tests/suites/` 4 套件，含 5 条 R2 硬门禁 & 全能力 Boss-Bot，0 退出泄漏）** · 9 张自动实机截图 · `tools/audit_rooms.py` 巡检 · GitHub Actions 三平台 CI 导出 |
 
 ---
 
@@ -39,7 +39,8 @@ flowchart LR
 - **全局服务层（`scripts/autoload/` & `scripts/systems/`）**：配置加载（`DataLoader`）、设置与显示/改键（`SettingsManager`）、实机遥测（`DebugLogger`）、国际化与 CJK 字体（`LocaleManager`）、设备识别（`InputDeviceTracker`）、音频与自适应音乐（`AudioManager`）、状态编排（`GameState`，核心计算与存档已拆至 `StatCalculator` / `SaveManager`）。
 - **表现层（`scripts/visuals/`）**：`HeroineRig`（16 姿势主角 + 皮肤自动加载）、`HeroineAccessories`（3 槽纯观赏饰品挂载）、`CompanionPet`（6 只纯观赏跟随小宠物）、`OriAtmosphere`（视差与生态色温）、`SpellFX` / `SlashFX`（着色器法术与武器轮廓）。
 - **战斗与关卡层**：`scripts/player/`（`Player` + `PlayerVFX`；打击感、物理、HK 进阶技巧、0.055s 精准拼刀、弹幕弹反零无敌、12 武器专属暴击及真实死因/死亡帧展示）、`scripts/enemies/`（`EnemyBase` 攻击令牌上限 `2` **已覆盖全部 14 种常规/精英怪**、`pick_weighted_attack` 距离加权防连招、Voltaic 精英 0.5s 预警圈、`EnemyProjectile` `_consumed` 防同帧多段、Boss HP ×3.2–4.0 & `MyceliumMatriarch` 贴身反制 + 23 个敌人/Boss）、`scripts/world/`（每章 7 房随机路径、双波伏击/精英房、地形搭建、跑酷机关、`WeaponRack` 换装降 1 级防白嫖、`SpiritMote` 换房自动拾取、`PreviewCapturer`）。
-- **界面与编排层**：`scripts/ui/`（含独立 `TitleScreenUI`、`StoryCurtainUI` 开场/通关帷幕；**3 格离散充能能量条**、卷轴缩写悬停说明、HUD 正文字号放大、桌面端跳过移动端安全区、动态 Boss 转阶段血条刻度、760×740 商人 / 1140×740 双列圣所升级面板、结算详情、图鉴徽章网格、暂停滑条实时百分比、7 房波次/精英/备选 Boss 路线图；统一聚焦/滚动/取消协议）、`scripts/Main.gd`（主控编排，飞升改为通关全 3 章后解锁，脱战被动回能封顶 `20 < 33`，Boss 战结束自动清零残留诅咒）。
+- **界面与编排层**：`scripts/ui/`（含独立 `TitleScreenUI`、`StoryCurtainUI` 开场/通关帷幕含远景底衬；**3 格离散充能能量条**、卷轴缩写悬停说明、HUD 正文字号放大、桌面端跳过移动端安全区、动态 Boss 转阶段血条刻度、760×740 商人 / 1140×740 双列圣所升级面板、结算详情、图鉴徽章网格、暂停滑条实时百分比、7 房波次/精英/备选 Boss 路线图；统一聚焦/滚动/取消协议）、`scripts/Main.gd`（主控编排，飞升改为通关全 3 章后解锁，脱战被动回能封顶 `20 < 33`，Boss 战结束自动清零残留诅咒）。
+- **R2 平衡与安全协议快照**：**第一章（微光林）战斗房已 100% 全手绘阵容**（零占位怪，难度曲线回归 Act 1 → 2 → 3）；`mote_drop` 按 7 房节奏再校准至 **~5.1 局买满圣所**；精英房奖励统一走 `RoomBuilder.snap_to_walkable_floor()`，双波援军带 `0.85s` 落点预警光圈；橙血收紧至 `30% / 1.65s / 单刀 6–10` + 法术基础 `30` + Boss 伤害 `×1.20`，使会喝药会放法术但从不躲避的 Bot 稳定败于二、三章 Boss。
 
 ---
 

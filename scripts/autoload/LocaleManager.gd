@@ -134,6 +134,14 @@ func _lookup(table: Dictionary, key: String) -> Variant:
 	return cur
 
 
+func has_key(key: String) -> bool:
+	if _lookup(get_table(current_locale), key) is String:
+		return true
+	if _lookup(get_table(LOCALE_EN), key) is String:
+		return true
+	return false
+
+
 func t(key: String, fallback: String = "") -> String:
 	var val: Variant = _lookup(get_table(current_locale), key)
 	if val is String:

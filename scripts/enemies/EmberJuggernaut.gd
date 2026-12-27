@@ -169,6 +169,7 @@ func _execute_ember_slam() -> void:
 		wave.global_position = global_position + Vector2(d * 46.0, -22.0)
 		wave.velocity = Vector2(d * 340.0, 0.0)
 		wave.damage = _wave_damage
+		wave.source_id = enemy_id
 		wave.color = Color(1.0, 0.48, 0.16, 1.0)
 		wave.player_ref = player_ref
 		if fx_container != null:

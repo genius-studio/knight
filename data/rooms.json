@@ -225,7 +225,7 @@
       ],
       "enemies": [
         {
-          "type": "frost_lancer",
+          "type": "bramble_stalker",
           "x": 690,
           "y": 1020
         },
@@ -235,12 +235,12 @@
           "y": 640
         },
         {
-          "type": "plague_bomber",
+          "type": "crystal_weaver",
           "x": 1430,
           "y": 1000
         },
         {
-          "type": "shade_assassin",
+          "type": "vine_hopper",
           "x": 1880,
           "y": 720
         }
@@ -381,12 +381,12 @@
           "y": 860
         },
         {
-          "type": "aether_jelly",
+          "type": "spore_wisp",
           "x": 640,
           "y": 760
         },
         {
-          "type": "frost_lancer",
+          "type": "bramble_stalker",
           "x": 2000,
           "y": 860
         },
@@ -503,12 +503,12 @@
       ],
       "enemies": [
         {
-          "type": "aether_jelly",
+          "type": "spore_wisp",
           "x": 660,
           "y": 760
         },
         {
-          "type": "plague_bomber",
+          "type": "crystal_weaver",
           "x": 1340,
           "y": 1080
         },
@@ -518,7 +518,7 @@
           "y": 640
         },
         {
-          "type": "thorn_crawler",
+          "type": "vine_hopper",
           "x": 1820,
           "y": 920
         }
@@ -1366,7 +1366,7 @@
       "crystals": [],
       "enemies": [
         {
-          "type": "thorn_crawler",
+          "type": "vine_hopper",
           "x": 600,
           "y": 1050
         },
@@ -1376,7 +1376,7 @@
           "y": 620
         },
         {
-          "type": "plague_bomber",
+          "type": "crystal_weaver",
           "x": 1690,
           "y": 870
         },
@@ -1524,7 +1524,7 @@
           "y": 1090
         },
         {
-          "type": "aether_jelly",
+          "type": "spore_wisp",
           "x": 1040,
           "y": 660
         },
@@ -1534,7 +1534,7 @@
           "y": 720
         },
         {
-          "type": "moss_colossus",
+          "type": "thorn_sentinel",
           "x": 1820,
           "y": 920
         }
@@ -2903,12 +2903,12 @@
       ],
       "enemies": [
         {
-          "type": "thorn_crawler",
+          "type": "vine_hopper",
           "x": 600,
           "y": 1060
         },
         {
-          "type": "plague_bomber",
+          "type": "crystal_weaver",
           "x": 990,
           "y": 880
         },
@@ -2918,7 +2918,7 @@
           "y": 640
         },
         {
-          "type": "moss_colossus",
+          "type": "thorn_sentinel",
           "x": 1820,
           "y": 860
         }
@@ -3039,17 +3039,17 @@
       ],
       "enemies": [
         {
-          "type": "frost_lancer",
+          "type": "bramble_stalker",
           "x": 600,
           "y": 1080
         },
         {
-          "type": "aether_jelly",
+          "type": "spore_wisp",
           "x": 980,
           "y": 640
         },
         {
-          "type": "shade_assassin",
+          "type": "vine_hopper",
           "x": 1320,
           "y": 760
         },
@@ -3825,7 +3825,7 @@
       ],
       "enemies": [
         {
-          "type": "thorn_crawler",
+          "type": "vine_hopper",
           "x": 600,
           "y": 1100
         },
@@ -3835,12 +3835,12 @@
           "y": 920
         },
         {
-          "type": "aether_jelly",
+          "type": "spore_wisp",
           "x": 1370,
           "y": 680
         },
         {
-          "type": "frost_lancer",
+          "type": "bramble_stalker",
           "x": 1820,
           "y": 760
         }
@@ -4008,7 +4008,7 @@
           "y": 1060
         },
         {
-          "type": "plague_bomber",
+          "type": "crystal_weaver",
           "x": 1010,
           "y": 880
         },
@@ -4018,7 +4018,7 @@
           "y": 1040
         },
         {
-          "type": "moss_colossus",
+          "type": "thorn_sentinel",
           "x": 1840,
           "y": 860
         }
@@ -4147,7 +4147,7 @@
           "y": 640
         },
         {
-          "type": "shade_assassin",
+          "type": "vine_hopper",
           "x": 1380,
           "y": 760
         },
@@ -4311,22 +4311,22 @@
       ],
       "enemies": [
         {
-          "type": "frost_lancer",
+          "type": "bramble_stalker",
           "x": 600,
           "y": 1070
         },
         {
-          "type": "aether_jelly",
+          "type": "spore_wisp",
           "x": 1000,
           "y": 760
         },
         {
-          "type": "thorn_crawler",
+          "type": "vine_hopper",
           "x": 1410,
           "y": 880
         },
         {
-          "type": "plague_bomber",
+          "type": "crystal_weaver",
           "x": 1820,
           "y": 856
         }

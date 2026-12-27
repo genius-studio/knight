@@ -127,6 +127,7 @@ func _fire_fan(dir: Vector2) -> void:
 		proj.global_position = global_position + Vector2(0, -34) + Vector2(cos(ang), sin(ang)) * 24.0
 		proj.velocity = Vector2(cos(ang), sin(ang)) * _projectile_speed
 		proj.damage = _attack_damage
+		proj.source_id = enemy_id
 		proj.color = Color(0.52, 0.92, 1.0, 1.0)
 		proj.player_ref = player_ref
 		if fx_container != null:

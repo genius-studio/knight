@@ -274,6 +274,7 @@
       "reward_door_flawless_locked": "Flawless Door Locked (Reach ×%d Streak)",
       "read_lore": "Read Lore Tablet",
       "try_weapon_fmt": "Try Weapon → %s (%s)",
+      "try_weapon_downgrade_fmt": "Try Weapon → %s (%s)  [Tier -1]",
       "portal_locked": "Defeat remaining foes to unseal",
       "portal_next": "Enter Next Glade",
       "portal_route_fmt": "Enter %s (%s)",
@@ -699,6 +700,18 @@
     "astral_citadel": "Astral Citadel"
   },
   "enemies": {
+    "bramble_stalker": {
+      "name": "Bramble Stalker"
+    },
+    "spore_wisp": {
+      "name": "Spore Wisp"
+    },
+    "thorn_sentinel": {
+      "name": "Thorn Sentinel"
+    },
+    "vine_hopper": {
+      "name": "Vine Hopper"
+    },
     "root_warden": {
       "name": "ROOT WARDEN",
       "title": "Heart of the Briarwood"

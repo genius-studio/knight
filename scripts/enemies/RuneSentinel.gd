@@ -110,6 +110,7 @@ func _physics_process(delta: float) -> void:
 				bolt.global_position = my_center + _aim_dir * 26.0
 				bolt.velocity = _aim_dir * 620.0
 				bolt.damage = _attack_damage
+				bolt.source_id = enemy_id
 				bolt.radius = 10.0
 				bolt.color = Color(1.0, 0.44, 0.58, 1.0)
 				bolt.player_ref = player_ref

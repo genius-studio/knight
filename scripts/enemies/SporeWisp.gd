@@ -118,6 +118,7 @@ func _fire_orb(dir: Vector2) -> void:
 	proj.global_position = global_position + Vector2(0, -24) + dir * 20.0
 	proj.velocity = dir * _projectile_speed
 	proj.damage = _attack_damage
+	proj.source_id = enemy_id
 	proj.player_ref = player_ref
 	if fx_container != null:
 		fx_container.add_child(proj)

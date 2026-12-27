@@ -26,6 +26,36 @@ static func resolve_pos(item: Variant, room_data: Dictionary) -> Vector2:
 	return Vector2.ZERO
 
 
+static func snap_to_walkable_floor(pos: Vector2, room_data: Dictionary) -> Vector2:
+	var room_w := float(room_data.get("width", 2200.0))
+	var room_h := float(room_data.get("height", 1080.0))
+	var floor_y := float(room_data.get("floor_y", 860.0))
+	var sx := clampf(pos.x, 180.0, maxf(200.0, room_w - 180.0))
+	var best_y := floor_y
+	for s in room_data.get("solids", []):
+		if not (s is Dictionary):
+			continue
+		var sd := s as Dictionary
+		var bx := float(sd.get("x", 0.0))
+		var by := float(sd.get("y", 0.0))
+		var bw := float(sd.get("w", 0.0))
+		var bh := float(sd.get("h", 0.0))
+		if by > 100.0 and bh < room_h - 80.0 and bx <= sx and sx <= bx + bw:
+			if by >= pos.y - 48.0 and by < best_y:
+				best_y = by
+	for o in room_data.get("one_way", []):
+		if not (o is Dictionary):
+			continue
+		var od := o as Dictionary
+		var ox := float(od.get("x", 0.0))
+		var oy := float(od.get("y", 0.0))
+		var ow := float(od.get("w", 0.0))
+		if ox <= sx and sx <= ox + ow:
+			if oy >= pos.y - 48.0 and oy < best_y:
+				best_y = oy
+	return Vector2(sx, best_y)
+
+
 static func build_room(
 	room_data: Dictionary,
 	depth: int,

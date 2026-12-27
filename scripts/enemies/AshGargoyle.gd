@@ -177,6 +177,7 @@ func _fire_ember_pair() -> void:
 		proj.global_position = global_position + Vector2(0.0, -38.0) + Vector2(cos(ang), sin(ang)) * 26.0
 		proj.velocity = Vector2(cos(ang), sin(ang)) * 390.0
 		proj.damage = _attack_damage
+		proj.source_id = enemy_id
 		proj.color = Color(1.0, 0.56, 0.22, 1.0)
 		proj.player_ref = player_ref
 		if fx_container != null:
@@ -192,6 +193,7 @@ func _fire_ground_embers() -> void:
 		proj.global_position = global_position + Vector2(d * 34.0, -24.0)
 		proj.velocity = Vector2(d * 340.0, -40.0)
 		proj.damage = roundf(_slam_damage * 0.72)
+		proj.source_id = enemy_id
 		proj.color = Color(1.0, 0.48, 0.18, 1.0)
 		proj.player_ref = player_ref
 		if fx_container != null:

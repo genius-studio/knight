@@ -802,7 +802,7 @@ static func _test_stage2_combat_integrity(runner: Node) -> void:
 	runner.add_child(gh)
 	runner._assert(gh.collision_mask == 1, "C15: GaleHarpy collides with World terrain layer 1")
 	gh.queue_free()
-	runner._assert(is_equal_approx(GameState.RALLY_WINDOW_SEC, 2.4), "Balance: RALLY_WINDOW_SEC tightened to 2.4s")
+	runner._assert(is_equal_approx(GameState.RALLY_WINDOW_SEC, 1.65), "Balance: RALLY_WINDOW_SEC tightened to 1.65s")
 
 
 static func _test_stages_3_4_5_polish(runner: Node) -> void:
@@ -889,7 +889,14 @@ static func _simulate_boss_face_tank(runner: Node, boss_node: EnemyBase, boss_id
 			pl._combo_reset_timer = maxf(0.0, pl._combo_reset_timer - dt)
 
 		var vertical_dist := pl.global_position.y - boss_node.global_position.y
-		if absf(dx) <= 135.0 and pl._attack_cooldown <= 0.0:
+		# Full-capability zero-dodge Bot: uses healing flasks AND casts spells on cooldown!
+		if GameState.hp <= GameState.max_hp * 0.55 and GameState.flasks > 0:
+			GameState.use_flask()
+		if absf(dx) <= 420.0 and pl._attack_cooldown <= 0.0 and GameState.soul >= GameState.SPELL_SOUL_COST:
+			if GameState.spend_soul(GameState.SPELL_SOUL_COST):
+				boss_node.take_damage(float(mods["spell_damage"]), Vector2.ZERO, false, { "breaks_shields": true })
+				pl._attack_cooldown = 0.28
+		elif absf(dx) <= 135.0 and pl._attack_cooldown <= 0.0:
 			var aim_y := -1.0 if vertical_dist > 130.0 else 0.0
 			pl._perform_attack(aim_y, mods)
 			hit_count += 1
@@ -1121,3 +1128,96 @@ static func _test_assessment_polish_wave(runner: Node) -> void:
 	for wid in GameState.BLUEPRINT_COSTS.keys():
 		total_cost += int(GameState.BLUEPRINT_COSTS[wid])
 	runner._assert(total_cost >= 4800, "Meta progression total cost rebalanced for 7-room Acts (%d >= 4800)" % total_cost)
+
+
+static func _test_r2_anti_regression_gates(runner: Node) -> void:
+	print("[34] R2 Anti-Regression Hard Gates (Death Keys, 60/60 Drops, Act 1 Art, Economy Ratio & Onboarding Order)")
+	# Gate 1: Exhaustive Death Cause — zero raw keys across ALL 24 enemies + hazards/projectiles/unknown/voltaic
+	var reui := RunEndUI.new()
+	runner.add_child(reui)
+	var sources: Array[String] = ["crystal_hazard", "flame_vent", "enemy_projectile", "unknown", "bramble_stalker_voltaic"]
+	for eid in DataLoader.enemies.keys():
+		sources.append(String(eid))
+	var raw_key_leaks: Array[String] = []
+	for loc in ["en", "zh_CN"]:
+		LocaleManager.set_locale(loc, false)
+		for src in sources:
+			reui.open_summary(false, {
+				"depth": 1, "rooms_cleared": 1, "kills": 1, "motes_earned": 10, "bank_motes": 10,
+				"elapsed_sec": 10.0, "weapon_id": "luminous_nail", "weapon_tier": 0, "relics": [],
+				"last_damage_source": src,
+			})
+			var txt := reui._stats_lbl.text
+			if txt.contains("enemies.") or txt.contains("ui.run_end."):
+				raw_key_leaks.append("%s:%s" % [loc, src])
+	LocaleManager.set_locale("en", false)
+	reui.queue_free()
+	runner._assert(raw_key_leaks.is_empty(), "Gate 1: Zero raw i18n keys in RunEndUI across all %d death sources (leaks: %s)" % [sources.size(), str(raw_key_leaks)])
+
+	# Gate 2: All 30 combat rooms x 2 standing positions — elite reward never buried inside solid geometry
+	var buried_count := 0
+	var checked_count := 0
+	for r in DataLoader.rooms:
+		if String(r.get("type", "")) != "combat":
+			continue
+		var rw := float(r.get("width", 2200.0))
+		var rh := float(r.get("height", 1080.0))
+		var sp: Array = r.get("spawn", [240.0, 860.0])
+		var test_positions: Array[Vector2] = [
+			Vector2(float(sp[0]), float(sp[1])),
+			Vector2(rw * 0.5, 420.0),
+		]
+		for tp in test_positions:
+			checked_count += 1
+			var snapped := RoomBuilder.snap_to_walkable_floor(tp, r)
+			var inside_solid := false
+			for s in r.get("solids", []):
+				var sd := s as Dictionary
+				var bx := float(sd.get("x", 0.0))
+				var by := float(sd.get("y", 0.0))
+				var bw := float(sd.get("w", 0.0))
+				var bh := float(sd.get("h", 0.0))
+				if by > 100.0 and bh < rh - 80.0:
+					if snapped.x > bx + 2.0 and snapped.x < bx + bw - 2.0 and snapped.y > by + 4.0 and snapped.y < by + bh - 2.0:
+						inside_solid = true
+			if inside_solid:
+				buried_count += 1
+	runner._assert(checked_count == 60 and buried_count == 0, "Gate 2: 60/60 combat room drop positions land cleanly on walkable surfaces (buried=%d)" % buried_count)
+
+	# Gate 3: Act 1 (glimmerwood) combat rooms contain 0 placeholder enemies
+	var placeholders: Array[String] = ["ember_juggernaut", "aether_jelly", "ash_gargoyle", "thorn_crawler", "plague_bomber", "rune_sentinel"]
+	var ph_hits: Array[String] = []
+	for r in DataLoader.rooms:
+		if String(r.get("biome", "")) == "glimmerwood" and String(r.get("type", "")) == "combat":
+			for e in r.get("enemies", []):
+				var et := String((e as Dictionary).get("type", ""))
+				if placeholders.has(et):
+					ph_hits.append("%s:%s" % [String(r["id"]), et])
+	runner._assert(ph_hits.is_empty(), "Gate 3: Act 1 glimmerwood combat rooms are 100%% hand-painted (placeholders: %s)" % str(ph_hits))
+
+	# Gate 4: Economy ratio (total meta cost / estimated 3-Act run yield) in [4.5, 7.5] + onboarding order
+	var total_meta := 0
+	for u in DataLoader.upgrades:
+		var bc := int(u.get("base_cost", 0))
+		var sc := int(u.get("cost_step", 0))
+		for r_i in range(int(u.get("max_rank", 1))):
+			total_meta += bc + r_i * sc
+	for wid in GameState.BLUEPRINT_COSTS.keys():
+		total_meta += int(GameState.BLUEPRINT_COSTS[wid])
+	# Estimate average 3-Act run motes: 4 combat rooms/act (+wave 2.5 extra + 105 act bonus)
+	var est_run_motes := 0.0
+	for b_idx in range(3):
+		var b_name := "glimmerwood" if b_idx == 0 else ("conservatory" if b_idx == 1 else "ashen_spire")
+		var depth_mult := 1.0 + float(b_idx) * 0.25
+		var c_rooms := DataLoader.get_rooms_by_biome_and_type(b_name, "combat")
+		var avg_room := 0.0
+		for cr in c_rooms:
+			var sum_m := 0.0
+			for e in cr.get("enemies", []):
+				sum_m += float(DataLoader.get_enemy(String((e as Dictionary).get("type", ""))).get("mote_drop", 10))
+			avg_room += sum_m
+		avg_room = (avg_room / maxf(1.0, float(c_rooms.size()))) * depth_mult
+		est_run_motes += avg_room * 4.65 + 105.0 + 35.0
+	var clears_needed := float(total_meta) / maxf(1.0, est_run_motes)
+	runner._assert(clears_needed >= 4.5 and clears_needed <= 7.5, "Gate 4: Economy clears-to-max=%.2f runs (meta=%d, est_run=%.0f, target 4.5-7.5)" % [clears_needed, total_meta, est_run_motes])
+	runner._assert(GameState.ONBOARDING_STEPS.find("parry") > GameState.ONBOARDING_STEPS.find("heal"), "Gate 4: Onboarding teaches spell & heal BEFORE parry")

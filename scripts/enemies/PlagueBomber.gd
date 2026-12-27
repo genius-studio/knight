@@ -138,6 +138,7 @@ func _throw_toxin_vial() -> void:
 	vial.velocity = Vector2(vx, vy)
 	vial.gravity_y = g
 	vial.damage = _attack_damage
+	vial.source_id = enemy_id
 	vial.radius = 13.0
 	vial.color = Color(0.52, 1.0, 0.34, 1.0)
 	vial.player_ref = player_ref

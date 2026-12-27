@@ -35,6 +35,7 @@ var _current_scroll_ped: ScrollPedestal = null
 var _enemies_remaining: int = 0
 var _room_cleared: bool = false
 var _pending_wave2_defs: Array = []
+var _wave2_seq_id: int = 0
 var _current_encounter_mode: String = "normal"
 var _current_room_data: Dictionary = {}
 var _in_title: bool = true
@@ -536,6 +537,7 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 	})
 	_current_encounter_mode = String(built.get("encounter_mode", enc_mode))
 	_current_room_data = room_data
+	_wave2_seq_id += 1
 	_pending_wave2_defs = (built.get("wave2_defs", []) as Array).duplicate(true)
 
 	# Adaptive Ori-style orchestral BGM crossfade + combat stem layer
@@ -611,29 +613,32 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 		GameState.grant_next_blueprint()
 	_enemies_remaining = maxi(0, _enemies_remaining - 1)
 	if _enemies_remaining == 0 and not _pending_wave2_defs.is_empty():
-		var spawned := 0
 		var wave_defs := _pending_wave2_defs.duplicate(true)
 		_pending_wave2_defs.clear()
+		_enemies_remaining = wave_defs.size()
+		_wave2_seq_id += 1
+		var seq_id := _wave2_seq_id
+		AudioManager.play_sfx("telegraph_boss", -2.5, 0.08)
+		_hud.show_alert(LocaleManager.t("ui.hud.wave2_alert", "✦ WAVE 2 — REINFORCEMENTS!"))
+		var ring_positions: Array[Vector2] = []
 		for w_def in wave_defs:
-			var w_pos := RoomBuilder.resolve_pos(w_def, _current_room_data)
-			var w_en := RoomBuilder.spawn_enemy_instance(
-				String(w_def.get("type", "")),
-				w_pos,
-				GameState.depth,
-				_world_root,
-				_fx_container,
-				_player,
-				_on_enemy_defeated,
-				String(w_def.get("elite_affix", ""))
-			)
-			if w_en != null:
-				spawned += 1
-				PlayerVFX.spawn_ring_burst(_fx_container, w_pos + Vector2(0.0, -40.0), Color(1.0, 0.52, 0.36, 0.92), 96.0)
-		if spawned > 0:
-			_enemies_remaining = spawned
-			AudioManager.play_sfx("telegraph_boss", -2.5, 0.08)
-			_hud.show_alert(LocaleManager.t("ui.hud.wave2_alert", "✦ WAVE 2 — REINFORCEMENTS!"))
-			return
+			var wp := RoomBuilder.snap_to_walkable_floor(RoomBuilder.resolve_pos(w_def, _current_room_data), _current_room_data)
+			ring_positions.append(wp)
+			var warn := Node2D.new()
+			warn.global_position = wp + Vector2(0.0, -40.0)
+			warn.z_index = 12
+			var ring_sp := Sprite2D.new()
+			ring_sp.texture = GlowTextureFactory.get_ring_glow(128, 0.16)
+			ring_sp.modulate = Color(1.0, 0.30, 0.26, 0.95)
+			ring_sp.scale = Vector2(0.35, 0.35)
+			warn.add_child(ring_sp)
+			_fx_container.add_child(warn)
+			var wtw := ring_sp.create_tween().set_parallel(true)
+			wtw.tween_property(ring_sp, "scale", Vector2(1.35, 1.35), 0.85).set_ease(Tween.EASE_OUT)
+			wtw.tween_property(ring_sp, "modulate:a", 0.20, 0.85)
+			wtw.chain().tween_callback(warn.queue_free)
+		_spawn_wave2_after_delay(seq_id, wave_defs, ring_positions)
+		return
 	if _enemies_remaining == 0 and not _room_cleared:
 		_room_cleared = true
 		GameState.set_room_combat_state(false)
@@ -654,8 +659,7 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 			AudioManager.play_sfx("relic_select", -3.5, 0.05)
 		if _current_encounter_mode == "elite" and rtype == "combat":
 			var sped := ScrollPedestal.new()
-			var floor_y := float(_current_room_data.get("floor_y", 860.0))
-			sped.position = Vector2(clampf(_player.global_position.x + 120.0, 260.0, _current_room_width - 260.0), floor_y)
+			sped.position = RoomBuilder.snap_to_walkable_floor(_player.global_position, _current_room_data)
 			sped.scroll_opened.connect(_on_scroll_opened)
 			_world_root.add_child(sped)
 			_hud.show_alert(LocaleManager.t("ui.hud.elite_cleared", "✦ ELITE CLEARED — BONUS SCROLL!"))
@@ -679,6 +683,32 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 				ped.position = Vector2(1120.0, 860.0)
 				ped.pedestal_opened.connect(_on_pedestal_opened)
 				_world_root.add_child(ped)
+
+
+func _spawn_wave2_after_delay(seq_id: int, wave_defs: Array, ring_positions: Array[Vector2]) -> void:
+	await get_tree().create_timer(0.85, false).timeout
+	if seq_id != _wave2_seq_id or not is_inside_tree():
+		return
+	var spawned := 0
+	for i in range(wave_defs.size()):
+		var w_def: Dictionary = wave_defs[i] as Dictionary
+		var w_pos := ring_positions[i] if i < ring_positions.size() else RoomBuilder.snap_to_walkable_floor(RoomBuilder.resolve_pos(w_def, _current_room_data), _current_room_data)
+		var w_en := RoomBuilder.spawn_enemy_instance(
+			String(w_def.get("type", "")),
+			w_pos,
+			GameState.depth,
+			_world_root,
+			_fx_container,
+			_player,
+			_on_enemy_defeated,
+			String(w_def.get("elite_affix", ""))
+		)
+		if w_en != null:
+			spawned += 1
+			PlayerVFX.spawn_ring_burst(_fx_container, w_pos + Vector2(0.0, -40.0), Color(1.0, 0.52, 0.36, 0.92), 96.0)
+	_enemies_remaining = spawned
+	if spawned == 0:
+		_on_enemy_defeated(null)
 
 
 func _on_portal_entered(target_room_id: String = "") -> void:
