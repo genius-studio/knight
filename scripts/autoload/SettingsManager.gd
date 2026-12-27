@@ -28,6 +28,8 @@ var window_resolution: String = "1280x720"
 var vsync_enabled: bool = true
 var fps_cap: int = 0
 var colorblind_high_contrast: bool = false
+var reduce_flash: bool = false
+var rumble_enabled: bool = true
 var active_save_slot: int = 1
 var key_bindings: Dictionary = {}
 var gamepad_bindings: Dictionary = {}
@@ -452,6 +454,14 @@ func set_resolution(res_str: String, persist: bool = true) -> void:
 	settings_changed.emit()
 
 
+func set_accessibility(red_flash: bool, rumble: bool, persist: bool = true) -> void:
+	reduce_flash = red_flash
+	rumble_enabled = rumble
+	if persist:
+		save_settings()
+	settings_changed.emit()
+
+
 func set_video(mode: String, vsync: bool, fps: int, high_contrast: bool, persist: bool = true) -> void:
 	var norm := mode.to_lower()
 	window_mode = norm if (norm in ["windowed", "borderless", "fullscreen"]) else "windowed"
@@ -505,6 +515,8 @@ func serialize() -> Dictionary:
 		"vsync_enabled": vsync_enabled,
 		"fps_cap": fps_cap,
 		"colorblind_high_contrast": colorblind_high_contrast,
+		"reduce_flash": reduce_flash,
+		"rumble_enabled": rumble_enabled,
 		"active_save_slot": active_save_slot,
 		"key_bindings": key_bindings.duplicate(),
 		"gamepad_bindings": gamepad_bindings.duplicate(true),
@@ -531,6 +543,8 @@ func deserialize(data: Dictionary) -> void:
 	var fc := int(data.get("fps_cap", 0))
 	fps_cap = fc if (fc in [0, 60, 120]) else 0
 	colorblind_high_contrast = bool(data.get("colorblind_high_contrast", false))
+	reduce_flash = bool(data.get("reduce_flash", false))
+	rumble_enabled = bool(data.get("rumble_enabled", true))
 	active_save_slot = clampi(int(data.get("active_save_slot", 1)), 1, 3)
 	var kb: Variant = data.get("key_bindings", {})
 	var gb: Variant = data.get("gamepad_bindings", {})

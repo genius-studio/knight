@@ -34,6 +34,7 @@ func _ready() -> void:
 	TestMilestones._test_r4_critic_p1_fixes(self)
 	TestMilestones._test_stage1_bleeding_stop(self)
 	TestMilestones._test_stage2_combat_integrity(self)
+	TestMilestones._test_stages_3_4_5_polish(self)
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:

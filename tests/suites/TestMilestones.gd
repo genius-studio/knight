@@ -803,3 +803,30 @@ static func _test_stage2_combat_integrity(runner: Node) -> void:
 	runner._assert(gh.collision_mask == 1, "C15: GaleHarpy collides with World terrain layer 1")
 	gh.queue_free()
 	runner._assert(is_equal_approx(GameState.RALLY_WINDOW_SEC, 2.4), "Balance: RALLY_WINDOW_SEC tightened to 2.4s")
+
+
+static func _test_stages_3_4_5_polish(runner: Node) -> void:
+	print("[30] Stages 3-5 Polish: Spatial Audio, FlameVent SFX, Mipmaps, Accessibility Toggles & Title Settings")
+	runner._assert(AudioManager._streams.has("flame_vent_hiss"), "A4: AudioManager preloads dedicated flame_vent_hiss")
+	runner._assert(AudioManager._sfx_2d_players.size() == 8, "A3: AudioManager provides 8 spatial AudioStreamPlayer2D voices")
+
+	var saved_s := SettingsManager.serialize()
+	SettingsManager.set_accessibility(true, false, false)
+	var ser := SettingsManager.serialize()
+	SettingsManager.set_accessibility(false, true, false)
+	SettingsManager.deserialize(ser)
+	runner._assert(SettingsManager.reduce_flash and not SettingsManager.rumble_enabled, "X2: reduce_flash & rumble_enabled persist cleanly")
+	SettingsManager.deserialize(saved_s)
+
+	var t := TitleScreenUI.new()
+	runner.add_child(t)
+	runner._assert(t.has_signal("settings_requested") and t._settings_btn != null, "U5: TitleScreenUI exposes settings button & signal")
+	t.queue_free()
+
+	var pui := PauseUI.new()
+	runner.add_child(pui)
+	pui.open_settings_only()
+	runner._assert(pui._reduce_flash_btn != null and pui._rumble_btn != null and not pui._restart_btn.visible and not pui._quit_btn.visible, "U5/X2: PauseUI exposes accessibility toggles and title settings-only mode")
+	pui.open_pause()
+	runner._assert(pui._restart_btn.visible and pui._quit_btn.visible, "U5: PauseUI restores full buttons in normal pause mode")
+	pui.queue_free()

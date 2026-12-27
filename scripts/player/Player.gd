@@ -1112,9 +1112,9 @@ func _evaluate_active_slash() -> void:
 			_recoil_timer = 0.085
 			_recoil_vx = -s_facing * (275.0 if is_finisher else 225.0)
 			velocity.x = _recoil_vx
-			AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", -3.0, 0.07)
+			AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", 1.5 if is_finisher else 0.5, 0.07)
 		elif not parried:
-			AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", -3.0, 0.07)
+			AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", 1.5 if is_finisher else 0.5, 0.07)
 
 		if camera_rig != null and not parried:
 			var hp_grade := String(_active_slash.get("hit_power", "light"))
@@ -1439,6 +1439,8 @@ func _is_standing_on_one_way_only() -> bool:
 
 
 func _rumble(weak: float, strong: float, duration: float) -> void:
+	if not SettingsManager.rumble_enabled:
+		return
 	var scale_f := SettingsManager.shake_scale
 	if scale_f <= 0.05:
 		return

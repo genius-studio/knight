@@ -55,11 +55,17 @@ static func build_room(
 
 	# Solid mossy earth platforms & boundaries
 	var all_solids: Array = room_data.get("solids", [])
+	var hazard_xs: Array[float] = []
+	for fv in room_data.get("flame_vents", []):
+		hazard_xs.append(resolve_pos(fv, room_data).x)
+	for ch in room_data.get("crystal_hazards", []):
+		if ch is Dictionary:
+			hazard_xs.append(float((ch as Dictionary).get("x", 0.0)) + float((ch as Dictionary).get("w", 120.0)) * 0.5)
 	for s in all_solids:
 		_build_solid_block(
 			world_root,
 			float(s["x"]), float(s["y"]), float(s["w"]), float(s["h"]),
-			rng, earth_tex, moss_trim, terrain_shader, mush_tex, fern_tex, room_biome, all_solids
+			rng, earth_tex, moss_trim, terrain_shader, mush_tex, fern_tex, room_biome, all_solids, hazard_xs
 		)
 
 	# One-way mossy canopy platforms with draped moss trim, ferns & glowing lantern vines
@@ -507,7 +513,8 @@ static func _build_solid_block(
 	mush_tex: Texture2D,
 	fern_tex: Texture2D,
 	biome: String = "glimmerwood",
-	all_solids: Array = []
+	all_solids: Array = [],
+	hazard_xs: Array = []
 ) -> void:
 	var pal := _get_biome_terrain_palette(biome)
 	var body := StaticBody2D.new()
@@ -521,10 +528,11 @@ static func _build_solid_block(
 	body.add_child(col)
 	parent.add_child(body)
 
-	# Painterly tiled mossy earth polygon with normal mapping
+	# Painterly tiled mossy earth polygon with normal mapping (extend bottom skirt +240px on floors for 16:10 viewports!)
+	var skirt_h: float = 240.0 if (y >= 700.0 and w >= 1200.0) else 0.0
 	var poly := Polygon2D.new()
 	poly.polygon = PackedVector2Array([
-		Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h), Vector2(x, y + h)
+		Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h + skirt_h), Vector2(x, y + h + skirt_h)
 	])
 	var poly_mat: ShaderMaterial = null
 	if earth_tex != null:
@@ -633,16 +641,8 @@ static func _build_solid_block(
 		rim.z_index = 2
 		parent.add_child(rim)
 
-		# Biome-specific vertical architectural accents on tall cliff blocks (never the full-width floor!)
-		if biome == "conservatory" and y > 100.0 and h >= 280.0 and w >= 180.0 and w <= 900.0:
-			var px := x + w * 0.5
-			var pillar := ColorRect.new()
-			pillar.position = Vector2(px - 10.0, y + 18.0)
-			pillar.size = Vector2(20.0, minf(h - 36.0, 280.0))
-			pillar.color = Color(0.60, 0.86, 1.0, 0.14)
-			pillar.z_index = 1
-			parent.add_child(pillar)
-		elif biome == "ashen_spire" and y > 100.0 and h >= 280.0 and w >= 180.0 and w <= 900.0:
+		# Biome-specific subtle cornice accent (removed jarring translucent blue conservatory pillar)
+		if biome == "ashen_spire" and y > 100.0 and h >= 280.0 and w >= 180.0 and w <= 900.0:
 			var fil := Line2D.new()
 			fil.points = PackedVector2Array([Vector2(x + 24.0, y + 26.0), Vector2(x + w - 24.0, y + 26.0)])
 			fil.width = 2.0
@@ -662,7 +662,12 @@ static func _build_solid_block(
 			fern_tint = Color(0.72, 0.62, 0.48, 0.76)
 		var x_cur := x + 56.0
 		while x_cur < x + w - 56.0:
-			if _is_flora_occluded(x_cur, y, x, y, w, h, all_solids):
+			var near_hazard := false
+			for hx_v in hazard_xs:
+				if absf(x_cur - float(hx_v)) < 76.0:
+					near_hazard = true
+					break
+			if near_hazard or _is_flora_occluded(x_cur, y, x, y, w, h, all_solids):
 				x_cur += rng.randf_range(120.0, 220.0)
 				continue
 			if mush_tex != null and rng.randf() > 0.42:
@@ -675,7 +680,7 @@ static func _build_solid_block(
 				m.position = Vector2(x_cur, y + 4.0)
 				m.flip_h = rng.randf() > 0.5
 				m.modulate = mush_tint
-				m.z_index = 1
+				m.z_index = 0
 				parent.add_child(m)
 			elif fern_tex != null:
 				var f := Sprite2D.new()
@@ -692,7 +697,7 @@ static func _build_solid_block(
 				fmat.set_shader_parameter("sway_amount", rng.randf_range(3.5, 6.0))
 				fmat.set_shader_parameter("sway_speed", rng.randf_range(1.4, 2.2))
 				f.material = fmat
-				f.z_index = 1
+				f.z_index = 0
 				parent.add_child(f)
 			x_cur += rng.randf_range(120.0, 220.0)
 

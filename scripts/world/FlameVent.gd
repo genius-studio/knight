@@ -62,11 +62,11 @@ func _physics_process(delta: float) -> void:
 	elif _cycle_time < IDLE_DUR + TELEGRAPH_DUR:
 		_state = VentState.TELEGRAPH
 		if prev_state != VentState.TELEGRAPH:
-			AudioManager.play_sfx("telegraph_ranged", -8.0, 0.04, 0.78)
+			AudioManager.play_sfx_at("flame_vent_hiss", global_position, -5.5, 0.08, 1.0)
 	else:
 		_state = VentState.ERUPT
 		if prev_state != VentState.ERUPT:
-			AudioManager.play_sfx("slam_impact", -7.5, 0.06, 1.15)
+			AudioManager.play_sfx_at("slam_impact", global_position, -6.5, 0.06, 1.15)
 		if _inside_player != null and is_instance_valid(_inside_player) and _damage_cd <= 0.0:
 			_damage_cd = 0.55
 			var push_dir := 1.0 if _inside_player.global_position.x >= global_position.x else -1.0

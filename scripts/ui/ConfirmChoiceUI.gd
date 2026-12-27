@@ -103,7 +103,7 @@ func _build_ui() -> void:
 
 	_hint_lbl = Label.new()
 	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_lbl.add_theme_font_size_override("font_size", 13)
+	_hint_lbl.add_theme_font_size_override("font_size", 15)
 	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.88, 0.80))
 	vb.add_child(_hint_lbl)
 

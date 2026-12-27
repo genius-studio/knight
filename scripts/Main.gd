@@ -171,10 +171,11 @@ func _ready() -> void:
 		_pending_pause_action = ""
 		_pause_ui.visible = false
 		_confirm_ui.visible = false
-		AudioManager.set_bgm_paused_filter(false)
+		AudioManager.set_bgm_paused_filter(true)
 		get_tree().paused = true
 		_run_end_ui.open_summary(v, s)
 	)
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 
 	_build_title_overlay()
 	_build_fade_overlay()
@@ -198,6 +199,26 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		quit_game_cleanly(0)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_auto_pause_if_playing()
+
+
+func _on_joy_connection_changed(_device: int, connected: bool) -> void:
+	if not connected and Input.get_connected_joypads().is_empty():
+		_auto_pause_if_playing()
+
+
+func _auto_pause_if_playing() -> void:
+	if _in_title or _death_pending or get_tree() == null or get_tree().paused:
+		return
+	if _player != null and _player._dead:
+		return
+	if _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _confirm_ui.visible or _codex_ui.visible or _run_end_ui.visible:
+		return
+	get_tree().paused = true
+	AudioManager.set_bgm_paused_filter(true)
+	_hud.set_prompt_suppressed(true)
+	_pause_ui.open_pause()
 
 
 func quit_game_cleanly(exit_code: int = 0) -> void:
@@ -228,6 +249,10 @@ func _process(_delta: float) -> void:
 	if _map_overlay == null:
 		return
 	var modal_open := _in_title or get_tree().paused or _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _confirm_ui.visible or _codex_ui.visible or _run_end_ui.visible
+	if DisplayServer.get_name() != "headless":
+		var desired_mouse := Input.MOUSE_MODE_VISIBLE if modal_open else Input.MOUSE_MODE_HIDDEN
+		if Input.get_mouse_mode() != desired_mouse:
+			Input.set_mouse_mode(desired_mouse)
 	var want_map := GameState.in_run and not modal_open and Input.is_action_pressed("toggle_map")
 	var ratio := clampf(_player.global_position.x / maxf(_current_room_width, 1.0), 0.0, 1.0) if (_player != null and is_instance_valid(_player)) else 0.5
 	_map_overlay.set_map_shown(want_map, ratio, _current_room_width)
@@ -274,6 +299,7 @@ func _build_title_overlay() -> void:
 	_title_layer.daily_requested.connect(_start_daily_run)
 	_title_layer.save_slot_changed.connect(_on_title_slot_changed)
 	_title_layer.codex_requested.connect(func(): _codex_ui.open_codex())
+	_title_layer.settings_requested.connect(func(): _pause_ui.open_settings_only())
 	_title_layer.quit_requested.connect(func(): quit_game_cleanly(0))
 	add_child(_title_layer)
 
@@ -813,6 +839,10 @@ func _on_pause_resumed() -> void:
 	_pause_ui.visible = false
 	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
+	if _in_title:
+		if _title_layer != null:
+			_title_layer.focus_start()
+		return
 	_hud.set_prompt_suppressed(false)
 	_player.notify_modal_closed()
 

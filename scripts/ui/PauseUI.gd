@@ -19,7 +19,10 @@ var _res_btn: Button
 var _vsync_btn: Button
 var _fps_btn: Button
 var _quality_btn: Button
+var _reduce_flash_btn: Button
+var _rumble_btn: Button
 var _contrast_btn: Button
+var _title_only_mode: bool = false
 var _active_tab: int = 0
 var _master_lbl: Label
 var _music_lbl: Label
@@ -58,6 +61,34 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if event is InputEventJoypadButton and event.pressed and _rebinding_action == "":
+		var jbtn := (event as InputEventJoypadButton).button_index
+		if jbtn == JOY_BUTTON_LEFT_SHOULDER:
+			_active_tab = (_active_tab + 2) % 3
+			AudioManager.play_sfx("ui_move", -4.0, 0.03)
+			_update_tab_state()
+			get_viewport().set_input_as_handled()
+			return
+		elif jbtn == JOY_BUTTON_RIGHT_SHOULDER:
+			_active_tab = (_active_tab + 1) % 3
+			AudioManager.play_sfx("ui_move", -4.0, 0.03)
+			_update_tab_state()
+			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventKey and event.pressed and not event.echo and _rebinding_action == "":
+		var kcode := (event as InputEventKey).physical_keycode
+		if kcode == KEY_BRACKETLEFT:
+			_active_tab = (_active_tab + 2) % 3
+			AudioManager.play_sfx("ui_move", -4.0, 0.03)
+			_update_tab_state()
+			get_viewport().set_input_as_handled()
+			return
+		elif kcode == KEY_BRACKETRIGHT:
+			_active_tab = (_active_tab + 1) % 3
+			AudioManager.play_sfx("ui_move", -4.0, 0.03)
+			_update_tab_state()
+			get_viewport().set_input_as_handled()
+			return
 	if _rebinding_action == "":
 		if event.is_action_pressed("ui_cancel"):
 			AudioManager.play_sfx("ui_move", -4.0, 0.0)
@@ -360,6 +391,24 @@ func _build_ui() -> void:
 	)
 	_display_page.add_child(_quality_btn)
 
+	_reduce_flash_btn = Button.new()
+	_reduce_flash_btn.custom_minimum_size = Vector2(0, 40)
+	_reduce_flash_btn.pressed.connect(func():
+		SettingsManager.set_accessibility(not SettingsManager.reduce_flash, SettingsManager.rumble_enabled)
+		AudioManager.play_sfx("ui_move", -3.0, 0.04)
+		_update_locale_text()
+	)
+	_display_page.add_child(_reduce_flash_btn)
+
+	_rumble_btn = Button.new()
+	_rumble_btn.custom_minimum_size = Vector2(0, 40)
+	_rumble_btn.pressed.connect(func():
+		SettingsManager.set_accessibility(SettingsManager.reduce_flash, not SettingsManager.rumble_enabled)
+		AudioManager.play_sfx("ui_move", -3.0, 0.04)
+		_update_locale_text()
+	)
+	_display_page.add_child(_rumble_btn)
+
 	_contrast_btn = Button.new()
 	_contrast_btn.custom_minimum_size = Vector2(0, 40)
 	_contrast_btn.pressed.connect(func():
@@ -481,6 +530,10 @@ func _update_locale_text() -> void:
 		_fps_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.fps_cap", "FPS Cap"), fps_lbl]
 		var q_lbl := LocaleManager.t("ui.pause.q_" + SettingsManager.graphics_quality, SettingsManager.graphics_quality.to_upper())
 		_quality_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.quality", "Graphics Quality"), q_lbl]
+		if _reduce_flash_btn != null:
+			_reduce_flash_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.reduce_flash", "Reduce Flash"), on_s if SettingsManager.reduce_flash else off_s]
+		if _rumble_btn != null:
+			_rumble_btn.text = "%s: %s" % [LocaleManager.t("ui.pause.rumble", "Controller Vibration"), on_s if SettingsManager.rumble_enabled else off_s]
 		# Hide dead high-contrast toggle until a dedicated post-process shader is implemented
 		_contrast_btn.visible = false
 	_update_tab_state()
@@ -519,7 +572,10 @@ func _update_locale_text() -> void:
 		_reset_keys_btn.text = LocaleManager.t("ui.pause.rebind_reset", "Reset Keys")
 	_lang_btn.text = LocaleManager.t("ui.pause.language", "Language: English")
 	_codex_btn.text = LocaleManager.t("ui.pause.codex_btn", "Codex, Skins & Ascension")
-	_resume_btn.text = LocaleManager.t("ui.pause.resume", "Resume")
+	_resume_btn.text = LocaleManager.t("ui.pause.close", "Close") if _title_only_mode else LocaleManager.t("ui.pause.resume", "Resume")
+	_restart_btn.visible = not _title_only_mode
+	_title_btn.visible = not _title_only_mode
+	_quit_btn.visible = not _title_only_mode
 	_restart_btn.text = LocaleManager.t("ui.pause.restart", "Restart Run")
 	if _title_btn != null:
 		_title_btn.text = LocaleManager.t("ui.pause.return_title", "Main Menu")
@@ -559,6 +615,17 @@ func _update_locale_text() -> void:
 
 
 func open_pause() -> void:
+	_title_only_mode = false
+	_rebinding_action = ""
+	_bind_mode = "gamepad" if InputDeviceTracker.is_gamepad() else "keyboard"
+	_update_locale_text()
+	visible = true
+	_resume_btn.grab_focus()
+
+
+func open_settings_only() -> void:
+	_title_only_mode = true
+	_active_tab = 0
 	_rebinding_action = ""
 	_bind_mode = "gamepad" if InputDeviceTracker.is_gamepad() else "keyboard"
 	_update_locale_text()

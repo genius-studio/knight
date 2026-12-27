@@ -105,7 +105,7 @@ func _build_ui() -> void:
 	_hint_lbl = Label.new()
 	_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_lbl.add_theme_font_size_override("font_size", 13)
+	_hint_lbl.add_theme_font_size_override("font_size", 15)
 	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.88, 0.78))
 	vb.add_child(_hint_lbl)
 

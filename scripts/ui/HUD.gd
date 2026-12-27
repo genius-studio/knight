@@ -236,7 +236,7 @@ func _build_ui() -> void:
 	_hp_label.position = Vector2(12, 0)
 	_hp_label.size = Vector2(280, 24)
 	_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hp_label.add_theme_font_size_override("font_size", 13)
+	_hp_label.add_theme_font_size_override("font_size", 15)
 	_hp_label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 1.0))
 	_hp_label.add_theme_color_override("font_outline_color", Color(0.01, 0.04, 0.07, 0.98))
 	_hp_label.add_theme_constant_override("outline_size", 4)
@@ -251,7 +251,7 @@ func _build_ui() -> void:
 	row1.add_child(_flasks_box)
 
 	_flask_hint_lbl = Label.new()
-	_flask_hint_lbl.add_theme_font_size_override("font_size", 12)
+	_flask_hint_lbl.add_theme_font_size_override("font_size", 14)
 	_flask_hint_lbl.add_theme_color_override("font_color", Color(0.84, 1.0, 0.90, 0.96))
 	_flask_hint_lbl.add_theme_color_override("font_outline_color", Color(0.01, 0.04, 0.08, 0.96))
 	_flask_hint_lbl.add_theme_constant_override("outline_size", 3)
@@ -263,7 +263,7 @@ func _build_ui() -> void:
 	row1.add_child(_shade_gem)
 
 	_shade_hint_lbl = Label.new()
-	_shade_hint_lbl.add_theme_font_size_override("font_size", 12)
+	_shade_hint_lbl.add_theme_font_size_override("font_size", 14)
 	_shade_hint_lbl.add_theme_color_override("font_color", Color(0.90, 0.84, 1.0, 0.96))
 	_shade_hint_lbl.add_theme_color_override("font_outline_color", Color(0.01, 0.04, 0.08, 0.96))
 	_shade_hint_lbl.add_theme_constant_override("outline_size", 3)

@@ -234,7 +234,7 @@ func _process_base_timers(delta: float) -> void:
 		var slam_dmg := clampf(max_hp * 0.10, 12.0, 28.0) * float(mods.get("wall_slam_mult", 1.0))
 		hp = maxf(0.0, hp - slam_dmg)
 		_stagger_timer = maxf(_stagger_timer, 0.45)
-		_flash_timer = 1.0
+		_flash_timer = 0.25 if SettingsManager.reduce_flash else 1.0
 		_spawn_hit_sparks(global_position + Vector2(signf(_prev_vx) * 20.0, -38.0), Color(1.0, 0.78, 0.32))
 		_spawn_damage_number(slam_dmg, true, LocaleManager.t("ui.combat.wall_slam", "WALL SLAM!"), Color(1.0, 0.80, 0.30))
 		AudioManager.play_sfx("hit_impact", -2.0, 0.04, 0.86)
@@ -381,7 +381,7 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 			_spawn_damage_number(absorbed, false, "", Color(0.56, 0.94, 1.0))
 			return
 	hp = maxf(0.0, hp - final_dmg)
-	_flash_timer = 1.0
+	_flash_timer = 0.25 if SettingsManager.reduce_flash else 1.0
 	var hit_power := String(hit_info.get("hit_power", "heavy" if is_crit else "light"))
 	var hit_dir := knockback.normalized() if knockback.length_squared() > 0.01 else Vector2(1.0, -0.2).normalized()
 	if knockback.length_squared() <= 0.01 and hit_info.has("attacker_x"):

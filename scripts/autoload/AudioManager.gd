@@ -3,6 +3,8 @@ extends Node
 var _streams: Dictionary = {}
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_cursor: int = 0
+var _sfx_2d_players: Array[AudioStreamPlayer2D] = []
+var _sfx_2d_cursor: int = 0
 var _bgm_a: AudioStreamPlayer
 var _bgm_b: AudioStreamPlayer
 var _active_bgm: AudioStreamPlayer
@@ -39,7 +41,7 @@ const SFX_NAMES := [
 	"dash", "shade_cloak", "slam_impact",
 	"spirit_lance", "spell_howling_wraiths", "spell_desolate_dive", "dive_windup",
 	"focus_channel", "focus_complete",
-	"enemy_telegraph", "telegraph_melee", "telegraph_heavy", "telegraph_ranged", "telegraph_boss", "enemy_death", "player_hurt", "nail_charge_ready",
+	"enemy_telegraph", "telegraph_melee", "telegraph_heavy", "telegraph_ranged", "telegraph_boss", "flame_vent_hiss", "enemy_death", "player_hurt", "nail_charge_ready",
 	"mote_pickup", "relic_select", "scroll_pickup", "curse_accept",
 	"weapon_equip", "streak_bonus", "heal_flask",
 	"ui_move", "ui_confirm", "boss_roar",
@@ -62,6 +64,13 @@ func _ready() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		_sfx_players.append(p)
+	for i in range(8):
+		var p2 := AudioStreamPlayer2D.new()
+		p2.bus = "SFX"
+		p2.max_distance = 1150.0
+		p2.attenuation = 1.45
+		add_child(p2)
+		_sfx_2d_players.append(p2)
 
 	_bgm_a = AudioStreamPlayer.new()
 	_bgm_a.bus = "BGM"
@@ -398,6 +407,10 @@ func prepare_for_quit() -> void:
 		if p != null:
 			p.stop()
 			p.stream = null
+	for p2 in _sfx_2d_players:
+		if p2 != null:
+			p2.stop()
+			p2.stream = null
 	_streams.clear()
 	_last_play_ms.clear()
 	_current_bgm_key = ""
@@ -441,7 +454,42 @@ func play_sfx(sfx_name: String, volume_db: float = -4.0, pitch_variance: float =
 		_sfx_cursor = (_sfx_cursor + 1) % POOL_SIZE
 	p.bus = "UI" if UI_SFX_NAMES.has(sfx_name) else "SFX"
 	p.stream = stream
-	p.volume_db = volume_db
+	p.volume_db = (volume_db - 2.5) if (sfx_name == "ui_confirm" or sfx_name == "ui_move") else volume_db
 	var jitter := randf_range(1.0 - pitch_variance, 1.0 + pitch_variance) if pitch_variance > 0.0 else 1.0
 	p.pitch_scale = clampf(base_pitch * jitter, 0.25, 4.0)
 	p.play()
+
+
+func play_sfx_at(sfx_name: String, world_pos: Vector2, volume_db: float = -3.0, pitch_variance: float = 0.06, base_pitch: float = 1.0, bypass_throttle: bool = false) -> void:
+	if muted or _sfx_2d_players.is_empty():
+		return
+	var throttle_ms := 0
+	if not bypass_throttle:
+		match sfx_name:
+			"flame_vent_hiss": throttle_ms = 140
+			"hit_impact": throttle_ms = 28
+			"hit_crit": throttle_ms = 36
+	if throttle_ms > 0:
+		var now := Time.get_ticks_msec()
+		if now - int(_last_play_ms.get(sfx_name + "_2d", 0)) < throttle_ms:
+			return
+		_last_play_ms[sfx_name + "_2d"] = now
+	var stream: AudioStream = _streams.get(sfx_name, null)
+	if stream == null:
+		return
+	var p2: AudioStreamPlayer2D = null
+	for i in range(_sfx_2d_players.size()):
+		var idx := (_sfx_2d_cursor + i) % _sfx_2d_players.size()
+		if not _sfx_2d_players[idx].playing:
+			p2 = _sfx_2d_players[idx]
+			_sfx_2d_cursor = (idx + 1) % _sfx_2d_players.size()
+			break
+	if p2 == null:
+		p2 = _sfx_2d_players[_sfx_2d_cursor]
+		_sfx_2d_cursor = (_sfx_2d_cursor + 1) % _sfx_2d_players.size()
+	p2.global_position = world_pos
+	p2.stream = stream
+	p2.volume_db = volume_db
+	var jitter := randf_range(1.0 - pitch_variance, 1.0 + pitch_variance) if pitch_variance > 0.0 else 1.0
+	p2.pitch_scale = clampf(base_pitch * jitter, 0.25, 4.0)
+	p2.play()

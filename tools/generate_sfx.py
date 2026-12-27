@@ -44,6 +44,13 @@ def rms_normalize(samples: list[float], target_rms: float = 0.16, max_peak: floa
 def write_wav_mono(filename: str, samples: list[float], peak_target: float = 0.84) -> None:
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, filename)
+    # Apply universal 8ms raised-cosine tail fade to prevent end-of-sample clicks (A5)
+    fade_n = min(len(samples), int(SR * 0.008))
+    if fade_n > 1:
+        samples = samples[:]
+        for k in range(fade_n):
+            t = k / (fade_n - 1)
+            samples[len(samples) - fade_n + k] *= 0.5 * (1.0 + math.cos(math.pi * t))
     peak = max((abs(s) for s in samples), default=1.0)
     scale = min(1.0, peak_target / max(peak, 1e-6))
     with wave.open(path, "wb") as wf:
@@ -603,22 +610,27 @@ def gen_telegraph_melee() -> None:
 
 
 def gen_telegraph_heavy() -> None:
-    """Deep resonant low-mid stone/bronze rumble (~0.28s) for heavy slams & shield bashes."""
+    """Resonant bronze/stone chime + rumble (~0.28s) audible even on small speakers (>300 Hz)."""
     rng = random.Random(det_seed("telegraph_heavy"))
     dur = 0.28
     n = int(SR * dur)
-    rumble = lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.14)
+    rumble = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.34), 0.90)
     out = []
     phase = 0.0
     for i in range(n):
         t = i / SR
         p = t / dur
-        f = 155.0 - 38.0 * p + math.sin(2.0 * math.pi * 12.0 * t) * 5.0
+        f = 195.0 - 30.0 * p + math.sin(2.0 * math.pi * 12.0 * t) * 4.0
         phase += 2.0 * math.pi * f / SR
         env = math.sin(math.pi * min(1.0, p ** 0.65)) * (0.55 + 0.45 * p)
-        body = math.sin(phase) * 0.65 + math.sin(phase * 1.498) * 0.30 + math.sin(phase * 2.0) * 0.14
-        out.append((body + rumble[i] * 0.65) * env)
-    write_wav_mono("telegraph_heavy.wav", out, 0.82)
+        body = (
+            math.sin(phase) * 0.34
+            + math.sin(phase * 2.0) * 0.24
+            + math.sin(phase * 4.0) * 0.42
+            + math.sin(phase * 6.02) * 0.26
+        )
+        out.append((body + rumble[i] * 0.42) * env)
+    write_wav_mono("telegraph_heavy.wav", out, 0.86)
 
 
 def gen_telegraph_ranged() -> None:
@@ -638,15 +650,15 @@ def gen_telegraph_ranged() -> None:
         shimmer = 0.78 + 0.22 * math.sin(2.0 * math.pi * 26.0 * t)
         env = env_ad(t, 0.018, 0.13) * (0.45 + 0.55 * p)
         out.append((math.sin(p1) * 0.60 + math.sin(p2) * 0.32 + math.sin(p1 * 2.0) * 0.14) * shimmer * env)
-    write_wav_mono("telegraph_ranged.wav", out, 0.74)
+    write_wav_mono("telegraph_ranged.wav", out, 0.86)
 
 
 def gen_telegraph_boss() -> None:
-    """Ominous layered harmonic swell (~0.34s) for Boss attack wind-ups."""
+    """Ominous layered harmonic swell (~0.34s) with crisp >600 Hz alert presence."""
     rng = random.Random(det_seed("telegraph_boss"))
     dur = 0.34
     n = int(SR * dur)
-    air = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.24), 0.90)
+    air = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.32), 0.88)
     out = []
     p_low = 0.0
     p_mid = 0.0
@@ -655,20 +667,36 @@ def gen_telegraph_boss() -> None:
         t = i / SR
         p = t / dur
         f_low = 110.0 * (1.0 + 0.26 * p)
-        f_mid = 233.08 * (1.0 + 0.18 * p)
-        f_hi = 622.25 * (1.0 + 0.12 * p)
+        f_mid = 349.23 * (1.0 + 0.18 * p)
+        f_hi = 622.25 * (1.0 + 0.14 * p)
         p_low += 2.0 * math.pi * f_low / SR
         p_mid += 2.0 * math.pi * f_mid / SR
         p_hi += 2.0 * math.pi * f_hi / SR
         env = math.sin(math.pi * min(1.0, p ** 0.72)) * (0.35 + 0.65 * p)
         sig = (
-            math.sin(p_low) * 0.55
-            + math.sin(p_mid) * 0.34
-            + math.sin(p_hi) * 0.18 * (p ** 0.8)
-            + air[i] * 0.42
+            math.sin(p_low) * 0.30
+            + math.sin(p_mid) * 0.36
+            + math.sin(p_hi) * 0.44 * (0.35 + 0.65 * p)
+            + math.sin(p_hi * 2.0) * 0.26 * (p ** 0.6)
+            + air[i] * 0.36
         )
         out.append(sig * env)
-    write_wav_mono("telegraph_boss.wav", out, 0.84)
+    write_wav_mono("telegraph_boss.wav", out, 0.88)
+
+
+def gen_flame_vent_hiss() -> None:
+    """Pressurized ember-steam hiss (~0.26s) for environmental flame vents (A4)."""
+    rng = random.Random(det_seed("flame_vent_hiss"))
+    dur = 0.26
+    n = int(SR * dur)
+    steam = highpass(lowpass([rng.uniform(-1.0, 1.0) for _ in range(n)], 0.38), 0.82)
+    out = []
+    for i in range(n):
+        t = i / SR
+        p = t / dur
+        env = math.sin(math.pi * min(1.0, p ** 0.6))
+        out.append(steam[i] * env)
+    write_wav_mono("flame_vent_hiss.wav", out, 0.72)
 
 
 def gen_boss_roar() -> None:
@@ -1059,6 +1087,7 @@ def main() -> None:
     gen_telegraph_heavy()
     gen_telegraph_ranged()
     gen_telegraph_boss()
+    gen_flame_vent_hiss()
     gen_chime_seq("nail_charge_ready.wav", [659.25, 987.77, 1318.5], 0.04, 0.24)
     gen_chime_seq("focus_complete.wav", [523.25, 659.25, 783.99, 1046.5], 0.05, 0.34)
     gen_geo_clink()

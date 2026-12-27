@@ -6,6 +6,7 @@ signal boss_rush_requested
 signal daily_requested
 signal save_slot_changed(slot: int)
 signal codex_requested
+signal settings_requested
 signal quit_requested
 
 var _start_btn: Button
@@ -13,6 +14,7 @@ var _boss_rush_btn: Button
 var _daily_btn: Button
 var _slot_btn: Button
 var _codex_btn: Button
+var _settings_btn: Button
 var _title_lbl: Label
 var _title_sub: Label
 var _lang_btn: Button
@@ -145,6 +147,14 @@ func _build_ui() -> void:
 	)
 	btns.add_child(_codex_btn)
 
+	_settings_btn = _make_btn(Vector2(284, 38), sans, 15, Color(0.84, 0.94, 0.96), btn_normal, btn_focus)
+	_settings_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_confirm", -3.0, 0.04)
+		AudioManager.set_bgm_paused_filter(true)
+		settings_requested.emit()
+	)
+	btns.add_child(_settings_btn)
+
 	_lang_btn = _make_btn(Vector2(284, 42), sans, 16, Color(0.88, 0.94, 0.90), btn_normal, btn_focus)
 	_lang_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_move", -3.0, 0.04)
@@ -216,6 +226,8 @@ func refresh_locale() -> void:
 		_slot_btn.text = LocaleManager.tf("ui.title.slot_btn_fmt", [SettingsManager.active_save_slot], "Save Slot %d / 3")
 	if _codex_btn != null:
 		_codex_btn.text = LocaleManager.t("ui.title.codex_btn", "Archive & Codex")
+	if _settings_btn != null:
+		_settings_btn.text = LocaleManager.t("ui.title.settings_btn", "Settings")
 	if _lang_btn != null:
 		_lang_btn.text = LocaleManager.t("ui.title.language_btn", "Language: English")
 	if _quit_btn != null:

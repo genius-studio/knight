@@ -117,7 +117,7 @@ func _build_ui() -> void:
 	_hint_lbl = Label.new()
 	_hint_lbl.text = InputDeviceTracker.get_modal_hint()
 	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_lbl.add_theme_font_size_override("font_size", 13)
+	_hint_lbl.add_theme_font_size_override("font_size", 15)
 	_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.88, 0.78))
 	vb.add_child(_hint_lbl)
 
@@ -166,6 +166,20 @@ func _make_muted_btn(btn: Button) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if (event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_LEFT_SHOULDER) or (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).physical_keycode == KEY_BRACKETLEFT):
+		_active_tab = (_active_tab + 2) % 3
+		AudioManager.play_sfx("ui_move", -4.0, 0.03)
+		_refresh()
+		_restore_focus(true)
+		get_viewport().set_input_as_handled()
+		return
+	if (event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_SHOULDER) or (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).physical_keycode == KEY_BRACKETRIGHT):
+		_active_tab = (_active_tab + 1) % 3
+		AudioManager.play_sfx("ui_move", -4.0, 0.03)
+		_refresh()
+		_restore_focus(true)
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)
