@@ -46,10 +46,9 @@ func _ready() -> void:
 
 func apply_config(config: Dictionary, depth: int) -> void:
 	super.apply_config(config, depth)
-	var dmg_scale := 1.0 + float(maxi(0, depth - 1)) * float(config.get("depth_dmg_scale", 0.18))
 	_leap_speed = float(config.get("leap_speed", 520.0))
 	_leap_vy = float(config.get("leap_vy", -540.0))
-	_attack_damage = roundf(float(config.get("attack_damage", 18.0)) * dmg_scale)
+	_attack_damage = scale_attack_damage(float(config.get("attack_damage", 18.0)), depth)
 	_telegraph_time = float(config.get("telegraph_time", 0.44))
 	_detect_range = float(config.get("detect_range", 480.0))
 	_attack_cooldown = float(config.get("attack_cooldown", 1.45))
@@ -89,7 +88,10 @@ func _physics_process(delta: float) -> void:
 				velocity.x = move_toward(velocity.x, 0.0, 800.0 * delta)
 				_state_timer -= delta
 				var sees := can_detect_player(_detect_range)
-				if sees and absf(dx) > 16.0:
+				if player_ref != null and is_instance_valid(player_ref) and dist <= _detect_range and absf(dx) > 16.0:
+					_facing = signf(dx)
+					sees = true
+				elif sees and absf(dx) > 16.0:
 					_facing = signf(dx)
 				if sees and _state_timer <= 0.0 and EnemyBase.try_acquire_attack_token(self):
 					_state = State.CROUCH

@@ -730,3 +730,76 @@ static func _test_stage1_bleeding_stop(runner: Node) -> void:
 	runner.add_child(ep)
 	runner._assert(ep._route_lbl != null and ep._route_lbl.z_index >= 5, "U2: ExitPortal route label renders above stone arch")
 	ep.queue_free()
+
+
+static func _test_stage2_combat_integrity(runner: Node) -> void:
+	print("[29] Stage 2 Combat Integrity: Swap CD C5, Shield C6/C13, Boss Height & Multi-Parry C8, Ascension C9, Ballistics C10, Harpy C15")
+	# C13: EmberJuggernaut front shield blocks front and allows rear
+	var ej := EmberJuggernaut.new()
+	runner.add_child(ej)
+	ej.apply_config(DataLoader.get_enemy("ember_juggernaut"), 1)
+	ej.global_position = Vector2(500, 860)
+	ej._facing = -1.0
+	runner._assert(ej.blocks_front and ej._blocks_attack_from(350.0) and not ej._blocks_attack_from(650.0), "C13: EmberJuggernaut shield blocks front and opens rear")
+	ej.queue_free()
+
+	# C8: Large bosses expose vertical body_height and require 2 parries for full stagger
+	var asov := AstralSovereign.new()
+	runner.add_child(asov)
+	runner._assert(asov.body_height >= 240.0 and asov.boss_parries_required == 2, "C8: AstralSovereign has body_height >= 240 and 2-parry threshold")
+	asov.apply_stagger(1.6)
+	runner._assert(asov._stagger_timer <= 0.30 and asov._parry_hits_taken == 1, "C8: 1st boss parry applies brief micro-stagger (%.2f)" % asov._stagger_timer)
+	asov.apply_stagger(1.6)
+	runner._assert(asov._stagger_timer >= 1.5 and asov._parry_hits_taken == 0, "C8: 2nd boss parry triggers full stagger (%.2f)" % asov._stagger_timer)
+	asov.queue_free()
+
+	# C9: Ascension damage scaling applies to RootWarden & BrambleStalker
+	var saved_asc := GameState.ascension_level
+	GameState.ascension_level = 0
+	var rw0 := RootWarden.new()
+	runner.add_child(rw0)
+	rw0.apply_config(DataLoader.get_enemy("root_warden"), 1)
+	var d0 := rw0._cleave_damage
+	rw0.queue_free()
+	GameState.ascension_level = 3
+	var rw3 := RootWarden.new()
+	runner.add_child(rw3)
+	rw3.apply_config(DataLoader.get_enemy("root_warden"), 1)
+	var d3 := rw3._cleave_damage
+	rw3.queue_free()
+	GameState.ascension_level = saved_asc
+	runner._assert(d3 > d0, "C9: RootWarden cleave scales with Ascension 3 vs 0 (%.0f > %.0f)" % [d3, d0])
+
+	# C10: PlagueBomber ballistic throw hits standing player at 200, 350, 500px
+	var all_hit := true
+	for dist_x in [200.0, 350.0, 500.0]:
+		var fx_b := Node2D.new()
+		runner.add_child(fx_b)
+		var pb := PlagueBomber.new()
+		pb.fx_container = fx_b
+		var dummy_p := Player.new()
+		dummy_p.global_position = Vector2(dist_x, 0.0)
+		pb.player_ref = dummy_p
+		pb.global_position = Vector2(0.0, 0.0)
+		pb._facing = 1.0
+		runner.add_child(dummy_p)
+		runner.add_child(pb)
+		pb._throw_toxin_vial()
+		var vial := fx_b.get_child(0) as EnemyProjectile
+		var t_hit := clampf(absf(dist_x - 18.0) / 420.0, 0.48, 1.05)
+		var pred_pos := vial.global_position + vial.velocity * t_hit + Vector2(0.0, 0.5 * vial.gravity_y * t_hit * t_hit)
+		var err := pred_pos.distance_to(dummy_p.global_position + Vector2(0.0, -28.0))
+		if err > 35.0:
+			all_hit = false
+			printerr("    C10 ballistic miss at %.0fpx: err=%.1f" % [dist_x, err])
+		pb.queue_free()
+		dummy_p.queue_free()
+		fx_b.queue_free()
+	runner._assert(all_hit, "C10: PlagueBomber vial lands accurately at 200/350/500px")
+
+	# C15 & Balance tuning
+	var gh := GaleHarpy.new()
+	runner.add_child(gh)
+	runner._assert(gh.collision_mask == 1, "C15: GaleHarpy collides with World terrain layer 1")
+	gh.queue_free()
+	runner._assert(is_equal_approx(GameState.RALLY_WINDOW_SEC, 2.4), "Balance: RALLY_WINDOW_SEC tightened to 2.4s")

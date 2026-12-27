@@ -104,7 +104,14 @@ func _process(delta: float) -> void:
 					queue_free()
 					return
 				velocity = velocity.lerp(back_dir.normalized() * 620.0, minf(1.0, delta * 7.5))
+	var prev_pos := global_position
 	global_position += velocity * delta
+	var w2d := get_world_2d()
+	if w2d != null and not deflected:
+		var wall_q := PhysicsRayQueryParameters2D.create(prev_pos, global_position, 1)
+		if not w2d.direct_space_state.intersect_ray(wall_q).is_empty():
+			queue_free()
+			return
 	life -= delta
 	if life <= 0.0:
 		queue_free()

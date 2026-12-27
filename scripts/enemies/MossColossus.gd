@@ -20,6 +20,7 @@ var _mat: ShaderMaterial = null
 func _ready() -> void:
 	super._ready()
 	hit_radius = 60.0
+	body_height = 140.0
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(90, 124)
@@ -91,7 +92,10 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if absf(dx) > 18.0:
 				_facing = signf(dx)
-			velocity.x = lerpf(velocity.x, _facing * _move_speed * spd_f, minf(1.0, delta * 4.5))
+			if is_on_floor() and not _has_floor_ahead(_facing):
+				velocity.x = 0.0
+			else:
+				velocity.x = lerpf(velocity.x, _facing * _move_speed * spd_f, minf(1.0, delta * 4.5))
 			if _state_timer <= 0.0 and dist < 620.0:
 				if dist < 240.0:
 					_state = State.TELEGRAPH_QUAKE

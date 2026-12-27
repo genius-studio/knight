@@ -102,6 +102,8 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if absf(dx) > 16.0:
 				_facing = signf(dx)
+			if is_on_floor() and not _has_floor_ahead(_facing):
+				velocity.x = 0.0
 			velocity.x = lerpf(velocity.x, _facing * _move_speed * spd_f, minf(1.0, delta * 5.2))
 			if _state_timer <= 0.0 and dist < 640.0:
 				_pattern_idx = (_pattern_idx + 1) % 2

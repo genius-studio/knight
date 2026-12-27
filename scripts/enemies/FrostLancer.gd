@@ -94,6 +94,7 @@ func _physics_process(delta: float) -> void:
 			_telegraph_alpha = maxf(0.0, _telegraph_alpha - delta * 6.0)
 			if is_on_wall():
 				_facing *= -1.0
+			_guard_patrol_ledge()
 			if can_detect_player(460.0) and absf(dx) > 12.0:
 				_facing = signf(dx)
 				if dist < 320.0 and _cd_timer <= 0.0 and absf(player_ref.global_position.y - global_position.y) < 110.0 and EnemyBase.try_acquire_attack_token(self, 1.30):

@@ -77,6 +77,8 @@ var _attack_hold_time: float = 0.0
 var _nail_art_charged: bool = false
 var _active_slash: Dictionary = {}
 var _active_slash_timer: float = 0.0
+var _active_slash_elapsed: float = 0.0
+var _swap_weapon_cooldown: float = 0.0
 var _active_slash_hit_ids: Dictionary = {}
 var _active_cyclone: SpellFX.CycloneSlashFX = null
 var _cyclone_timer: float = 0.0
@@ -219,6 +221,8 @@ func reset_for_room(spawn_pos: Vector2) -> void:
 	_hurt_lock_timer = 0.0
 	_active_slash.clear()
 	_active_slash_timer = 0.0
+	_active_slash_elapsed = 0.0
+	_swap_weapon_cooldown = 0.0
 	_active_slash_hit_ids.clear()
 	_joy_axis_held.clear()
 	_clear_active_cyclone()
@@ -321,6 +325,10 @@ func _physics_process(delta: float) -> void:
 		_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
 	if _attack_cooldown > 0.0:
 		_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	if _swap_weapon_cooldown > 0.0:
+		_swap_weapon_cooldown = maxf(0.0, _swap_weapon_cooldown - delta)
+	if _active_slash_timer > 0.0:
+		_active_slash_elapsed += delta
 	if _combo_reset_timer > 0.0:
 		_combo_reset_timer -= delta
 		if _combo_reset_timer <= 0.0:
@@ -377,10 +385,11 @@ func _physics_process(delta: float) -> void:
 				_sync_rig(delta, false)
 				return
 
-		# Dual-weapon quick swap with crisp visual flourish, ring burst & floating weapon name
-		if Input.is_action_just_pressed("swap_weapon") and GameState.swap_weapon():
+		# Dual-weapon quick swap with cooldown to prevent attack-cancel DPS exploit
+		if Input.is_action_just_pressed("swap_weapon") and _swap_weapon_cooldown <= 0.0 and GameState.swap_weapon():
+			_swap_weapon_cooldown = 0.42
 			_combo_index = 0
-			_attack_cooldown = minf(_attack_cooldown, 0.08)
+			_attack_cooldown = maxf(_attack_cooldown, 0.22)
 			AudioManager.play_sfx("weapon_equip", -2.0, 0.06)
 			var swapped_w := GameState.get_active_weapon()
 			var sw_id := String(swapped_w.get("id", "luminous_nail"))
@@ -930,6 +939,7 @@ func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_
 		"recoil_applied": false,
 	}
 	_active_slash_hit_ids.clear()
+	_active_slash_elapsed = 0.0
 	_active_slash_timer = SLASH_ACTIVE_DURATION
 
 	# Evaluate frame 0 immediately for razor-instant Hollow Knight responsiveness
@@ -975,12 +985,20 @@ func _evaluate_active_slash() -> void:
 		var eid := e.get_instance_id()
 		if _active_slash_hit_ids.has(eid):
 			continue
-		var e_pos := (e as Node2D).global_position + Vector2(0, -36.0)
+		var e_node := e as Node2D
+		var bh: float = (e as EnemyBase).body_height if e is EnemyBase else 72.0
+		var e_pos := Vector2(e_node.global_position.x, clampf(hit_center.y, e_node.global_position.y - bh, e_node.global_position.y - 20.0))
 		if hit_center.distance_to(e_pos) <= hit_radius + _get_enemy_hit_padding(e):
+			# C7: prevent melee slashes hitting enemies through solid walls
+			var w2d := get_world_2d()
+			if w2d != null:
+				var los_q := PhysicsRayQueryParameters2D.create(global_position + Vector2(0.0, -34.0), e_pos, 1)
+				if not w2d.direct_space_state.intersect_ray(los_q).is_empty():
+					continue
 			_active_slash_hit_ids[eid] = true
-			# Hollow Knight PARRY CLASH check (NEVER hijack down-pogo strikes or staggered enemies!)
+			# Hollow Knight PARRY CLASH check (tight 0.11s opening window, NEVER hijack down-pogo or staggered!)
 			var can_parry := bool(e.can_be_parried()) if e.has_method("can_be_parried") else (e.has_method("is_parryable_attack") and bool(e.is_parryable_attack()))
-			if slash_type != "down" and can_parry:
+			if slash_type != "down" and _active_slash_elapsed <= 0.11 and can_parry:
 				_trigger_parry(e as Node2D)
 				parried = true
 				hit_anything = true
@@ -1016,8 +1034,11 @@ func _evaluate_active_slash() -> void:
 				cur_power = "finisher"
 			hit_info["hit_power"] = cur_power
 			if e.has_method("take_damage"):
+				var is_blocked := (e is EnemyBase) and (e as EnemyBase).blocks_front and not bool(hit_info.get("breaks_shields", false)) and (e as EnemyBase)._blocks_attack_from(global_position.x)
 				e.take_damage(final_dmg, kb, is_crit, hit_info)
 				hit_anything = true
+				if is_blocked:
+					continue
 				hit_enemy = true
 				var echo_n := int(mods.get("echo_strike_every", 0))
 				if echo_n > 0:

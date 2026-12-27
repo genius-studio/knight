@@ -25,12 +25,15 @@ var _sprite: Sprite2D = null
 var _base_scale: Vector2 = Vector2.ONE
 var _mat: ShaderMaterial = null
 var _core_light: PointLight2D
+var _mirage_y: float = 840.0
 
 
 func _ready() -> void:
 	super._ready()
 	collision_mask = 0 # Six-winged stained-glass angelic duelist
 	hit_radius = 82.0
+	body_height = 250.0
+	boss_parries_required = 2
 	var col := CollisionShape2D.new()
 	var shape := CapsuleShape2D.new()
 	shape.radius = 44.0
@@ -225,8 +228,8 @@ func _physics_process(delta: float) -> void:
 				_state_timer = 0.55 / p_mult
 
 		BossState.TELEGRAPH_MIRAGE:
-			var edge_y := 800.0
-			velocity = velocity.lerp(Vector2(0.0, (edge_y - global_position.y) * 5.5), minf(1.0, delta * 7.0))
+			_mirage_y = clampf(p_pos.y - 6.0, 520.0, 858.0)
+			velocity = velocity.lerp(Vector2(0.0, (_mirage_y - global_position.y) * 5.8), minf(1.0, delta * 7.0))
 			_state_timer -= delta
 			_telegraph_alpha = clampf(1.0 - _state_timer / maxf(_telegraph_time / p_mult, 0.05), 0.2, 1.0)
 			if _state_timer <= 0.0:
@@ -240,8 +243,8 @@ func _physics_process(delta: float) -> void:
 
 		BossState.MIRAGE:
 			_state_timer -= delta
-			velocity.y = 0.0
-			if _damage_cooldown <= 0.0 and player_ref != null and (global_position + Vector2(0.0, -68.0)).distance_to(player_ref.global_position + Vector2(0.0, -36.0)) <= 84.0:
+			velocity.y = (_mirage_y - global_position.y) * 4.5
+			if _damage_cooldown <= 0.0 and player_ref != null and (global_position + Vector2(0.0, -68.0)).distance_to(player_ref.global_position + Vector2(0.0, -36.0)) <= 96.0:
 				_damage_cooldown = 0.65
 				player_ref.take_damage(_mirage_damage, Vector2(_facing * 440.0, -240.0))
 			if _state_timer <= 0.0 or global_position.x < min_x - 30.0 or global_position.x > max_x + 30.0:

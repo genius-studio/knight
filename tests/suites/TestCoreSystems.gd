@@ -110,7 +110,7 @@ static func _test_exhibition_systems(runner: Node) -> void:
 	GameState.hp = 100.0
 	GameState.max_hp = 100.0
 	GameState.take_damage(30.0)
-	runner._assert(GameState.rally_hp > 20.0, "Damage creates recoverable orange Rally HP")
+	runner._assert(GameState.rally_hp >= 14.9, "Damage creates recoverable orange Rally HP (%.1f)" % GameState.rally_hp)
 	var recovered := GameState.recover_rally(15.0)
 	runner._assert(is_equal_approx(recovered, 15.0) and is_equal_approx(GameState.hp, 85.0), "Rally melee recovery restores HP cleanly")
 

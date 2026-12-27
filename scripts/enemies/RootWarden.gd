@@ -26,6 +26,8 @@ var _core_light: PointLight2D
 func _ready() -> void:
 	super._ready()
 	hit_radius = 78.0
+	body_height = 260.0
+	boss_parries_required = 2
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(118, 172)
@@ -62,13 +64,12 @@ func _ready() -> void:
 
 func apply_config(config: Dictionary, depth: int) -> void:
 	super.apply_config(config, depth)
-	var dmg_scale := 1.0 + float(maxi(0, depth - 1)) * float(config.get("depth_dmg_scale", 0.2))
 	_move_speed = float(config.get("move_speed", 140.0))
 	_dash_speed = float(config.get("dash_speed", 690.0))
 	_shockwave_speed = float(config.get("shockwave_speed", 430.0))
-	_slam_damage = roundf(float(config.get("slam_damage", 22.0)) * dmg_scale)
-	_thorn_damage = roundf(float(config.get("thorn_damage", 16.0)) * dmg_scale)
-	_cleave_damage = roundf(float(config.get("cleave_damage", 24.0)) * dmg_scale)
+	_slam_damage = scale_attack_damage(float(config.get("slam_damage", 22.0)), depth)
+	_thorn_damage = scale_attack_damage(float(config.get("thorn_damage", 16.0)), depth)
+	_cleave_damage = scale_attack_damage(float(config.get("cleave_damage", 24.0)), depth)
 	_telegraph_time = float(config.get("telegraph_time", 0.55))
 	_attack_cooldown = float(config.get("attack_cooldown", 1.35))
 	GameState.boss_updated.emit(true, "root_warden", hp, max_hp)

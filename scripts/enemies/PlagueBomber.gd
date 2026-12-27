@@ -82,7 +82,10 @@ func _physics_process(delta: float) -> void:
 			if absf(dx) > 16.0:
 				_facing = signf(dx)
 			if dist < 210.0:
-				velocity.x = lerpf(velocity.x, -_facing * _move_speed * spd_f, minf(1.0, delta * 5.0))
+				if is_on_floor() and not _has_floor_ahead(-_facing):
+					velocity.x = 0.0
+				else:
+					velocity.x = lerpf(velocity.x, -_facing * _move_speed * spd_f, minf(1.0, delta * 5.0))
 			else:
 				velocity.x = move_toward(velocity.x, 0.0, 820.0 * delta)
 			if dist < 660.0 and _cd_timer <= 0.0:
@@ -120,15 +123,19 @@ func _physics_process(delta: float) -> void:
 
 
 func _throw_toxin_vial() -> void:
-	var dx := 260.0 * _facing
-	var dy := 0.0
+	var spawn_pos := global_position + Vector2(_facing * 18.0, -56.0)
+	var target_pos := spawn_pos + Vector2(260.0 * _facing, 28.0)
 	if player_ref != null and is_instance_valid(player_ref):
-		dx = clampf(player_ref.global_position.x - global_position.x, -560.0, 560.0)
-		dy = clampf(player_ref.global_position.y - global_position.y, -260.0, 260.0)
+		target_pos = player_ref.global_position + Vector2(0.0, -28.0)
+	var rel := target_pos - spawn_pos
+	var g := 760.0
+	var flight_t := clampf(absf(rel.x) / 420.0, 0.48, 1.05)
+	var vx := clampf(rel.x / flight_t, -620.0, 620.0)
+	var vy := clampf((rel.y - 0.5 * g * flight_t * flight_t) / flight_t, -760.0, -140.0)
 	var vial := EnemyProjectile.new()
-	vial.global_position = global_position + Vector2(_facing * 18.0, -56.0)
-	vial.velocity = Vector2(dx * 0.92, -460.0 + dy * 0.4)
-	vial.gravity_y = 760.0
+	vial.global_position = spawn_pos
+	vial.velocity = Vector2(vx, vy)
+	vial.gravity_y = g
 	vial.damage = _attack_damage
 	vial.radius = 13.0
 	vial.color = Color(0.52, 1.0, 0.34, 1.0)

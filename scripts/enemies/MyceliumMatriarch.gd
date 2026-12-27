@@ -23,12 +23,15 @@ var _sprite: Sprite2D = null
 var _base_scale: Vector2 = Vector2.ONE
 var _mat: ShaderMaterial = null
 var _core_light: PointLight2D
+var _sweep_y: float = 825.0
 
 
 func _ready() -> void:
 	super._ready()
 	collision_mask = 0 # Hovering fungal-lantern brood queen
 	hit_radius = 84.0
+	body_height = 250.0
+	boss_parries_required = 2
 	var col := CollisionShape2D.new()
 	var shape := CircleShape2D.new()
 	shape.radius = 60.0
@@ -188,8 +191,8 @@ func _physics_process(delta: float) -> void:
 				_state_timer = 0.45 / p_mult
 
 		BossState.TELEGRAPH_SWEEP:
-			var target_y := 760.0
-			velocity = velocity.lerp(Vector2(0.0, (target_y - global_position.y) * 5.0), minf(1.0, delta * 7.0))
+			_sweep_y = clampf(p_pos.y - 12.0, 520.0, 855.0)
+			velocity = velocity.lerp(Vector2(0.0, (_sweep_y - global_position.y) * 5.5), minf(1.0, delta * 7.0))
 			_state_timer -= delta
 			_telegraph_alpha = clampf(1.0 - _state_timer / maxf(_telegraph_time / p_mult, 0.05), 0.2, 1.0)
 			if _state_timer <= 0.0:
@@ -203,8 +206,8 @@ func _physics_process(delta: float) -> void:
 
 		BossState.SWEEP:
 			_state_timer -= delta
-			velocity.y = (760.0 - global_position.y) * 4.0
-			if _damage_cooldown <= 0.0 and player_ref != null and (global_position + Vector2(0.0, -48.0)).distance_to(player_ref.global_position + Vector2(0.0, -36.0)) <= 84.0:
+			velocity.y = (_sweep_y - global_position.y) * 5.0
+			if _damage_cooldown <= 0.0 and player_ref != null and (global_position + Vector2(0.0, -48.0)).distance_to(player_ref.global_position + Vector2(0.0, -36.0)) <= 96.0:
 				_damage_cooldown = 0.65
 				player_ref.take_damage(_sweep_damage, Vector2(_facing * 420.0, -240.0))
 			if _state_timer <= 0.0 or global_position.x < min_x - 40.0 or global_position.x > max_x + 40.0:

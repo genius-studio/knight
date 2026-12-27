@@ -77,7 +77,7 @@ const WEAPON_TIER_SUFFIXES: Array[String] = ["", " +", " ++", " S"]
 const WEAPON_TIER_DMG_MULT: Array[float] = [1.0, 1.18, 1.38, 1.62]
 const BASE_MOVE_SPEED := 460.0
 const BASE_DASH_COOLDOWN := 0.58
-const RALLY_WINDOW_SEC := 3.5
+const RALLY_WINDOW_SEC := 2.4
 const OSP_HP_THRESHOLD := 0.25
 const STARTER_WEAPONS: Array[String] = ["luminous_nail", "crescent_twins", "moonlight_blade"]
 const BLUEPRINT_COSTS: Dictionary = {
@@ -188,14 +188,14 @@ func _process(delta: float) -> void:
 			rally_changed.emit(rally_hp, max_hp)
 	if _combat_activity_timer > 0.0:
 		_combat_activity_timer = maxf(0.0, _combat_activity_timer - delta)
-	# Generous out-of-combat Energy auto-regen; in-combat breather capped to 1 spell cast after 7.5s idle
+	# Out-of-combat passive Energy regen capped to 1 spell/heal charge so mistakes carry across rooms
 	var out_of_combat := not in_combat
 	var in_combat_breather := in_combat and _combat_activity_timer <= 0.0 and soul < SPELL_SOUL_COST
-	var should_regen := in_run and soul < MAX_SOUL and (out_of_combat or in_combat_breather)
+	var should_regen := in_run and soul < SPELL_SOUL_COST and (out_of_combat or in_combat_breather)
 	if should_regen:
 		var prev_int := int(soul)
-		var rate := 18.0 if out_of_combat else 8.0
-		var cap := MAX_SOUL if out_of_combat else SPELL_SOUL_COST
+		var rate := 8.0
+		var cap := SPELL_SOUL_COST
 		soul = minf(cap, soul + rate * delta)
 		if int(soul) != prev_int or soul >= cap:
 			soul_changed.emit(soul, MAX_SOUL)
@@ -852,7 +852,7 @@ func take_damage(amount: float, source: String = "unknown") -> bool:
 		damage_taken_by_room[current_room_id] = float(damage_taken_by_room.get(current_room_id, 0.0)) + scaled_dmg
 
 	var s_lvl := int(scrolls.get("survival", 0))
-	var rally_ratio := minf(0.96, 0.85 + float(s_lvl) * 0.03)
+	var rally_ratio := minf(0.80, 0.50 + float(s_lvl) * 0.04)
 	var mods := get_stat_modifiers()
 	var rally_win_dur := RALLY_WINDOW_SEC + float(mods.get("rally_window_bonus", 0.0))
 

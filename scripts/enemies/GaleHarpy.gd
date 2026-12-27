@@ -22,7 +22,7 @@ var _mat: ShaderMaterial = null
 
 func _ready() -> void:
 	super._ready()
-	collision_mask = 0 # Aerial swooping owl-hawk spirit
+	collision_mask = 1 # World collision prevents burying inside solid walls/floors
 	hit_radius = 42.0
 	var col := CollisionShape2D.new()
 	var shape := CircleShape2D.new()

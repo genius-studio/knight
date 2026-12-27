@@ -54,10 +54,9 @@ func _ready() -> void:
 
 func apply_config(config: Dictionary, depth: int) -> void:
 	super.apply_config(config, depth)
-	var dmg_scale := 1.0 + float(maxi(0, depth - 1)) * float(config.get("depth_dmg_scale", 0.18))
 	_move_speed = float(config.get("move_speed", 155.0))
 	_projectile_speed = float(config.get("projectile_speed", 400.0))
-	_attack_damage = roundf(float(config.get("attack_damage", 14.0)) * dmg_scale)
+	_attack_damage = scale_attack_damage(float(config.get("attack_damage", 14.0)), depth)
 	_telegraph_time = float(config.get("telegraph_time", 0.62))
 	_preferred_dist = float(config.get("preferred_dist", 310.0))
 	_attack_cooldown = float(config.get("attack_cooldown", 2.1))

@@ -421,7 +421,7 @@ static func _test_phase4_packaging(runner: Node) -> void:
 	GameState.soul = 10.0
 	GameState.set_room_combat_state(false)
 	GameState._process(1.0)
-	runner._assert(is_equal_approx(GameState.soul, 28.0) and GameState.energy_regenerating, "Out-of-combat Energy auto-regenerates at 18/s")
+	runner._assert(is_equal_approx(GameState.soul, 18.0) and GameState.energy_regenerating, "Out-of-combat Energy auto-regenerates at 8/s capped at 1 spell charge")
 	GameState.set_room_combat_state(true)
 	GameState._combat_activity_timer = 0.0
 	GameState.soul = 30.0

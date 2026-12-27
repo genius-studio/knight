@@ -44,6 +44,9 @@ var hp: float = 60.0
 var contact_damage: float = 12.0
 var mote_drop: int = 12
 var hit_radius: float = 36.0
+var body_height: float = 72.0
+var boss_parries_required: int = 1
+var _parry_hits_taken: int = 0
 var blocks_front: bool = false
 var elite_affix: String = ""
 var _elite_shield: float = 0.0
@@ -149,13 +152,52 @@ func end_attack_cycle() -> void:
 
 func apply_stagger(duration: float = 1.4) -> void:
 	end_attack_cycle()
+	if boss_parries_required > 1:
+		_parry_hits_taken += 1
+		if _parry_hits_taken < boss_parries_required:
+			_stagger_timer = maxf(_stagger_timer, 0.28)
+			_flash_timer = 0.7
+			velocity.x *= -0.15
+			_on_staggered()
+			return
+		_parry_hits_taken = 0
 	_stagger_timer = maxf(_stagger_timer, duration)
 	velocity.x *= -0.25
 	_on_staggered()
 
 
-func _blocks_attack_from(_attacker_x: float) -> bool:
+func scale_attack_damage(base_dmg: float, depth: int) -> float:
+	var asc := GameState.get_ascension_modifiers()
+	return roundf(base_dmg * pow(1.18, float(maxi(0, depth - 1))) * float(asc["dmg_mult"]))
+
+
+func _has_floor_ahead(dir: float, look_ahead: float = 34.0, drop_check: float = 56.0) -> bool:
+	var w2d := get_world_2d()
+	if w2d == null:
+		return true
+	var from := global_position + Vector2(dir * look_ahead, -8.0)
+	var to := global_position + Vector2(dir * look_ahead, drop_check)
+	var q := PhysicsRayQueryParameters2D.create(from, to, 1)
+	return not w2d.direct_space_state.intersect_ray(q).is_empty()
+
+
+func _guard_patrol_ledge() -> bool:
+	if not is_on_floor() or not ("_facing" in self):
+		return false
+	var f := float(get("_facing"))
+	if absf(f) < 0.1:
+		return false
+	if not _has_floor_ahead(signf(f)):
+		set("_facing", -signf(f))
+		velocity.x = 0.0
+		return true
 	return false
+
+
+func _blocks_attack_from(attacker_x: float) -> bool:
+	if not blocks_front or _stagger_timer > 0.0 or not ("_facing" in self):
+		return false
+	return (attacker_x - global_position.x) * float(get("_facing")) > 6.0
 
 
 func _process_base_timers(delta: float) -> void:
@@ -506,8 +548,9 @@ func can_detect_player(front_range: float, back_range: float = 125.0, max_dy: fl
 func _check_contact_damage(range_px: float) -> void:
 	if _dead or _stagger_timer > 0.0 or player_ref == null or not is_instance_valid(player_ref):
 		return
-	var my_center := global_position + Vector2(0, -34)
 	var p_center := player_ref.global_position + Vector2(0, -36)
+	var clamped_y := clampf(p_center.y, global_position.y - body_height, global_position.y - 24.0)
+	var my_center := Vector2(global_position.x, clamped_y)
 	var dist := my_center.distance_to(p_center)
 	# Subtle physical anti-overlap nudge so entities feel solid (skipped while player dashes/phases)
 	if dist < range_px * 0.85 and not player_ref._is_dashing and _knockback_resistance() >= 0.3:

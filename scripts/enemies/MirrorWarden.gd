@@ -26,6 +26,8 @@ var _shard_sprites: Array[Sprite2D] = []
 func _ready() -> void:
 	super._ready()
 	hit_radius = 82.0
+	body_height = 260.0
+	boss_parries_required = 2
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(118, 178)

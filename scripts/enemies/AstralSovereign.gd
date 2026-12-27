@@ -40,6 +40,8 @@ var _core_light: PointLight2D
 func _ready() -> void:
 	super._ready()
 	hit_radius = 86.0
+	body_height = 280.0
+	boss_parries_required = 2
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(114, 184)

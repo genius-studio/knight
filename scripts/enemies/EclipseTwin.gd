@@ -36,6 +36,8 @@ func _ready() -> void:
 	col.shape = shape
 	col.position = Vector2(0, -69)
 	add_child(col)
+	body_height = 240.0
+	boss_parries_required = 2
 
 	_core_light = PointLight2D.new()
 	_core_light.texture = GlowTextureFactory.get_radial_glow(192, 1.9)
