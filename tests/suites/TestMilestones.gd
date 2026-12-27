@@ -651,7 +651,7 @@ static func _test_stage1_bleeding_stop(runner: Node) -> void:
 	et.queue_free()
 	fx_box.queue_free()
 
-	# R3: WeaponRack preserves upgraded weapon tier
+	# R3: WeaponRack downgrades active weapon tier by 1 on swap (prevents free Merchant tier carry)
 	var saved_meta := GameState.serialize_meta()
 	var saved_w := GameState.current_weapon_id
 	var saved_w2 := GameState.secondary_weapon_id
@@ -666,7 +666,7 @@ static func _test_stage1_bleeding_stop(runner: Node) -> void:
 	var pl := Player.new()
 	runner.add_child(pl)
 	rack.interact(pl)
-	runner._assert(GameState.current_weapon_tier == 3, "R3: WeaponRack preserves active weapon tier 3 on swap (%d)" % GameState.current_weapon_tier)
+	runner._assert(GameState.current_weapon_tier == 2, "R3: WeaponRack downgrades active weapon tier 3 -> 2 on swap (%d)" % GameState.current_weapon_tier)
 	rack.queue_free()
 	GameState.current_weapon_id = saved_w
 	GameState.secondary_weapon_id = saved_w2
@@ -830,3 +830,164 @@ static func _test_stages_3_4_5_polish(runner: Node) -> void:
 	pui.open_pause()
 	runner._assert(pui._restart_btn.visible and pui._quit_btn.visible, "U5: PauseUI restores full buttons in normal pause mode")
 	pui.queue_free()
+
+
+static func _simulate_boss_face_tank(runner: Node, boss_node: EnemyBase, boss_id: String, depth: int, extra_scrolls: int, weapon_tier: int, max_sim_sec: float = 45.0) -> Dictionary:
+	var saved_meta := GameState.serialize_meta()
+	GameState.start_new_run(424242, true)
+	GameState.depth = depth
+	GameState.current_room_id = "bot_arena_" + boss_id
+	GameState.current_weapon_id = "luminous_nail"
+	GameState.current_weapon_tier = weapon_tier
+	for i in range(extra_scrolls):
+		var s_key := "brutality" if i % 3 == 0 else ("tactics" if i % 3 == 1 else "survival")
+		GameState.add_scroll(s_key)
+	GameState.set_room_combat_state(true)
+	var mods := GameState.get_stat_modifiers()
+
+	var fx_box := Node2D.new()
+	runner.add_child(fx_box)
+	var pl := Player.new()
+	pl.fx_container = fx_box
+	pl.global_position = Vector2(560.0, 860.0)
+	runner.add_child(pl)
+
+	boss_node.apply_config(DataLoader.get_enemy(boss_id), depth)
+	boss_node.player_ref = pl
+	boss_node.fx_container = fx_box
+	boss_node.global_position = Vector2(920.0, 860.0 if boss_id != "mycelium_matriarch" else 640.0)
+	runner.add_child(boss_node)
+
+	var dt := 1.0 / 60.0
+	var elapsed := 0.0
+	var initial_hp := GameState.hp
+	var max_boss_hp := boss_node.max_hp
+	var boss_dead := false
+	var player_dead := false
+	var hit_count := 0
+
+	while elapsed < max_sim_sec:
+		elapsed += dt
+		if boss_node._dead or boss_node.hp <= 0.0:
+			boss_dead = true
+			break
+		if pl._dead or GameState.hp <= 0.0:
+			player_dead = true
+			break
+
+		var dx := boss_node.global_position.x - pl.global_position.x
+		pl.facing = 1.0 if dx >= 0.0 else -1.0
+		if absf(dx) > 62.0:
+			pl.global_position.x = clampf(pl.global_position.x + pl.facing * float(mods["move_speed"]) * dt, 220.0, 1780.0)
+		pl.global_position.y = 860.0
+
+		if pl._invuln_timer > 0.0:
+			pl._invuln_timer = maxf(0.0, pl._invuln_timer - dt)
+		if pl._attack_cooldown > 0.0:
+			pl._attack_cooldown = maxf(0.0, pl._attack_cooldown - dt)
+		if pl._combo_reset_timer > 0.0:
+			pl._combo_reset_timer = maxf(0.0, pl._combo_reset_timer - dt)
+
+		var vertical_dist := pl.global_position.y - boss_node.global_position.y
+		if absf(dx) <= 135.0 and pl._attack_cooldown <= 0.0:
+			var aim_y := -1.0 if vertical_dist > 130.0 else 0.0
+			pl._perform_attack(aim_y, mods)
+			hit_count += 1
+		if pl._active_slash_timer > 0.0:
+			pl._active_slash_elapsed += dt
+			pl._active_slash_timer = maxf(0.0, pl._active_slash_timer - dt)
+			pl._evaluate_active_slash()
+
+		boss_node._physics_process(dt)
+		if boss_node.collision_mask == 0:
+			boss_node.global_position += boss_node.velocity * dt
+			boss_node.global_position.x = clampf(boss_node.global_position.x, 180.0, 1920.0)
+			boss_node.global_position.y = clampf(boss_node.global_position.y, 380.0, 855.0)
+		for child in fx_box.get_children():
+			if is_instance_valid(child) and child is EnemyProjectile:
+				(child as EnemyProjectile)._process(dt)
+		GameState._process(dt)
+
+	var res := {
+		"elapsed": elapsed,
+		"boss_dead": boss_dead,
+		"player_dead": player_dead,
+		"boss_hp": maxf(0.0, boss_node.hp),
+		"boss_max_hp": max_boss_hp,
+		"player_hp": maxf(0.0, GameState.hp),
+		"dmg_taken": maxf(0.0, GameState.run_damage_taken),
+		"initial_hp": initial_hp,
+		"swings": hit_count,
+	}
+
+	boss_node.queue_free()
+	pl.queue_free()
+	fx_box.queue_free()
+	EnemyBase.clear_attack_tokens()
+	GameState.deserialize_meta(saved_meta)
+	return res
+
+
+static func _test_assessment_p1_p2_and_boss_bot(runner: Node) -> void:
+	print("[31] Assessment Phase 1 & 2 Fixes + Boss-Bot Survival Gate")
+	# 1. project.godot enables default_texture_filter=2 (Linear with Mipmaps)
+	var proj_txt := FileAccess.get_file_as_string("res://project.godot")
+	runner._assert(proj_txt.contains("textures/canvas_textures/default_texture_filter=2"), "P1: project.godot enables default_texture_filter=2 (mipmaps)")
+
+	# 2. SafeAreaLayout skips display safe-area margins on desktop OS
+	var sa_src := FileAccess.get_file_as_string("res://scripts/ui/SafeAreaLayout.gd")
+	runner._assert(sa_src.contains("if is_mobile_os() and DisplayServer.get_name() != \"headless\":"), "P1: SafeAreaLayout skips safe-area padding on desktop")
+
+	# 3. Heroine stays visible on death & real damage source is logged
+	var saved_meta := GameState.serialize_meta()
+	GameState.start_new_run(777888, true)
+	GameState.hp = 10.0
+	var pl_d := Player.new()
+	runner.add_child(pl_d)
+	pl_d.take_damage(50.0, Vector2.ZERO, "root_warden")
+	runner._assert(pl_d._dead and pl_d.visible, "P1: Player stays visible on death so heroine_death pose renders")
+	runner._assert(GameState.last_damage_source == "root_warden", "P1: last_damage_source records real source (got '%s')" % GameState.last_damage_source)
+	pl_d.queue_free()
+	GameState.deserialize_meta(saved_meta)
+
+	# 4. SpiritMote belongs to spirit_motes group for room-transition auto-collect
+	var sm := SpiritMote.new()
+	runner.add_child(sm)
+	runner._assert(sm.is_in_group("spirit_motes"), "P1: SpiritMote registers in spirit_motes group")
+	sm.queue_free()
+
+	# 5. Passive Energy regen capped strictly below SPELL_SOUL_COST (20 < 33)
+	runner._assert(is_equal_approx(GameState.PASSIVE_ENERGY_CAP, 20.0) and GameState.PASSIVE_ENERGY_CAP < GameState.SPELL_SOUL_COST, "P2: Passive energy cap (20) < spell/heal cost (33)")
+
+	# 6. All 12 weapons define crit_condition
+	var all_crit_cond := true
+	for w in DataLoader.weapons:
+		if String(w.get("crit_condition", "")) == "":
+			all_crit_cond = false
+	runner._assert(all_crit_cond and DataLoader.weapons.size() == 12, "P2: All 12 weapons declare explicit crit_condition")
+
+	# 7. EnemyBase.pick_weighted_attack never repeats last index
+	var no_repeat := true
+	var wts: Array[float] = [0.3, 0.4, 0.3]
+	for last_i in range(3):
+		for _trial in range(20):
+			if EnemyBase.pick_weighted_attack(wts, last_i) == last_i:
+				no_repeat = false
+	runner._assert(no_repeat, "P2: pick_weighted_attack never repeats last attack index")
+
+	# 8. Main._on_enemy_defeated no longer unlocks Ascension on Act 1 Boss
+	var main_src := FileAccess.get_file_as_string("res://scripts/Main.gd")
+	runner._assert(not main_src.contains("GameState.unlock_next_ascension()"), "P2: Ascension unlocks only on full run victory (not Act 1 Boss)")
+
+	# 9. Boss-Bot Survival Gate (face-tanking spam bot MUST NOT melt Act 1/2/3 Bosses in 5-19s)
+	var mm_res := _simulate_boss_face_tank(runner, MyceliumMatriarch.new(), "mycelium_matriarch", 1, 0, 0, 45.0)
+	print("    Bot vs MyceliumMatriarch: t=%.1fs boss=%.0f/%.0f player_hp=%.0f dmg_taken=%.0f dead=%s" % [mm_res["elapsed"], mm_res["boss_hp"], mm_res["boss_max_hp"], mm_res["player_hp"], mm_res["dmg_taken"], str(mm_res["player_dead"])])
+	runner._assert(float(mm_res["dmg_taken"]) > 0.0 and float(mm_res["elapsed"]) >= 20.0, "Boss-Bot Gate: Act 1 MyceliumMatriarch deals damage (%.0f) and survives >=20s (%.1fs)" % [mm_res["dmg_taken"], mm_res["elapsed"]])
+
+	var mw_res := _simulate_boss_face_tank(runner, MirrorWarden.new(), "mirror_warden", 2, 3, 1, 45.0)
+	print("    Bot vs MirrorWarden: t=%.1fs boss=%.0f/%.0f player_hp=%.0f dmg_taken=%.0f dead=%s" % [mw_res["elapsed"], mw_res["boss_hp"], mw_res["boss_max_hp"], mw_res["player_hp"], mw_res["dmg_taken"], str(mw_res["player_dead"])])
+	runner._assert(bool(mw_res["player_dead"]) and not bool(mw_res["boss_dead"]), "Boss-Bot Gate: Act 2 MirrorWarden defeats face-tanking bot (t=%.1fs, boss_hp=%.0f/%.0f)" % [mw_res["elapsed"], mw_res["boss_hp"], mw_res["boss_max_hp"]])
+
+	var as_res := _simulate_boss_face_tank(runner, AstralSovereign.new(), "astral_sovereign", 3, 6, 2, 45.0)
+	print("    Bot vs AstralSovereign: t=%.1fs boss=%.0f/%.0f player_hp=%.0f dmg_taken=%.0f dead=%s" % [as_res["elapsed"], as_res["boss_hp"], as_res["boss_max_hp"], as_res["player_hp"], as_res["dmg_taken"], str(as_res["player_dead"])])
+	runner._assert(bool(as_res["player_dead"]) and not bool(as_res["boss_dead"]), "Boss-Bot Gate: Act 3 AstralSovereign defeats face-tanking bot (t=%.1fs, boss_hp=%.0f/%.0f)" % [as_res["elapsed"], as_res["boss_hp"], as_res["boss_max_hp"]])

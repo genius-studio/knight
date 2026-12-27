@@ -198,7 +198,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, _facing * 160.0 * speed_mult, 600.0 * delta)
 			if _damage_cooldown <= 0.0 and player_ref != null and absf(dx) < 126.0 and absf(player_ref.global_position.y - global_position.y) < 110.0:
 				_damage_cooldown = 0.42
-				player_ref.take_damage(_combo_damage, Vector2(_facing * 360.0, -240.0))
+				player_ref.take_damage(_combo_damage, Vector2(_facing * 360.0, -240.0), enemy_id)
 			if _state_timer <= 0.0:
 				if _combo_step == 0:
 					_combo_step = 1
@@ -228,7 +228,7 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if _damage_cooldown <= 0.0 and player_ref != null and absf(dx) < 105.0 and absf(player_ref.global_position.y - global_position.y) < 105.0:
 				_damage_cooldown = 0.55
-				player_ref.take_damage(_thrust_damage, Vector2(_facing * 440.0, -280.0))
+				player_ref.take_damage(_thrust_damage, Vector2(_facing * 440.0, -280.0), enemy_id)
 			if _state_timer <= 0.0:
 				_enter_recover()
 
@@ -286,9 +286,15 @@ func _physics_process(delta: float) -> void:
 
 func _choose_next_attack() -> void:
 	var t_mult := 0.84 if _phase == 2 else 1.0
-	var count := 4 if _phase == 2 else 3
-	var idx := _pattern_idx % count
-	_pattern_idx += 1
+	var dist := absf(player_ref.global_position.x - global_position.x) if (player_ref != null and is_instance_valid(player_ref)) else 320.0
+	# 0=combo, 1=thrust, 2=lance, 3=plunge (phase 2)
+	var weights: Array[float] = [0.16, 0.34, 0.26, 0.24]
+	if dist < 280.0:
+		weights = [0.46, 0.24, 0.14, 0.16]
+	if _phase < 2:
+		weights[3] = 0.0
+	var idx := EnemyBase.pick_weighted_attack(weights, _pattern_idx)
+	_pattern_idx = idx
 	match idx:
 		0:
 			_state = BossState.TELEGRAPH_COMBO
@@ -321,6 +327,7 @@ func _execute_lance_volley() -> void:
 		var ang := base_ang + frac * (0.72 if _phase == 2 else 0.48)
 		var p := EnemyProjectile.new()
 		p.damage = _lance_damage
+		p.source_id = enemy_id
 		p.player_ref = player_ref
 		p.color = Color(1.0, 0.86, 0.38, 1.0)
 		p.velocity = Vector2(cos(ang), sin(ang)) * 520.0
@@ -336,10 +343,11 @@ func _execute_plunge_slam() -> void:
 	if player_ref != null and player_ref.camera_rig != null:
 		player_ref.camera_rig.add_shake(0.72, Vector2.DOWN)
 		if absf(player_ref.global_position.x - global_position.x) < 150.0 and absf(player_ref.global_position.y - global_position.y) < 110.0:
-			player_ref.take_damage(_plunge_damage, Vector2(signf(player_ref.global_position.x - global_position.x) * 460.0, -320.0))
+			player_ref.take_damage(_plunge_damage, Vector2(signf(player_ref.global_position.x - global_position.x) * 460.0, -320.0), enemy_id)
 	for dir in [-1.0, 1.0]:
 		var proj := EnemyProjectile.new()
 		proj.damage = _lance_damage
+		proj.source_id = enemy_id
 		proj.player_ref = player_ref
 		proj.color = Color(1.0, 0.78, 0.30, 1.0)
 		proj.velocity = Vector2(dir * 520.0, 0.0)

@@ -5,7 +5,7 @@ signal closed
 
 var _title_lbl: Label
 var _scroll: ScrollContainer
-var _list_box: VBoxContainer
+var _list_box: GridContainer
 var _motes_lbl: Label
 var _close_btn: Button
 var _hint_lbl: Label
@@ -48,7 +48,7 @@ func _build_ui() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(640, 460)
+	panel.custom_minimum_size = Vector2(1140, 740)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.04, 0.11, 0.17, 0.96)
 	st.border_color = Color(0.42, 0.96, 0.88, 0.9)
@@ -86,8 +86,10 @@ func _build_ui() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(_scroll)
 
-	_list_box = VBoxContainer.new()
-	_list_box.add_theme_constant_override("separation", 14)
+	_list_box = GridContainer.new()
+	_list_box.columns = 2
+	_list_box.add_theme_constant_override("h_separation", 20)
+	_list_box.add_theme_constant_override("v_separation", 12)
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_list_box)
 
@@ -155,12 +157,15 @@ func _ensure_row_visible(row: Control) -> void:
 
 
 func _wire_focus_neighbors() -> void:
-	for i in range(_row_buttons.size()):
+	var n := _row_buttons.size()
+	for i in range(n):
 		var b := _row_buttons[i]
-		b.focus_neighbor_top = _row_buttons[i - 1].get_path() if i > 0 else _row_buttons[0].get_path()
-		b.focus_neighbor_bottom = _row_buttons[i + 1].get_path() if i + 1 < _row_buttons.size() else _close_btn.get_path()
-	if not _row_buttons.is_empty():
-		_close_btn.focus_neighbor_top = _row_buttons[_row_buttons.size() - 1].get_path()
+		b.focus_neighbor_top = _row_buttons[i - 2].get_path() if i >= 2 else b.get_path()
+		b.focus_neighbor_bottom = _row_buttons[i + 2].get_path() if i + 2 < n else _close_btn.get_path()
+		b.focus_neighbor_left = _row_buttons[i - 1].get_path() if (i % 2 == 1 and i - 1 >= 0) else b.get_path()
+		b.focus_neighbor_right = _row_buttons[i + 1].get_path() if (i % 2 == 0 and i + 1 < n) else b.get_path()
+	if n > 0:
+		_close_btn.focus_neighbor_top = _row_buttons[n - 1].get_path()
 		_close_btn.focus_neighbor_bottom = _close_btn.get_path()
 
 
@@ -288,6 +293,8 @@ func _rebuild_rows() -> void:
 		header.add_theme_font_size_override("font_size", 18)
 		header.add_theme_color_override("font_color", Color(1.0, 0.86, 0.44))
 		_list_box.add_child(header)
+		var bp_spacer := Control.new()
+		_list_box.add_child(bp_spacer)
 		for wid in pending_bps:
 			var bp_key := "bp_" + wid
 			var w := DataLoader.get_weapon(wid)

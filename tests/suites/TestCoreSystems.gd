@@ -19,7 +19,7 @@ static func _test_relic_modifiers(runner: Node) -> void:
 	runner._assert(is_equal_approx(float(mods["max_hp"]), 80.0), "Glass Spark reduces max HP to 80")
 	runner._assert(is_equal_approx(float(mods["damage_mult"]), 1.4), "Glass Spark sets dmg mult to 1.4")
 	var finisher := float(mods["combo_damages"][2])
-	var expected_finisher := 29.0 * 1.4 * 1.75
+	var expected_finisher := 32.0 * 1.4 * 1.75
 	runner._assert(is_equal_approx(finisher, expected_finisher), "Crescendo + Glass Spark finisher damage = %.2f" % expected_finisher)
 	runner._assert(float(mods["move_speed"]) > 500.0, "Gale Stride boosts move speed above 500")
 	runner._assert(float(mods["dash_cooldown"]) < 0.42, "Gale Stride lowers dash cooldown below 0.42s")

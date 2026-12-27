@@ -356,7 +356,7 @@
       "rarity": "rare",
       "color": "#ff5c77",
       "icon": "heart",
-      "description": "+4 HP healed per kill and +20% bleed DPS, but -10% Max HP.",
+      "description": "+4 HP healed per kill and +4/s bleed DPS, but -10% Max HP.",
       "effects": {
         "kill_heal": 4.0,
         "bleed_dps": 4.0,

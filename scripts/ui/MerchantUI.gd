@@ -51,7 +51,7 @@ func _build_ui() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(680, 490)
+	panel.custom_minimum_size = Vector2(760, 740)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.04, 0.10, 0.18, 0.96)
 	st.border_color = Color(0.86, 0.72, 0.42, 0.9)

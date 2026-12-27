@@ -139,7 +139,7 @@ func _physics_process(delta: float) -> void:
 				var my_c := global_position + Vector2(0, -48)
 				if _damage_cooldown <= 0.0 and player_ref != null and my_c.distance_to(player_ref.global_position + Vector2(0, -36)) <= 72.0:
 					_damage_cooldown = 0.65
-					player_ref.take_damage(_charge_damage, Vector2(_facing * 390.0, -250.0))
+					player_ref.take_damage(_charge_damage, Vector2(_facing * 390.0, -250.0), enemy_id)
 				if _state_timer <= 0.0 or is_on_wall():
 					_state = State.RECOVER
 					_state_timer = 0.55

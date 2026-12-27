@@ -190,7 +190,7 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if _damage_cooldown <= 0.0 and player_ref != null and global_position.distance_to(player_ref.global_position) <= 84.0:
 				_damage_cooldown = 0.65
-				player_ref.take_damage(_cleave_damage, Vector2(_facing * 380.0, -280.0))
+				player_ref.take_damage(_cleave_damage, Vector2(_facing * 380.0, -280.0), enemy_id)
 			if _state_timer <= 0.0:
 				_enter_recover()
 
@@ -209,7 +209,14 @@ func _physics_process(delta: float) -> void:
 func _choose_next_attack() -> void:
 	var t_mult := 0.82 if _phase == 2 else 1.0
 	AudioManager.play_sfx("telegraph_boss", -2.5, 0.05)
-	match _pattern_idx % 3:
+	var dist := absf(player_ref.global_position.x - global_position.x) if (player_ref != null and is_instance_valid(player_ref)) else 320.0
+	# 0=slam, 1=volley, 2=cleave — close favors slam/cleave, far favors volley/cleave
+	var weights: Array[float] = [0.28, 0.42, 0.30]
+	if dist < 280.0:
+		weights = [0.42, 0.16, 0.42]
+	var choice := EnemyBase.pick_weighted_attack(weights, _pattern_idx)
+	_pattern_idx = choice
+	match choice:
 		0:
 			_state = BossState.TELEGRAPH_SLAM
 			_state_timer = _telegraph_time * t_mult
@@ -219,7 +226,6 @@ func _choose_next_attack() -> void:
 		2:
 			_state = BossState.TELEGRAPH_CLEAVE
 			_state_timer = _telegraph_time * t_mult
-	_pattern_idx += 1
 
 
 func _execute_slam() -> void:
@@ -234,6 +240,7 @@ func _execute_slam() -> void:
 		proj.global_position = global_position + Vector2(dir * 38.0, -26.0)
 		proj.velocity = Vector2(dir * _shockwave_speed * (1.2 if _phase == 2 else 1.0), 0.0)
 		proj.damage = _slam_damage
+		proj.source_id = enemy_id
 		proj.radius = 22.0
 		proj.life = 2.4
 		proj.color = Color(1.0, 0.56, 0.22, 1.0)
@@ -260,6 +267,7 @@ func _execute_volley() -> void:
 		proj.global_position = origin
 		proj.velocity = dir * 420.0
 		proj.damage = _thorn_damage
+		proj.source_id = enemy_id
 		proj.radius = 13.0
 		proj.color = Color(1.0, 0.28, 0.62, 1.0)
 		proj.player_ref = player_ref

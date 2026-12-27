@@ -236,6 +236,7 @@ static func compute(state: Node) -> Dictionary:
 		"weapon_cooldown": float(w.get("cooldown", 0.19)),
 		"weapon_range_mult": float(w.get("range_mult", 1.0)) * reach_scroll_mult,
 		"weapon_crit_mult": float(w.get("crit_mult", 1.0)) * crit_bonus_mult,
+		"weapon_crit_condition": String(w.get("crit_condition", "finisher_or_charge")),
 		"backstab_bonus_mult": backstab_bonus_mult,
 		"pogo_bonus_mult": float(w.get("pogo_bonus_mult", 0.0)) + float(g_lvl) * 0.14 + relic_pogo_mult,
 		"soul_bonus_on_hit": float(w.get("soul_bonus_on_hit", 0.0)) + affix_soul_on_hit + relic_soul_on_hit + float(energy_rank) * 3.0,

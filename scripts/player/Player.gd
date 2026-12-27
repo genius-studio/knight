@@ -996,27 +996,45 @@ func _evaluate_active_slash() -> void:
 				if not w2d.direct_space_state.intersect_ray(los_q).is_empty():
 					continue
 			_active_slash_hit_ids[eid] = true
-			# Hollow Knight PARRY CLASH check (tight 0.11s opening window, NEVER hijack down-pogo or staggered!)
+			# Hollow Knight PARRY CLASH check (tight 0.055s opening window, NEVER hijack down-pogo or staggered!)
 			var can_parry := bool(e.can_be_parried()) if e.has_method("can_be_parried") else (e.has_method("is_parryable_attack") and bool(e.is_parryable_attack()))
-			if slash_type != "down" and _active_slash_elapsed <= 0.11 and can_parry:
+			if slash_type != "down" and _active_slash_elapsed <= 0.055 and can_parry:
 				_trigger_parry(e as Node2D)
 				parried = true
 				hit_anything = true
 				continue
 
-			# Fixed Crescent Twins Backstab / Shade Crit check (against enemy's actual facing!)
+			# Weapon-specific Crit condition across all 12 weapons
 			var final_dmg := dmg
 			if slash_type == "down":
 				final_dmg *= (1.0 + float(mods["pogo_bonus_mult"]))
 			if not is_on_floor():
 				final_dmg *= (1.0 + float(mods["air_damage_mult"]))
 			var is_crit := is_finisher
-			if bool(mods["shade_crit"]):
-				var e_facing := float(e.get("_facing")) if "_facing" in e else 0.0
-				var behind := (e_facing > 0.0 and global_position.x < e_pos.x) or (e_facing < 0.0 and global_position.x > e_pos.x)
-				if _shade_crit_timer > 0.0 or behind:
-					final_dmg *= float(mods["weapon_crit_mult"])
-					is_crit = true
+			var crit_cond := String(mods.get("weapon_crit_condition", "finisher_or_charge"))
+			var crit_triggered := false
+			match crit_cond:
+				"shade_or_backstab":
+					var e_facing := float(e.get("_facing")) if "_facing" in e else 0.0
+					var behind := (e_facing > 0.0 and global_position.x < e_pos.x) or (e_facing < 0.0 and global_position.x > e_pos.x)
+					crit_triggered = _shade_crit_timer > 0.0 or behind
+				"air_or_shade":
+					crit_triggered = (not is_on_floor()) or _shade_crit_timer > 0.0
+				"air_or_pogo":
+					crit_triggered = (not is_on_floor()) or slash_type == "down"
+				"finisher_or_charge":
+					crit_triggered = is_finisher or bool(_active_slash.get("is_great_or_dash", false))
+				"bleed_or_execute":
+					var e_bleeding := (e is EnemyBase) and (e as EnemyBase)._bleed_timer > 0.0
+					var e_low := (e is EnemyBase) and (e as EnemyBase).max_hp > 0.0 and ((e as EnemyBase).hp / (e as EnemyBase).max_hp) <= 0.35
+					crit_triggered = e_bleeding or e_low
+				"high_energy_or_finisher":
+					crit_triggered = GameState.soul >= GameState.SPELL_SOUL_COST or is_finisher
+				_:
+					crit_triggered = is_finisher
+			if crit_triggered:
+				final_dmg *= float(mods["weapon_crit_mult"])
+				is_crit = true
 
 			var kb := Vector2(s_facing * 320.0, -110.0)
 			var cur_power := String(_active_slash.get("hit_power", "light"))
@@ -1080,7 +1098,7 @@ func _evaluate_active_slash() -> void:
 					if slash_type == "down":
 						pogo_hit = true
 
-	# Deflect enemy projectiles (also counts as Parry!)
+	# Deflect enemy projectiles (crisp deflect spark + +4 Energy, NO invuln/heal/nova abuse!)
 	for p in get_tree().get_nodes_in_group("enemy_projectiles"):
 		if is_instance_valid(p) and p is Node2D:
 			var pid := p.get_instance_id()
@@ -1089,7 +1107,7 @@ func _evaluate_active_slash() -> void:
 			if hit_center.distance_to((p as Node2D).global_position) <= hit_radius + 20.0 and p.has_method("deflect"):
 				_active_slash_hit_ids[pid] = true
 				p.deflect(s_facing)
-				_trigger_parry(null)
+				_trigger_projectile_deflect((p as Node2D).global_position)
 				parried = true
 				hit_anything = true
 				if slash_type == "down":
@@ -1134,6 +1152,16 @@ func _evaluate_active_slash() -> void:
 				_rumble(0.45, 0.60, 0.11)
 			else:
 				_rumble(0.24, 0.14, 0.065)
+
+
+func _trigger_projectile_deflect(pos: Vector2) -> void:
+	GameState.mark_combat_activity()
+	GameState.add_soul(4.0)
+	AudioManager.play_sfx("parry_clang", -4.5, 0.06, 1.18)
+	_spawn_ring_burst(pos, Color(0.55, 0.98, 1.0, 0.85), 42.0)
+	if camera_rig != null:
+		camera_rig.hitstop(0.045, 0.02)
+		camera_rig.add_shake(0.16, Vector2(-facing, 0.0))
 
 
 func _trigger_parry(enemy: Node2D) -> void:
@@ -1353,7 +1381,7 @@ func _get_enemy_hit_padding(e: Node) -> float:
 	return float(e.hit_radius) if "hit_radius" in e else 36.0
 
 
-func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
+func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, source: String = "unknown") -> void:
 	if _dead or _invuln_timer > 0.0 or _is_diving:
 		return
 	var is_heavy := amount >= 18.0 or knockback.length() >= 380.0
@@ -1381,7 +1409,7 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 	_spawn_ring_burst(global_position + Vector2(0, -36), Color(1.0, 0.28, 0.40, 0.95), 78.0 if is_heavy else 54.0)
 	PlayerVFX.spawn_hurt_sparks(fx_container if fx_container != null else get_parent(), global_position, kb, is_heavy)
 
-	var died := GameState.take_damage(amount * SettingsManager.assist_damage_mult * (0.55 if _spell_ward_timer > 0.0 else 1.0))
+	var died := GameState.take_damage(amount * SettingsManager.assist_damage_mult * (0.55 if _spell_ward_timer > 0.0 else 1.0), source)
 	if not died and not is_on_floor():
 		_air_dash_available = true
 		_jumps_left = maxi(_jumps_left, 1 + int(GameState.get_stat_modifiers()["extra_jumps"]))
@@ -1391,9 +1419,10 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO) -> void:
 		_dead = true
 		if _rig != null:
 			_rig.is_dead = true
+			_rig.update_visuals(0.016, Vector2.ZERO, facing, is_on_floor(), false, false, 0.0)
+		velocity = Vector2(0.0, velocity.y)
 		controls_enabled = false
 		_spawn_ring_burst(global_position + Vector2(0, -36), Color(0.7, 1.0, 1.0, 0.95), 98.0)
-		visible = false
 		player_died.emit()
 
 

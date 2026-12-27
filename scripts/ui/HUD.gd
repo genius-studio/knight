@@ -27,6 +27,7 @@ var _room_label: Label
 var _boss_panel: VBoxContainer
 var _boss_name_label: Label
 var _boss_fill_panel: Panel
+var _boss_phase_notch: ColorRect
 var _relics_box: HBoxContainer
 var _relic_tooltip_panel: PanelContainer
 var _relic_tooltip_title: Label
@@ -417,14 +418,12 @@ func _build_ui() -> void:
 	bst.shadow_size = 6
 	_boss_fill_panel.add_theme_stylebox_override("panel", bst)
 	boss_bg.add_child(_boss_fill_panel)
-	# Phase notch dividers at 1/3 and 2/3
-	var notches: Array[float] = [0.333, 0.666]
-	for nf in notches:
-		var notch := ColorRect.new()
-		notch.color = Color(0.96, 0.80, 0.48, 0.82)
-		notch.position = Vector2(4.0 + BOSS_MAX_W * nf - 1.0, 2.0)
-		notch.size = Vector2(2.0, 16.0)
-		boss_bg.add_child(notch)
+	# Single phase notch divider aligned dynamically with the boss's actual phase transition threshold
+	_boss_phase_notch = ColorRect.new()
+	_boss_phase_notch.color = Color(0.96, 0.80, 0.48, 0.88)
+	_boss_phase_notch.position = Vector2(4.0 + BOSS_MAX_W * 0.50 - 1.0, 2.0)
+	_boss_phase_notch.size = Vector2(2.0, 16.0)
+	boss_bg.add_child(_boss_phase_notch)
 
 	# Bottom-center dynamic interact prompt pill
 	var prompt_wrap := CenterContainer.new()
@@ -833,6 +832,10 @@ func _on_boss_updated(active: bool, boss_name: String, cur: float, maximum: floa
 				display_name = boss_name.to_upper()
 		_boss_name_label.text = display_name
 		_boss_fill_panel.size.x = maxf(6.0, BOSS_MAX_W * clampf(cur / maxf(maximum, 1.0), 0.0, 1.0))
+		if _boss_phase_notch != null:
+			var bid := boss_name.to_lower()
+			var phase_frac := 0.55 if (bid.contains("astral_sovereign") or bid.contains("eclipse") or bid.contains("mycelium")) else 0.50
+			_boss_phase_notch.position.x = 4.0 + BOSS_MAX_W * phase_frac - 1.0
 	_refresh_onboarding_pill()
 
 

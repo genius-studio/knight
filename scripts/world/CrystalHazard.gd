@@ -86,7 +86,7 @@ func _apply_hazard_damage(p: Player) -> void:
 	_cd = 0.75
 	var dx := p.global_position.x - global_position.x
 	var dx_sign := 1.0 if dx >= 0.0 else -1.0
-	p.take_damage(damage, Vector2(dx_sign * 260.0, -420.0))
+	p.take_damage(damage, Vector2(dx_sign * 260.0, -420.0), "crystal_hazard")
 
 
 func take_hit(_dmg: float) -> void:

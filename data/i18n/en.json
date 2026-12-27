@@ -477,7 +477,7 @@
     },
     "vampiric_frenzy": {
       "name": "Sanguine Pulse",
-      "desc": "+4 HP healed per kill and +20% bleed DPS, but -10% Max HP."
+      "desc": "+4 HP healed per kill and +4/s bleed DPS, but -10% Max HP."
     },
     "aegis_counter": {
       "name": "Aegis Sigil",

@@ -161,7 +161,7 @@ func _execute_ember_slam() -> void:
 	if player_ref != null and player_ref.camera_rig != null:
 		player_ref.camera_rig.add_shake(0.36, Vector2.DOWN)
 		if global_position.distance_to(player_ref.global_position) <= 118.0:
-			player_ref.take_damage(_slam_damage, Vector2(signf(player_ref.global_position.x - global_position.x) * 380.0, -260.0))
+			player_ref.take_damage(_slam_damage, Vector2(signf(player_ref.global_position.x - global_position.x) * 380.0, -260.0), enemy_id)
 	var dirs: Array[float] = [-1.0, 1.0]
 	for d in dirs:
 		var wave := EnemyProjectile.new()

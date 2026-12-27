@@ -18,6 +18,7 @@
 | **7** | 局内/局外货币混花、遗物超模无代价、同品质颜色不一致 | 经济与词条边界未集中收口 | 圣所升级严格只花 `bank_motes`，商人严格只花 `run_motes`；遗物上限 `6` 件（满额支持对比替换/分解）并引入代价词条；全局统一 `GameState.get_rarity_color()` |
 | **8** | 上帝脚本（`1,100–1,600+` 行）和子类手写状态机导致同类 Bug 反复出现 | AI 快速迭代时易往主文件不断堆砌逻辑 | **坚持代码 + JSON 数据驱动**（不强改重 `.tscn` 拖拽）；单脚本逼近 `600–800` 行及时拆出组合/静态工具模块（如 `StatCalculator`、`SaveManager`、`PlayerVFX`、`PreviewCapturer`）；共性生命周期（如攻击预警与令牌释放）必须下沉基类（`EnemyBase`） |
 | **9** | Godot 4 着色器把角色暗部压黑（V1）、三元数组赋给 typed 变量运行时报错（C1） | Godot 4 `canvas_item` 的 `fragment()` 里 `COLOR` **已含 `texture(TEXTURE, UV)`**，再乘一次会变成平方压黑；GDScript 三元表达式无法安全推断为 typed `Array[float]` | `sprite_living.gdshader` 必须用 `vec4 base = COLOR;`；typed 数组分支赋值用 `if/else`；所有异步死亡流程必须带取消令牌 `_death_seq_id`；所有模态弹窗必须加打开防误触与关闭松键保护；**静态评审不能替代实机运行与像素/音频测量** |
+| **10** | 开启 `.import` mipmap 后锯齿仍在、macOS 窗口 HUD 下移 96–128px、单元测试全绿但 Boss 5–19s 被站撸秒杀、弹幕 `queue_free()` 同帧多段扣血 | `project.godot` 缺 `default_texture_filter=2` 导致仍采样 mip 0；`SafeAreaLayout` 误把桌面菜单栏算作窗口内边距；单元测试未覆盖数值平衡与真实战斗时长；`queue_free()` 延迟到帧末 | 全局渲染显式开启 `textures/canvas_textures/default_texture_filter=2`；`SafeAreaLayout` 仅在 `is_mobile_os()` 生效；`TestRunner` 必须内置 **Boss 站撸 Bot 存活门禁** 并退出前调用 `AudioManager.prepare_for_quit()`；一次性弹幕命中/销毁前立即置 `_consumed = true` |
 
 ---
 

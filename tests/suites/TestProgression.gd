@@ -424,9 +424,9 @@ static func _test_phase4_packaging(runner: Node) -> void:
 	runner._assert(is_equal_approx(GameState.soul, 18.0) and GameState.energy_regenerating, "Out-of-combat Energy auto-regenerates at 8/s capped at 1 spell charge")
 	GameState.set_room_combat_state(true)
 	GameState._combat_activity_timer = 0.0
-	GameState.soul = 30.0
+	GameState.soul = 16.0
 	GameState._process(1.0)
-	runner._assert(is_equal_approx(GameState.soul, GameState.SPELL_SOUL_COST), "In-combat breather regen caps cleanly at 1 spell cast (33)")
+	runner._assert(is_equal_approx(GameState.soul, GameState.PASSIVE_ENERGY_CAP), "In-combat breather regen caps cleanly below spell cost (20)")
 	GameState.in_run = prev_in_run
 	GameState.soul = prev_soul
 	GameState.in_combat = prev_in_combat

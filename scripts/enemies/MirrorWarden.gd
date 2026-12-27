@@ -194,7 +194,7 @@ func _physics_process(delta: float) -> void:
 			var my_cc := global_position + Vector2(0, -89)
 			if _damage_cooldown <= 0.0 and player_ref != null and my_cc.distance_to(player_ref.global_position + Vector2(0, -36)) <= 132.0:
 				_damage_cooldown = 0.68
-				player_ref.take_damage(_cleave_damage, Vector2(_facing * 410.0, -250.0))
+				player_ref.take_damage(_cleave_damage, Vector2(_facing * 410.0, -250.0), enemy_id)
 			if _state_timer <= 0.0:
 				_enter_recover()
 
@@ -216,7 +216,7 @@ func _physics_process(delta: float) -> void:
 			var my_dc := global_position + Vector2(0, -89)
 			if _damage_cooldown <= 0.0 and player_ref != null and my_dc.distance_to(player_ref.global_position + Vector2(0, -36)) <= 102.0:
 				_damage_cooldown = 0.62
-				player_ref.take_damage(_dash_damage, Vector2(_facing * 420.0, -270.0))
+				player_ref.take_damage(_dash_damage, Vector2(_facing * 420.0, -270.0), enemy_id)
 			if _state_timer <= 0.0 or is_on_wall():
 				_enter_recover()
 
@@ -233,7 +233,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _choose_next_attack() -> void:
-	_pattern_idx = (_pattern_idx + 1) % 3
+	var dist := absf(player_ref.global_position.x - global_position.x) if (player_ref != null and is_instance_valid(player_ref)) else 320.0
+	# 0=prism, 1=cleave, 2=dash — close favors cleave/dash, far favors prism/dash
+	var weights: Array[float] = [0.42, 0.20, 0.38]
+	if dist < 280.0:
+		weights = [0.18, 0.50, 0.32]
+	_pattern_idx = EnemyBase.pick_weighted_attack(weights, _pattern_idx)
 	if _pattern_idx == 0:
 		_state = BossState.TELEGRAPH_PRISM
 	elif _pattern_idx == 1:
@@ -254,6 +259,7 @@ func _execute_prism_volley() -> void:
 		var ang := frac * 1.15 + (0.0 if _facing > 0.0 else PI)
 		var p := EnemyProjectile.new()
 		p.damage = _prism_damage
+		p.source_id = enemy_id
 		p.player_ref = player_ref
 		p.color = Color(0.58, 0.88, 1.0, 1.0)
 		p.velocity = Vector2(cos(ang), sin(ang) * 0.65 - 0.1) * 420.0

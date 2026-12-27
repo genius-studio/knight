@@ -144,7 +144,7 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if _damage_cooldown <= 0.0 and global_position.distance_to(player_ref.global_position) <= 58.0:
 				_damage_cooldown = 0.65
-				player_ref.take_damage(_slam_damage, Vector2(_facing * 320.0, -240.0))
+				player_ref.take_damage(_slam_damage, Vector2(_facing * 320.0, -240.0), enemy_id)
 			if is_on_floor() or _state_timer <= 0.0:
 				if player_ref.camera_rig != null:
 					player_ref.camera_rig.add_shake(0.32, Vector2.DOWN)

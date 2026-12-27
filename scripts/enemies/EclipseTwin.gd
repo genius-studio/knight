@@ -189,7 +189,12 @@ func _physics_process(delta: float) -> void:
 				_facing = signf(dx)
 			velocity.x = lerpf(velocity.x, _facing * _move_speed * p_mult * spd_f, minf(1.0, delta * 5.0))
 			if _state_timer <= 0.0:
-				_pattern_idx = (_pattern_idx + 1) % 3
+				var dist := absf(dx)
+				# 0=blink dash, 1=plunge, 2=wave — close favors plunge/dash, far favors wave/dash
+				var weights: Array[float] = [0.38, 0.24, 0.38]
+				if dist < 280.0:
+					weights = [0.34, 0.44, 0.22]
+				_pattern_idx = EnemyBase.pick_weighted_attack(weights, _pattern_idx)
 				if _pattern_idx == 0:
 					_chains_left = 2 if _phase == 2 else 1
 					_state = BossState.BLINK_SIDE
@@ -243,7 +248,7 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if _damage_cooldown <= 0.0 and player_ref != null and (global_position + Vector2(0.0, -68.0)).distance_to(player_ref.global_position + Vector2(0.0, -36.0)) <= 76.0:
 				_damage_cooldown = 0.65
-				player_ref.take_damage(_slash_damage, Vector2(_facing * 420.0, -240.0))
+				player_ref.take_damage(_slash_damage, Vector2(_facing * 420.0, -240.0), enemy_id)
 			if _state_timer <= 0.0 or is_on_wall():
 				_chains_left -= 1
 				if _chains_left > 0:
@@ -268,7 +273,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y = minf(velocity.y + 1800.0 * delta, 1180.0)
 			if _damage_cooldown <= 0.0 and player_ref != null and (global_position + Vector2(0.0, -56.0)).distance_to(player_ref.global_position + Vector2(0.0, -36.0)) <= 78.0:
 				_damage_cooldown = 0.65
-				player_ref.take_damage(_plunge_damage, Vector2(_facing * 380.0, -260.0))
+				player_ref.take_damage(_plunge_damage, Vector2(_facing * 380.0, -260.0), enemy_id)
 			if is_on_floor() or _state_timer <= 0.0:
 				if player_ref != null and player_ref.camera_rig != null:
 					player_ref.camera_rig.add_shake(0.45, Vector2.DOWN)
@@ -325,6 +330,7 @@ func _spawn_floor_waves() -> void:
 		proj.global_position = global_position + Vector2(d * 40.0, -24.0)
 		proj.velocity = Vector2(d * 520.0, 0.0)
 		proj.damage = _wave_damage
+		proj.source_id = enemy_id
 		proj.color = col
 		proj.player_ref = player_ref
 		if fx_container != null:
@@ -345,6 +351,7 @@ func _fire_crescent_volley() -> void:
 		proj.global_position = global_position + Vector2(_facing * 42.0, hy)
 		proj.velocity = Vector2(_facing * 560.0, 0.0)
 		proj.damage = _wave_damage
+		proj.source_id = enemy_id
 		proj.color = col
 		proj.player_ref = player_ref
 		if fx_container != null:

@@ -35,8 +35,12 @@ func _ready() -> void:
 	TestMilestones._test_stage1_bleeding_stop(self)
 	TestMilestones._test_stage2_combat_integrity(self)
 	TestMilestones._test_stages_3_4_5_polish(self)
+	TestMilestones._test_assessment_p1_p2_and_boss_bot(self)
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
+	AudioManager.prepare_for_quit()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	if _failed > 0:
 		get_tree().quit(1)
 	else:

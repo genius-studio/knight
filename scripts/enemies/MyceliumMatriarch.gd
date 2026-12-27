@@ -154,10 +154,15 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if absf(dx) > 20.0:
 				_facing = signf(dx)
-			var hover_pos := Vector2(clampf(p_pos.x - _facing * 360.0, min_x, max_x), 560.0 + sin(_anim_time * 2.1) * 32.0)
+			var hover_pos := Vector2(clampf(p_pos.x - _facing * 260.0, min_x, max_x), 640.0 + sin(_anim_time * 2.1) * 32.0)
 			velocity = velocity.lerp((hover_pos - global_position).limit_length(1.0) * _move_speed * p_mult * spd_f, minf(1.0, delta * 3.2))
 			if _state_timer <= 0.0:
-				_pattern_idx = (_pattern_idx + 1) % 3
+				var dist := absf(dx)
+				# 0=volley, 1=sweep, 2=rain — close favors sweep/volley, far favors rain/volley
+				var weights: Array[float] = [0.32, 0.30, 0.38]
+				if dist < 280.0:
+					weights = [0.34, 0.46, 0.20]
+				_pattern_idx = EnemyBase.pick_weighted_attack(weights, _pattern_idx)
 				if _pattern_idx == 0:
 					_state = BossState.TELEGRAPH_VOLLEY
 					_state_timer = _telegraph_time / p_mult
@@ -207,9 +212,9 @@ func _physics_process(delta: float) -> void:
 		BossState.SWEEP:
 			_state_timer -= delta
 			velocity.y = (_sweep_y - global_position.y) * 5.0
-			if _damage_cooldown <= 0.0 and player_ref != null and (global_position + Vector2(0.0, -48.0)).distance_to(player_ref.global_position + Vector2(0.0, -36.0)) <= 96.0:
+			if _damage_cooldown <= 0.0 and player_ref != null and (global_position + Vector2(0.0, -48.0)).distance_to(player_ref.global_position + Vector2(0.0, -36.0)) <= 112.0:
 				_damage_cooldown = 0.65
-				player_ref.take_damage(_sweep_damage, Vector2(_facing * 420.0, -240.0))
+				player_ref.take_damage(_sweep_damage, Vector2(_facing * 420.0, -240.0), enemy_id)
 			if _state_timer <= 0.0 or global_position.x < min_x - 40.0 or global_position.x > max_x + 40.0:
 				_state = BossState.RECOVER
 				_state_timer = 0.65 / p_mult
@@ -225,6 +230,9 @@ func _physics_process(delta: float) -> void:
 				_rain_tick = 0.0
 				_telegraph_alpha = 0.0
 				velocity = Vector2(_facing * 260.0 * p_mult * spd_f, 0.0)
+				# Close-range spore pulse punishes camping directly beneath her
+				if player_ref != null and global_position.distance_to(player_ref.global_position) <= 220.0:
+					_drop_lantern_bomb()
 
 		BossState.RAIN:
 			_rain_tick -= delta
@@ -244,7 +252,7 @@ func _physics_process(delta: float) -> void:
 				_state_timer = _attack_cooldown / p_mult
 
 	global_position.x = clampf(global_position.x, min_x - 40.0, max_x + 40.0)
-	global_position.y = clampf(global_position.y, 380.0, 820.0)
+	global_position.y = clampf(global_position.y, 380.0, 855.0)
 	move_and_slide()
 	_check_contact_damage(66.0)
 	queue_redraw()
@@ -260,12 +268,28 @@ func _fire_spore_fan(p_pos: Vector2) -> void:
 		proj.global_position = origin
 		proj.velocity = Vector2(cos(ang), sin(ang)) * 390.0
 		proj.damage = _spore_damage
+		proj.source_id = enemy_id
 		proj.color = Color(0.46, 1.0, 0.72, 1.0) if _phase == 1 else Color(0.86, 0.48, 1.0, 1.0)
 		proj.player_ref = player_ref
 		if fx_container != null:
 			fx_container.add_child(proj)
 		else:
 			get_parent().add_child(proj)
+	if absf(p_pos.x - global_position.x) < 260.0:
+		var down_offs: Array[float] = [-0.22, 0.22]
+		for doff in down_offs:
+			var dang := (PI * 0.5) + doff
+			var dproj := EnemyProjectile.new()
+			dproj.global_position = origin
+			dproj.velocity = Vector2(cos(dang), sin(dang)) * 360.0
+			dproj.damage = _spore_damage
+			dproj.source_id = enemy_id
+			dproj.color = Color(0.56, 1.0, 0.78, 1.0)
+			dproj.player_ref = player_ref
+			if fx_container != null:
+				fx_container.add_child(dproj)
+			else:
+				get_parent().add_child(dproj)
 	if _phase == 2:
 		var w_dirs: Array[float] = [-1.0, 1.0]
 		for wd in w_dirs:
@@ -274,6 +298,7 @@ func _fire_spore_fan(p_pos: Vector2) -> void:
 			wisp.velocity = Vector2(wd * 220.0, -140.0)
 			wisp.homing_strength = 2.6
 			wisp.damage = roundf(_spore_damage * 0.9)
+			wisp.source_id = enemy_id
 			wisp.color = Color(1.0, 0.72, 0.36, 1.0)
 			wisp.life = 4.2
 			wisp.player_ref = player_ref
@@ -289,6 +314,7 @@ func _drop_lantern_bomb() -> void:
 	bomb.velocity = Vector2(randf_range(-110.0, 110.0), -40.0)
 	bomb.gravity_y = 640.0
 	bomb.damage = _bomb_damage
+	bomb.source_id = enemy_id
 	bomb.radius = 15.0
 	bomb.color = Color(0.98, 0.80, 0.34, 1.0) if _phase == 1 else Color(1.0, 0.44, 0.88, 1.0)
 	bomb.player_ref = player_ref

@@ -3,6 +3,7 @@ extends Node2D
 
 var velocity: Vector2 = Vector2.ZERO
 var damage: float = 14.0
+var source_id: String = "enemy_projectile"
 var radius: float = 12.0
 var life: float = 3.2
 var color: Color = Color(1.0, 0.28, 0.56, 1.0)
@@ -16,6 +17,7 @@ var _boomerang_elapsed: float = 0.0
 var _boomerang_returning: bool = false
 var _pulse: float = 0.0
 var _homing_target: Node2D = null
+var _consumed: bool = false
 
 
 func _ready() -> void:
@@ -78,6 +80,8 @@ func deflect(dir_x: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _consumed or is_queued_for_deletion():
+		return
 	_pulse += delta * 9.0
 	if deflected and _homing_target != null and is_instance_valid(_homing_target):
 		var desired := (_get_enemy_center(_homing_target) - global_position).normalized()
@@ -110,10 +114,12 @@ func _process(delta: float) -> void:
 	if w2d != null and not deflected:
 		var wall_q := PhysicsRayQueryParameters2D.create(prev_pos, global_position, 1)
 		if not w2d.direct_space_state.intersect_ray(wall_q).is_empty():
+			_consumed = true
 			queue_free()
 			return
 	life -= delta
 	if life <= 0.0:
+		_consumed = true
 		queue_free()
 		return
 	queue_redraw()
@@ -127,12 +133,14 @@ func _process(delta: float) -> void:
 				if global_position.distance_to(e_center) <= e_rad:
 					if en.has_method("take_damage"):
 						en.take_damage(damage, velocity.normalized() * 240.0, true, {})
+					_consumed = true
 					queue_free()
 					return
 	else:
 		if player_ref != null and is_instance_valid(player_ref):
 			if global_position.distance_to(player_ref.global_position + Vector2(0, -24)) <= radius + 16.0:
-				player_ref.take_damage(damage, Vector2(signf(velocity.x) * 240.0, -200.0))
+				player_ref.take_damage(damage, Vector2(signf(velocity.x) * 240.0, -200.0), source_id)
+				_consumed = true
 				queue_free()
 
 

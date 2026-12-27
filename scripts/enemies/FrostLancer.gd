@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if _damage_cooldown <= 0.0 and player_ref != null and global_position.distance_to(player_ref.global_position) <= 64.0:
 				_damage_cooldown = 0.65
-				player_ref.take_damage(_attack_damage, Vector2(_facing * 360.0, -180.0))
+				player_ref.take_damage(_attack_damage, Vector2(_facing * 360.0, -180.0), enemy_id)
 			if _state_timer <= 0.0:
 				_state = State.BACKSTEP
 				_state_timer = 0.26

@@ -112,7 +112,7 @@ func _physics_process(delta: float) -> void:
 				_telegraph_alpha = 0.0
 				if _damage_cooldown <= 0.0 and player_ref != null and global_position.distance_to(player_ref.global_position) <= 46.0:
 					_damage_cooldown = 0.6
-					player_ref.take_damage(_attack_damage, Vector2(_facing * 300.0, -240.0))
+					player_ref.take_damage(_attack_damage, Vector2(_facing * 300.0, -240.0), enemy_id)
 				if is_on_floor() and velocity.y >= 0.0:
 					_state = State.LAND
 					_state_timer = 0.35

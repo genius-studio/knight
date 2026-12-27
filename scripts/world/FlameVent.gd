@@ -70,7 +70,7 @@ func _physics_process(delta: float) -> void:
 		if _inside_player != null and is_instance_valid(_inside_player) and _damage_cd <= 0.0:
 			_damage_cd = 0.55
 			var push_dir := 1.0 if _inside_player.global_position.x >= global_position.x else -1.0
-			_inside_player.take_damage(damage, Vector2(push_dir * 260.0, -340.0))
+			_inside_player.take_damage(damage, Vector2(push_dir * 260.0, -340.0), "flame_vent")
 	queue_redraw()
 
 

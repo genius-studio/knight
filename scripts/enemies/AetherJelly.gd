@@ -89,7 +89,7 @@ func _physics_process(delta: float) -> void:
 			if absf(d - _pulse_ring_r) <= 28.0:
 				_pulse_ring_hit = true
 				var push := 1.0 if player_ref.global_position.x >= global_position.x else -1.0
-				player_ref.take_damage(_attack_damage, Vector2(push * 280.0, -210.0))
+				player_ref.take_damage(_attack_damage, Vector2(push * 280.0, -210.0), enemy_id)
 		if _pulse_ring_r > 210.0:
 			_pulse_ring_r = -1.0
 

@@ -71,6 +71,7 @@ const PET_DEFS: Array[Dictionary] = [
 const BASE_MAX_HP := 100.0
 const MAX_SOUL := 99.0
 const SPELL_SOUL_COST := 33.0
+const PASSIVE_ENERGY_CAP := 20.0
 const BASE_FLASKS := 2
 const MAX_RELICS := 6
 const WEAPON_TIER_SUFFIXES: Array[String] = ["", " +", " ++", " S"]
@@ -188,14 +189,14 @@ func _process(delta: float) -> void:
 			rally_changed.emit(rally_hp, max_hp)
 	if _combat_activity_timer > 0.0:
 		_combat_activity_timer = maxf(0.0, _combat_activity_timer - delta)
-	# Out-of-combat passive Energy regen capped to 1 spell/heal charge so mistakes carry across rooms
+	# Out-of-combat passive Energy regen capped below SPELL_SOUL_COST so mistakes carry across rooms
 	var out_of_combat := not in_combat
-	var in_combat_breather := in_combat and _combat_activity_timer <= 0.0 and soul < SPELL_SOUL_COST
-	var should_regen := in_run and soul < SPELL_SOUL_COST and (out_of_combat or in_combat_breather)
+	var in_combat_breather := in_combat and _combat_activity_timer <= 0.0 and soul < PASSIVE_ENERGY_CAP
+	var should_regen := in_run and soul < PASSIVE_ENERGY_CAP and (out_of_combat or in_combat_breather)
 	if should_regen:
 		var prev_int := int(soul)
 		var rate := 8.0
-		var cap := SPELL_SOUL_COST
+		var cap := PASSIVE_ENERGY_CAP
 		soul = minf(cap, soul + rate * delta)
 		if int(soul) != prev_int or soul >= cap:
 			soul_changed.emit(soul, MAX_SOUL)

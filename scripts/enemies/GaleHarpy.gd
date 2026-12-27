@@ -137,7 +137,7 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if _damage_cooldown <= 0.0 and my_center.distance_to(p_center) <= 50.0:
 				_damage_cooldown = 0.65
-				player_ref.take_damage(_attack_damage, Vector2(_facing * 320.0, -180.0))
+				player_ref.take_damage(_attack_damage, Vector2(_facing * 320.0, -180.0), enemy_id)
 			if _state_timer <= 0.0:
 				EnemyBase.release_attack_token(self)
 				_state = State.RECOVER

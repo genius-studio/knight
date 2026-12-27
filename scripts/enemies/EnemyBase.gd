@@ -52,6 +52,8 @@ var elite_affix: String = ""
 var _elite_shield: float = 0.0
 var _elite_shield_max: float = 0.0
 var _volt_timer: float = 2.6
+var _volt_charge_timer: float = 0.0
+var _volt_ring_node: Node2D = null
 
 var player_ref: Player = null
 var fx_container: Node2D = null
@@ -200,6 +202,32 @@ func _blocks_attack_from(attacker_x: float) -> bool:
 	return (attacker_x - global_position.x) * float(get("_facing")) > 6.0
 
 
+static func pick_weighted_attack(weights: Array[float], last_idx: int) -> int:
+	var n := weights.size()
+	if n == 0:
+		return 0
+	if n == 1:
+		return 0
+	var total := 0.0
+	var adj: Array[float] = []
+	for i in range(n):
+		var w := 0.0 if i == last_idx else maxf(0.0, weights[i])
+		adj.append(w)
+		total += w
+	if total <= 0.0:
+		return (last_idx + 1) % n
+	var roll := randf() * total
+	var acc := 0.0
+	for i in range(n):
+		acc += adj[i]
+		if roll <= acc and adj[i] > 0.0:
+			return i
+	for i in range(n):
+		if i != last_idx:
+			return i
+	return 0
+
+
 func _process_base_timers(delta: float) -> void:
 	if _flash_timer > 0.0:
 		_flash_timer = maxf(0.0, _flash_timer - delta * 5.8)
@@ -250,21 +278,34 @@ func _process_base_timers(delta: float) -> void:
 	if _aggro_memory_timer > 0.0:
 		_aggro_memory_timer = maxf(0.0, _aggro_memory_timer - delta)
 	if elite_affix == "voltaic" and not _dead and player_ref != null and is_instance_valid(player_ref):
-		_volt_timer -= delta
-		if _volt_timer <= 0.0:
-			_volt_timer = 3.2
-			if global_position.distance_to(player_ref.global_position) <= 170.0:
+		if _volt_charge_timer > 0.0:
+			_volt_charge_timer -= delta
+			if _volt_ring_node != null and is_instance_valid(_volt_ring_node):
+				_volt_ring_node.set("progress", clampf(1.0 - _volt_charge_timer / 0.50, 0.0, 1.0))
+				_volt_ring_node.queue_redraw()
+			if _volt_charge_timer <= 0.0:
+				if _volt_ring_node != null and is_instance_valid(_volt_ring_node):
+					_volt_ring_node.queue_free()
+					_volt_ring_node = null
 				var parent_fx: Node = fx_container if fx_container != null else get_parent()
 				if parent_fx != null:
 					var sw := SlashFX.new()
 					sw.setup(1.0, "side", 2, true, "luminous_nail", Color(0.55, 0.96, 1.0, 0.95))
 					sw.global_position = global_position + Vector2(0, -36)
 					parent_fx.add_child(sw)
-				if player_ref.has_method("take_damage"):
+				if global_position.distance_to(player_ref.global_position) <= 170.0 and player_ref.has_method("take_damage"):
 					var push_dir := signf(player_ref.global_position.x - global_position.x)
 					if push_dir == 0.0:
 						push_dir = 1.0
-					player_ref.take_damage(10.0, Vector2(push_dir * 220.0, -140.0))
+					player_ref.take_damage(10.0, Vector2(push_dir * 220.0, -140.0), "%s_voltaic" % enemy_id)
+		else:
+			_volt_timer -= delta
+			if _volt_timer <= 0.0:
+				_volt_timer = 3.2
+				if global_position.distance_to(player_ref.global_position) <= 240.0:
+					_volt_charge_timer = 0.50
+					AudioManager.play_sfx_at("telegraph_heavy", global_position, -3.5, 0.05, 1.25)
+					_spawn_voltaic_telegraph_ring()
 	if hp < max_hp:
 		_hp_bar_alpha = minf(1.0, _hp_bar_alpha + delta * 4.0)
 	# Second-order damped spring squash & stretch recovery on hit
@@ -563,7 +604,7 @@ func _check_contact_damage(range_px: float) -> void:
 		var dir := (p_center - my_center).normalized()
 		if dir.length_squared() < 0.01:
 			dir = Vector2.RIGHT
-		player_ref.take_damage(contact_damage, Vector2((1.0 if dir.x >= 0.0 else -1.0) * 280.0, -240.0))
+		player_ref.take_damage(contact_damage, Vector2((1.0 if dir.x >= 0.0 else -1.0) * 280.0, -240.0), enemy_id)
 		if elite_affix == "vampiric":
 			hp = minf(max_hp, hp + max_hp * 0.12)
 
@@ -613,7 +654,31 @@ func _draw_telegraph_ring(center: Vector2, radius: float) -> void:
 		]), gcol)
 
 
+func _spawn_voltaic_telegraph_ring() -> void:
+	if _volt_ring_node != null and is_instance_valid(_volt_ring_node):
+		_volt_ring_node.queue_free()
+	var ring := VoltaicTelegraphRing.new()
+	ring.position = Vector2(0.0, -36.0)
+	add_child(ring)
+	_volt_ring_node = ring
+
+
+class VoltaicTelegraphRing extends Node2D:
+	var progress: float = 0.0
+	var max_radius: float = 170.0
+
+	func _draw() -> void:
+		var a := lerpf(0.28, 0.92, progress)
+		draw_circle(Vector2.ZERO, max_radius * progress, Color(0.38, 0.92, 1.0, 0.14 * a))
+		draw_arc(Vector2.ZERO, max_radius, 0.0, TAU, 48, Color(0.55, 0.96, 1.0, a * 0.85), 2.5, true)
+		draw_arc(Vector2.ZERO, max_radius * maxf(0.05, progress), 0.0, TAU, 48, Color(0.90, 1.0, 1.0, a), 3.0, true)
+
+
 func _die() -> void:
+	if _volt_ring_node != null and is_instance_valid(_volt_ring_node):
+		_volt_ring_node.queue_free()
+		_volt_ring_node = null
+	_volt_charge_timer = 0.0
 	EnemyBase.release_attack_token(self)
 	_dead = true
 	AudioManager.play_sfx("enemy_death", -2.0, 0.08)

@@ -127,7 +127,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = _facing * _roll_speed * spd_f
 			if _damage_cooldown <= 0.0 and player_ref != null and global_position.distance_to(player_ref.global_position) <= 46.0:
 				_damage_cooldown = 0.65
-				player_ref.take_damage(_attack_damage, Vector2(_facing * 360.0, -200.0))
+				player_ref.take_damage(_attack_damage, Vector2(_facing * 360.0, -200.0), enemy_id)
 			if is_on_wall() or _state_timer <= 0.0:
 				_spawn_hit_sparks(global_position + Vector2(_facing * 18.0, -20.0), Color(0.92, 0.72, 0.42))
 				EnemyBase.release_attack_token(self)

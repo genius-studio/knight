@@ -161,7 +161,12 @@ func _physics_process(delta: float) -> void:
 			var target_pos := Vector2(clampf(p_pos.x - _facing * 320.0, min_x, max_x), 540.0 + sin(_anim_time * 2.8) * 28.0)
 			velocity = velocity.lerp((target_pos - global_position).limit_length(1.0) * _move_speed * p_mult * spd_f, minf(1.0, delta * 4.2))
 			if _state_timer <= 0.0:
-				_pattern_idx = (_pattern_idx + 1) % 3
+				var dist := absf(dx)
+				# 0=swoop, 1=feathers, 2=mirage — close favors mirage/feathers, far favors swoop/mirage
+				var weights: Array[float] = [0.44, 0.24, 0.32]
+				if dist < 280.0:
+					weights = [0.22, 0.36, 0.42]
+				_pattern_idx = EnemyBase.pick_weighted_attack(weights, _pattern_idx)
 				if _pattern_idx == 0:
 					_swoops_left = 2 if _phase == 2 else 1
 					_begin_swoop(p_pos, p_mult)
@@ -194,7 +199,7 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if _damage_cooldown <= 0.0 and player_ref != null and (global_position + Vector2(0.0, -68.0)).distance_to(player_ref.global_position + Vector2(0.0, -36.0)) <= 78.0:
 				_damage_cooldown = 0.65
-				player_ref.take_damage(_swoop_damage, Vector2(_facing * 420.0, -240.0))
+				player_ref.take_damage(_swoop_damage, Vector2(_facing * 420.0, -240.0), enemy_id)
 			if _state_timer <= 0.0 or global_position.y >= 850.0:
 				_swoops_left -= 1
 				if _swoops_left > 0:
@@ -246,7 +251,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y = (_mirage_y - global_position.y) * 4.5
 			if _damage_cooldown <= 0.0 and player_ref != null and (global_position + Vector2(0.0, -68.0)).distance_to(player_ref.global_position + Vector2(0.0, -36.0)) <= 96.0:
 				_damage_cooldown = 0.65
-				player_ref.take_damage(_mirage_damage, Vector2(_facing * 440.0, -240.0))
+				player_ref.take_damage(_mirage_damage, Vector2(_facing * 440.0, -240.0), enemy_id)
 			if _state_timer <= 0.0 or global_position.x < min_x - 30.0 or global_position.x > max_x + 30.0:
 				_state = BossState.RECOVER
 				_state_timer = 0.58 / p_mult
@@ -283,6 +288,7 @@ func _fire_feather_ring(angle_offset: float) -> void:
 		proj.global_position = origin + Vector2(cos(ang), sin(ang)) * 34.0
 		proj.velocity = Vector2(cos(ang), sin(ang)) * 410.0
 		proj.damage = _feather_damage
+		proj.source_id = enemy_id
 		proj.color = Color(0.66, 0.94, 1.0, 1.0) if _phase == 1 else Color(1.0, 0.84, 0.46, 1.0)
 		proj.player_ref = player_ref
 		if fx_container != null:

@@ -481,6 +481,12 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 			if alt_boss != "":
 				branch_options.append(alt_boss)
 
+	# Auto-collect any uncollected SpiritMotes from the outgoing room so loot is never lost on transition
+	for m in get_tree().get_nodes_in_group("spirit_motes"):
+		if is_instance_valid(m) and m is SpiritMote:
+			GameState.add_motes((m as SpiritMote).value)
+			m.queue_free()
+
 	var built := RoomBuilder.build_room(room_data, GameState.depth, _world_root, _fx_container, _player, {
 		"on_enemy_defeated": _on_enemy_defeated,
 		"on_portal_entered": _on_portal_entered,
@@ -599,7 +605,6 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 			AudioManager.duck_bgm(-13.0, 2.0)
 			AudioManager.play_bgm("sanctuary", 2.4)
 			_on_shockwave_requested(_player.global_position + Vector2(0, -40), 0.72)
-			GameState.unlock_next_ascension()
 			if not GameState.is_boss_rush:
 				var ped := RelicPedestal.new()
 				ped.position = Vector2(1120.0, 860.0)

@@ -9,6 +9,7 @@ var _floor_y: float = 860.0
 
 
 func _ready() -> void:
+	add_to_group("spirit_motes")
 	var add_mat := CanvasItemMaterial.new()
 	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	material = add_mat
