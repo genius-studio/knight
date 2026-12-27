@@ -89,6 +89,9 @@ var _dive_windup_timer: float = 0.0
 var _attack_buffer: float = 0.0
 var _pogo_buffer: float = 0.0
 var _joy_axis_held: Dictionary = {}
+var _last_interact_prompt: String = ""
+var _focus_completed_this_press: bool = false
+var _modal_release_guard: bool = false
 var _dash_buffer: float = 0.0
 var _skill_buffer: float = 0.0
 var _last_buf_ms: int = 0
@@ -161,8 +164,23 @@ func _clear_active_cyclone() -> void:
 	_active_cyclone = null
 
 
+func notify_modal_closed() -> void:
+	_attack_buffer = 0.0
+	_pogo_buffer = 0.0
+	_dash_buffer = 0.0
+	_skill_buffer = 0.0
+	_jump_buffer = 0.0
+	_attack_hold_time = 0.0
+	_nail_art_charged = false
+	_heal_hold_time = 0.0
+	_is_focusing = false
+	_focus_hum_played = false
+	_focus_completed_this_press = false
+	_modal_release_guard = true
+
+
 func _input(event: InputEvent) -> void:
-	if _dead or not controls_enabled or get_tree().paused:
+	if _dead or not controls_enabled or get_tree().paused or _modal_release_guard:
 		return
 	if _is_action_rising_edge(event, "attack"):
 		_attack_buffer = 0.14
@@ -220,6 +238,9 @@ func reset_for_room(spawn_pos: Vector2) -> void:
 	_echo_hit_count = 0
 	_air_dash_available = true
 	_interactables.clear()
+	_last_interact_prompt = ""
+	_focus_completed_this_press = false
+	_modal_release_guard = false
 	interact_prompt_changed.emit("")
 	visible = true
 
@@ -241,12 +262,16 @@ func _on_device_changed(_d: String) -> void:
 
 func _update_interact_prompt() -> void:
 	var best := _get_nearest_interactable()
+	var next_prompt := ""
 	if best == null:
-		interact_prompt_changed.emit("")
+		next_prompt = ""
 	elif best.has_method("get_prompt_text"):
-		interact_prompt_changed.emit(String(best.get_prompt_text()))
+		next_prompt = String(best.get_prompt_text())
 	else:
-		interact_prompt_changed.emit("%s Interact" % InputDeviceTracker.get_prompt("interact"))
+		next_prompt = "%s Interact" % InputDeviceTracker.get_prompt("interact")
+	if next_prompt != _last_interact_prompt:
+		_last_interact_prompt = next_prompt
+		interact_prompt_changed.emit(next_prompt)
 
 
 func _get_nearest_interactable() -> Node:
@@ -264,6 +289,16 @@ func _get_nearest_interactable() -> Node:
 func _physics_process(delta: float) -> void:
 	if _dead:
 		return
+	if not _interactables.is_empty():
+		_update_interact_prompt()
+	if _modal_release_guard:
+		var any_held := false
+		for guard_act in ["dash", "heal", "jump", "attack", "pogo_attack", "skill"]:
+			if Input.is_action_pressed(guard_act):
+				any_held = true
+				break
+		if not any_held:
+			_modal_release_guard = false
 
 	var mods := GameState.get_stat_modifiers()
 	var move_speed := float(mods["move_speed"]) * (1.30 if _parry_haste_timer > 0.0 else 1.0)
@@ -373,47 +408,57 @@ func _physics_process(delta: float) -> void:
 			ltw.tween_property(w_lbl, "modulate:a", 0.0, 0.58).set_delay(0.18)
 			ltw.chain().tween_callback(w_lbl.queue_free)
 
-		# Healing: Quick Tap (< 0.35s) = Dead Cells Flask, Hold >= 0.55s with SOUL = HK Focus!
-		var can_focus := is_on_floor() and absf(move_x) < 0.25 and GameState.soul >= GameState.SPELL_SOUL_COST and GameState.hp < GameState.max_hp
-		if Input.is_action_pressed("heal"):
-			if can_focus:
-				_heal_hold_time += delta
-				_is_focusing = _heal_hold_time > 0.12
-				if _is_focusing and not _focus_hum_played:
-					_focus_hum_played = true
-					AudioManager.play_sfx("focus_channel", -6.0, 0.03)
-				if _heal_hold_time >= FOCUS_CHANNEL_TIME:
-					GameState.mark_combat_activity()
-					if GameState.spend_soul(GameState.SPELL_SOUL_COST):
-						GameState.heal(36.0)
-						GameState.mark_onboarding_step("heal")
-						AudioManager.play_sfx("focus_complete", -2.0, 0.04)
-						DebugLogger.log_event("player_heal", { "kind": "focus", "hp_after": roundf(GameState.hp) })
-						_rumble(0.35, 0.30, 0.10)
-						_spawn_heal_burst()
+		# Healing: Quick Tap (< 0.35s) = Healing Potion, Hold >= 0.55s with Energy = Channel Heal!
+		if _modal_release_guard:
+			pass
+		else:
+			var can_focus := is_on_floor() and absf(move_x) < 0.25 and GameState.soul >= GameState.SPELL_SOUL_COST and GameState.hp < GameState.max_hp
+			if Input.is_action_pressed("heal"):
+				if can_focus and not _focus_completed_this_press:
+					_heal_hold_time += delta
+					_is_focusing = _heal_hold_time > 0.12
+					if _is_focusing and not _focus_hum_played:
+						_focus_hum_played = true
+						AudioManager.play_sfx("focus_channel", -6.0, 0.03)
+					if _heal_hold_time >= FOCUS_CHANNEL_TIME:
+						GameState.mark_combat_activity()
+						if GameState.spend_soul(GameState.SPELL_SOUL_COST):
+							GameState.heal(36.0)
+							GameState.mark_onboarding_step("heal")
+							AudioManager.play_sfx("focus_complete", -2.0, 0.04)
+							DebugLogger.log_event("player_heal", { "kind": "focus", "hp_after": roundf(GameState.hp) })
+							_rumble(0.35, 0.30, 0.10)
+							_spawn_heal_burst()
+						_focus_completed_this_press = true
+						_heal_hold_time = 0.0
+						_is_focusing = false
+						_focus_hum_played = false
+				else:
 					_heal_hold_time = 0.0
 					_is_focusing = false
 					_focus_hum_played = false
-		elif Input.is_action_just_released("heal"):
-			# Zero deadzone: if Focus did not complete and HP < max, pop Healing Potion cleanly!
-			if GameState.hp < GameState.max_hp and GameState.use_flask():
-				GameState.mark_onboarding_step("heal")
-				AudioManager.play_sfx("heal_flask", -2.0, 0.04)
-				DebugLogger.log_event("player_heal", { "kind": "flask", "hp_after": roundf(GameState.hp) })
-				_rumble(0.28, 0.20, 0.08)
-				_spawn_heal_burst()
-			elif GameState.current_room_id == "sanctuary_start":
-				GameState.mark_onboarding_step("heal")
-			_heal_hold_time = 0.0
-			_is_focusing = false
-			_focus_hum_played = false
-		else:
-			_heal_hold_time = 0.0
-			_is_focusing = false
-			_focus_hum_played = false
+			elif Input.is_action_just_released("heal"):
+				if not _focus_completed_this_press:
+					if GameState.hp < GameState.max_hp and GameState.use_flask():
+						GameState.mark_onboarding_step("heal")
+						AudioManager.play_sfx("heal_flask", -2.0, 0.04)
+						DebugLogger.log_event("player_heal", { "kind": "flask", "hp_after": roundf(GameState.hp) })
+						_rumble(0.28, 0.20, 0.08)
+						_spawn_heal_burst()
+					elif GameState.current_room_id == "sanctuary_start":
+						GameState.mark_onboarding_step("heal")
+				_focus_completed_this_press = false
+				_heal_hold_time = 0.0
+				_is_focusing = false
+				_focus_hum_played = false
+			else:
+				_focus_completed_this_press = false
+				_heal_hold_time = 0.0
+				_is_focusing = false
+				_focus_hum_played = false
 
 		# Dash / Shade Cloak (buffered across hitstop)
-		if (_dash_buffer > 0.0 or Input.is_action_just_pressed("dash")) and _dash_cooldown <= 0.0 and (_air_dash_available or is_on_floor()) and not _is_diving:
+		if not _modal_release_guard and (_dash_buffer > 0.0 or Input.is_action_just_pressed("dash")) and _dash_cooldown <= 0.0 and (_air_dash_available or is_on_floor()) and not _is_diving:
 			_dash_buffer = 0.0
 			_start_dash(move_x, mods)
 

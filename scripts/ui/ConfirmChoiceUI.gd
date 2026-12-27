@@ -9,6 +9,7 @@ var _body_lbl: Label
 var _confirm_btn: Button
 var _cancel_btn: Button
 var _hint_lbl: Label
+var _open_ms: int = 0
 
 
 func _ready() -> void:
@@ -108,6 +109,7 @@ func _build_ui() -> void:
 
 
 func open_confirm(title: String, body: String, confirm_label: String, cancel_label: String) -> void:
+	_open_ms = Time.get_ticks_msec()
 	_title_lbl.text = title
 	_body_lbl.text = body
 	_confirm_btn.text = confirm_label
@@ -120,6 +122,10 @@ func open_confirm(title: String, body: String, confirm_label: String, cancel_lab
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if Time.get_ticks_msec() - _open_ms < 400:
+		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)
 		DebugLogger.log_event("ui_modal", { "modal": "confirm", "action": "cancel" })

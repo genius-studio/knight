@@ -157,6 +157,8 @@ var kill_streak: int = 0
 var curse_remaining: int = 0
 
 var run_motes: int = 0
+var run_starting_motes: int = 0
+var run_motes_earned: int = 0
 var run_kills: int = 0
 var rooms_cleared: int = 0
 var run_bonus_flasks: int = 0
@@ -227,7 +229,9 @@ func start_new_run(seed_value: int = 0, preview_only: bool = false) -> void:
 	run_seed = (int(Time.get_unix_time_from_system()) & 0x7FFFFFFF) if seed_value == 0 else seed_value
 	depth = 1
 	room_index = 0
-	run_motes = int(upgrade_ranks.get("starting_gold", 0)) * 25
+	run_starting_motes = int(upgrade_ranks.get("starting_gold", 0)) * 25
+	run_motes = run_starting_motes
+	run_motes_earned = 0
 	run_kills = 0
 	rooms_cleared = 0
 	run_bonus_flasks = 0
@@ -298,9 +302,24 @@ func activate_preview_run() -> void:
 	})
 
 
+func get_bankable_motes() -> int:
+	return mini(run_motes, run_motes_earned)
+
+
+func bank_run_motes_on_leave() -> int:
+	var to_bank := get_bankable_motes()
+	if to_bank > 0:
+		bank_motes += to_bank
+		run_motes_earned = 0
+		run_motes = maxi(0, run_motes - to_bank)
+		motes_changed.emit(run_motes, bank_motes)
+	save_meta()
+	return to_bank
+
+
 func end_run(victory: bool = false) -> void:
 	in_run = false
-	bank_motes += run_motes
+	var banked := bank_run_motes_on_leave()
 	if depth > best_depth:
 		best_depth = depth
 	if kill_streak > best_streak:
@@ -322,7 +341,7 @@ func end_run(victory: bool = false) -> void:
 		"rooms_cleared": rooms_cleared,
 		"kills": run_kills,
 		"best_streak": best_streak,
-		"motes_earned": run_motes,
+		"motes_earned": banked,
 		"bank_motes": bank_motes,
 		"relics": relics.duplicate(true),
 		"relic_ids": relic_ids.keys(),
@@ -759,7 +778,9 @@ func add_motes(amount: int) -> void:
 		return
 	var mods := get_stat_modifiers()
 	var scaled := int(round(float(amount) * float(mods.get("mote_gain_mult", 1.0))))
-	run_motes += maxi(1, scaled)
+	var gained := maxi(1, scaled)
+	run_motes += gained
+	run_motes_earned += gained
 	motes_changed.emit(run_motes, bank_motes)
 
 

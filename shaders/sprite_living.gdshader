@@ -5,9 +5,9 @@ uniform vec4 flash_color : source_color = vec4(1.0, 0.96, 0.84, 1.0);
 uniform float chill_amount : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 chill_color : source_color = vec4(0.42, 0.86, 1.0, 1.0);
 uniform vec4 rim_color : source_color = vec4(0.48, 0.98, 1.0, 1.0);
-uniform float rim_strength : hint_range(0.0, 2.0) = 0.45;
+uniform float rim_strength : hint_range(0.0, 2.0) = 0.34;
 uniform float rim_width : hint_range(0.0, 6.0) = 2.2;
-uniform float emissive_boost : hint_range(0.5, 2.0) = 1.08;
+uniform float emissive_boost : hint_range(0.5, 2.0) = 1.00;
 uniform float breathe_amp : hint_range(0.0, 0.08) = 0.0;
 uniform float breathe_speed : hint_range(0.0, 6.0) = 2.4;
 uniform float rage_tint : hint_range(0.0, 1.0) = 0.0;
@@ -28,7 +28,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 base = texture(TEXTURE, UV) * COLOR;
+	vec4 base = COLOR;
 	if (base.a < 0.01 && rim_strength <= 0.001) {
 		discard;
 	}
@@ -54,7 +54,8 @@ void fragment() {
 	rgb += rim_color.rgb * edge * rim_strength * base.a;
 	rgb = mix(rgb, rgb * rage_color.rgb * 1.45, rage_tint * 0.65);
 	rgb = mix(rgb, chill_color.rgb * 1.2, chill_amount * 0.55);
-	rgb = mix(rgb, flash_color.rgb * 1.45, flash_amount);
+	float flash_rim = clamp(edge * 1.35 + 0.20, 0.0, 1.0);
+	rgb = mix(rgb, mix(rgb * 1.24, flash_color.rgb * 1.12, 0.55), flash_amount * flash_rim);
 
 	COLOR = vec4(rgb, base.a);
 }

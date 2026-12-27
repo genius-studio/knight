@@ -59,8 +59,9 @@ func _ready() -> void:
 	add_child(_light)
 
 	_route_lbl = Label.new()
-	_route_lbl.position = Vector2(-105, -225)
-	_route_lbl.size = Vector2(210, 26)
+	_route_lbl.position = Vector2(-115, -264)
+	_route_lbl.size = Vector2(230, 26)
+	_route_lbl.z_index = 5
 	_route_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_route_lbl.add_theme_font_override("font", LocaleManager.get_ui_font(true))
 	_route_lbl.add_theme_font_size_override("font_size", 14)

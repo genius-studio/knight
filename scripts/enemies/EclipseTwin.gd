@@ -333,7 +333,11 @@ func _spawn_floor_waves() -> void:
 
 func _fire_crescent_volley() -> void:
 	var col := Color(0.76, 0.52, 1.0, 1.0) if is_umbra else Color(1.0, 0.82, 0.36, 1.0)
-	var heights: Array[float] = [-48.0, -92.0] if _phase == 1 else [-32.0, -76.0, -120.0]
+	var heights: Array[float] = []
+	if _phase == 1:
+		heights = [-48.0, -92.0]
+	else:
+		heights = [-32.0, -76.0, -120.0]
 	for hy in heights:
 		var proj := EnemyProjectile.new()
 		proj.global_position = global_position + Vector2(_facing * 42.0, hy)

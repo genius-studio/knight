@@ -18,20 +18,20 @@ A 2D Action Roguelite built in **Godot 4.8** (GDScript, Forward+), targeting **m
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/02_combat_spells.jpg" alt="Hollow Knight Combat and SOUL Spells" width="49%">
+  <img src="docs/screenshots/02_combat_spells.jpg" alt="Action Combat and Energy Spells" width="49%">
   <img src="docs/screenshots/03_conservatory_boss.jpg" alt="Sunken Glass Conservatory — Warden of Mirrors" width="49%">
 </p>
 
 ## Features
-- **Hand-Painted Atmosphere & Normal-Mapped Lighting**: 8-pose silver-haired heroine, hand-painted *Wandering Merchant* NPC, Sobel normal maps (`_n.png`), god rays, ground mist, shimmering water, and shader-driven slash/spell VFX.
-- **Crisp Movement & Combat**: Coyote time, jump buffer, 3-stage parabolic gravity jump, **Double / Triple Jump**, **Wall Jump**, **Dash** vs **Shadow Dash** (`1.5s` CD phasing i-frames), 4-way attacks with recoil & **Down Strike** (passes cleanly through one-way platforms), **Parry Clang** + stagger, **Charge Attacks** (*Great Slash*, *Dash Slash*, *Cyclone Slash*), 3 Energy spells (*Energy Wave*, *Rising Blast*, *Ground Slam*) with out-of-combat Energy auto-regen, and tap-Potion / hold-to-Heal recovery.
-- **Deep Roguelite Loop**: Seeded 5-room runs across **2 biomes** (*Glimmerwood Depths* & *Sunken Glass Conservatory*), **2 bosses** (*Root Warden*, *Warden of Mirrors*) + **1 mini-boss** (*Hollowed Stag*), **6 weapons**, **16 relics**, **6 weapon affixes**, orange **Rally HP**, compounding **Brutality / Tactics / Survival** Power Scrolls, Flawless Kill Streaks, Cursed Chests, **Ascension 0–3**, **4 unlockable heroine skins**, and persistent **Archive / Codex**.
-- **Adaptive Procedural Audio**: 46 stereo WAVs (orchestral BGM loops, Conservatory theme, phase-locked combat layer, and foley/combat SFX) on dedicated `BGM`/`SFX` buses with Master limiter and pause low-pass filter.
-- **Accessibility & Multi-Language**: In-game **Key Rebinding**, **Assist Mode** sliders (Damage Taken, Enemy Speed, Screen Shake, Hitstop), auto-detected controller glyphs, and live `en` / `zh_CN` switching persisted in `user://settings.json`.
+- **Hand-Painted Style Atmosphere & Normal-Mapped Lighting**: 16-pose silver-haired heroine, *Wandering Merchant* NPC, Sobel normal maps (`_n.png`), god rays, ground mist, shimmering water, and shader-driven portal/spell VFX.
+- **Crisp Movement & Combat**: Coyote time, jump buffer, 3-stage parabolic gravity jump, **Double / Triple Jump**, **Wall Jump**, **Dash** (`1.5s` CD phasing i-frames), 4-way attacks with recoil & **Down Strike**, **Parry Clang** + stagger, **Charge Attacks** (*Great Slash*, *Dash Slash*, *Cyclone Slash*), 3 Energy spells (*Energy Wave*, *Rising Blast*, *Ground Slam*) with out-of-combat Energy auto-regen, and tap-Potion / hold-to-Heal recovery.
+- **Roguelite Loop**: Seeded 5-room runs across **3 biomes** (*Glimmerwood Depths*, *Sunken Glass Conservatory*, *Ashen Spire*), **42 rooms**, **6 bosses + 3 mini-bosses**, **12 weapons**, **40 relics**, **6 weapon affixes**, orange **Rally HP**, **6 Power Scrolls**, Flawless Kill Streaks, Cursed Chests, **Boss Rush**, **Astral Seed**, **3 save slots**, **Ascension 0–3**, **12 Sanctuary upgrades**, and **Archive / Codex**.
+- **Adaptive Procedural Audio**: 58 stereo WAVs (placeholder synthesized BGM loops, 3 biome ambience loops, material footsteps, boss stingers, and combat SFX) on dedicated `BGM` / `Ambience` / `SFX` / `UI` buses with Master limiter and pause low-pass filter.
+- **Accessibility & Multi-Language**: In-game **Keyboard + Gamepad Rebinding** (auto-switching glyphs), **Assist Mode** sliders (Damage Taken, Enemy Speed, Screen Shake, Hitstop), Windowed Resolution selector, and live `en` / `zh_CN` switching persisted in `user://settings.json`.
 
 ## Controls
 
-All keyboard bindings can be remapped in-game via **Pause → Controls**.
+Both keyboard and gamepad bindings can be remapped in-game via **Pause → Controls & Keys**.
 
 | Action | Keyboard | Xbox | PlayStation | Switch |
 |---|---|---|---|---|
@@ -39,10 +39,12 @@ All keyboard bindings can be remapped in-game via **Pause → Controls**.
 | Attack / Hold Charge Attack | `J` | `X` | `□` | `Y` |
 | Dedicated Down Strike | `N` | `Down + X` | `Down + □` | `Down + Y` |
 | Jump / Double Jump | `K` | `A` | `×` | `B` |
-| Dash / Shadow Dash | `L` | `B` / `RT` | `○` / `R2` | `A` / `ZR` |
-| Energy Spell (33 Energy) | `H` | `Y` / `LB` | `△` / `L1` | `X` / `L` |
-| Heal (Tap Potion / Hold Heal) | `U` | `RB` | `R1` | `R` |
-| Interact | `F` | `LT` | `L2` | `ZL` |
+| Dash | `L` | `RT` | `R2` | `ZR` |
+| Energy Spell (33 Energy) | `H` | `RB` | `R1` | `R` |
+| Heal (Tap Potion / Hold Heal) | `U` | `B` | `○` | `A` |
+| Interact | `F` | `↑` | `↑` | `↑` |
+| Swap Weapon | `I` | `Y` | `△` | `X` |
+| Hold Map | `M` | `LB` | `L1` | `L` |
 | Pause / Settings / Codex | `Esc` | `Menu` | `Options` | `+` |
 
 > Tip: Hold **Down (`S`) + Spell (`H`)** for *Ground Slam* (works grounded or airborne), or **Up (`W`) + Spell (`H`)** for *Rising Blast*. Energy refills automatically when out of combat.
@@ -75,7 +77,7 @@ godot --path . -- --capture-preview --locale=zh_CN
 # Record 60-second automated English showcase trailer via Movie Maker
 godot --path . --write-movie .preview_captures/trailer_en.avi --fixed-fps 60 -- --record-trailer --locale=en
 
-# Regenerate all 46 procedural stereo WAVs (optional)
+# Regenerate all 58 procedural stereo WAVs (optional)
 python3 tools/generate_sfx.py
 ```
 
@@ -93,7 +95,7 @@ Tagged releases (`v*`) build **macOS Universal** and **Windows Desktop (`x86_64`
 
 In the interest of full transparency for open-source contributors and players:
 - **Artwork (`assets/art/`)**: Sprites, vistas, tiles, and props were generated with AI assistance (**Nano Banana**) and processed locally with chroma-key cutout, despill, and Sobel normal-map generation (`tools/process_art.py`).
-- **Audio (`assets/audio/`)**: All 46 stereo WAV files were procedurally synthesized via Python (`tools/generate_sfx.py`) without third-party commercial samples.
+- **Audio (`assets/audio/`)**: All 58 stereo WAV files were procedurally synthesized via Python (`tools/generate_sfx.py`) as placeholder audio without third-party commercial samples.
 - **Fonts**: Runtime OS system fallback fonts resolved via `LocaleManager.gd` (no proprietary fonts bundled).
 
 See **[CREDITS.md](CREDITS.md)** for full provenance details.

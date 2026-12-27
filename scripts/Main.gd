@@ -22,6 +22,9 @@ var _confirm_ui: ConfirmChoiceUI
 var _run_end_ui: RunEndUI
 var _pending_curse_chest: CursedChest = null
 var _pending_gamble_shrine: GambleShrine = null
+var _pending_pause_action: String = ""
+var _death_seq_id: int = 0
+var _death_pending: bool = false
 
 var _exit_portals: Array[ExitPortal] = []
 var _current_pedestal: RelicPedestal = null
@@ -99,6 +102,11 @@ func _ready() -> void:
 
 	_confirm_ui = ConfirmChoiceUI.new()
 	_confirm_ui.confirmed.connect(func():
+		var p_act := _pending_pause_action
+		if p_act != "":
+			_pending_pause_action = ""
+			_execute_pause_leave(p_act)
+			return
 		var chest := _pending_curse_chest
 		var shrine := _pending_gamble_shrine
 		_pending_curse_chest = null
@@ -109,30 +117,37 @@ func _ready() -> void:
 			var g_res := shrine.accept_gamble()
 			get_tree().paused = false
 			_hud.set_prompt_suppressed(false)
+			_player.notify_modal_closed()
 			if String(g_res.get("kind", "")) == "insufficient_hp":
 				AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82)
 				_hud.show_alert(LocaleManager.t("ui.gamble_confirm.insufficient_hp", "Not enough HP to sacrifice!"))
 		else:
 			get_tree().paused = false
 			_hud.set_prompt_suppressed(false)
+			_player.notify_modal_closed()
 	)
 	_confirm_ui.cancelled.connect(func():
+		if _pending_pause_action != "":
+			_pending_pause_action = ""
+			_pause_ui.open_pause()
+			return
 		_pending_curse_chest = null
 		_pending_gamble_shrine = null
 		get_tree().paused = false
 		_hud.set_prompt_suppressed(false)
+		_player.notify_modal_closed()
 	)
 	add_child(_confirm_ui)
 
 	_pause_ui = PauseUI.new()
 	_pause_ui.resumed.connect(_on_pause_resumed)
-	_pause_ui.restart_requested.connect(_start_fresh_run)
-	_pause_ui.return_to_title_requested.connect(_return_to_title)
+	_pause_ui.restart_requested.connect(func(): _request_pause_leave("restart"))
+	_pause_ui.return_to_title_requested.connect(func(): _request_pause_leave("title"))
 	_pause_ui.codex_requested.connect(func():
 		_pause_ui.visible = false
 		_codex_ui.open_codex()
 	)
-	_pause_ui.quit_requested.connect(func(): quit_game_cleanly(0))
+	_pause_ui.quit_requested.connect(func(): _request_pause_leave("quit"))
 	add_child(_pause_ui)
 
 	_codex_ui = CodexUI.new()
@@ -151,6 +166,12 @@ func _ready() -> void:
 	_run_end_ui.return_to_title_requested.connect(_return_to_title)
 	add_child(_run_end_ui)
 	GameState.run_ended.connect(func(v, s):
+		_death_pending = false
+		_death_seq_id += 1
+		_pending_pause_action = ""
+		_pause_ui.visible = false
+		_confirm_ui.visible = false
+		AudioManager.set_bgm_paused_filter(false)
 		get_tree().paused = true
 		_run_end_ui.open_summary(v, s)
 	)
@@ -183,6 +204,8 @@ func quit_game_cleanly(exit_code: int = 0) -> void:
 	if _quitting:
 		return
 	_quitting = true
+	if GameState.in_run:
+		GameState.bank_run_motes_on_leave()
 	if get_tree() != null:
 		get_tree().paused = false
 	if _camera != null:
@@ -219,6 +242,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_title_layer.focus_codex()
 		return
 	if event.is_action_pressed("pause"):
+		if _death_pending or (_player != null and _player._dead):
+			return
 		if _codex_ui.visible:
 			_codex_ui.visible = false
 			_pause_ui.open_pause()
@@ -277,7 +302,39 @@ func _build_fade_overlay() -> void:
 	fade_layer.add_child(_fade_rect)
 
 
+func _request_pause_leave(action: String) -> void:
+	if not GameState.in_run or _in_title:
+		_execute_pause_leave(action)
+		return
+	_pending_pause_action = action
+	_pause_ui.visible = false
+	var bankable := GameState.get_bankable_motes()
+	var title_key := "ui.pause_confirm.title_" + action
+	var confirm_key := "ui.pause_confirm.confirm_" + action
+	_confirm_ui.open_confirm(
+		LocaleManager.t(title_key, "Leave Run?"),
+		LocaleManager.tf("ui.pause_confirm.body_fmt", [bankable], "End current run?\n%d earned Spirit Motes will be saved to the Sanctuary."),
+		LocaleManager.t(confirm_key, "Confirm"),
+		LocaleManager.t("ui.pause_confirm.cancel", "Cancel")
+	)
+
+
+func _execute_pause_leave(action: String) -> void:
+	if GameState.in_run:
+		GameState.bank_run_motes_on_leave()
+	match action:
+		"restart":
+			_start_fresh_run()
+		"title":
+			_return_to_title()
+		"quit":
+			quit_game_cleanly(0)
+
+
 func _start_fresh_run() -> void:
+	_death_pending = false
+	_death_seq_id += 1
+	_pending_pause_action = ""
 	get_tree().paused = false
 	_camera.clear_hitstop()
 	_pause_ui.visible = false
@@ -290,6 +347,7 @@ func _start_fresh_run() -> void:
 	_merchant_ui.visible = false
 	_confirm_ui.visible = false
 	_pending_curse_chest = null
+	_pending_gamble_shrine = null
 	_merchant_ui.reset_stock()
 	_hud.set_prompt_suppressed(false)
 	_in_title = false
@@ -318,6 +376,9 @@ func _start_boss_rush() -> void:
 
 func _start_daily_run() -> void:
 	var info := GameState.get_daily_seed_info()
+	_death_pending = false
+	_death_seq_id += 1
+	_pending_pause_action = ""
 	get_tree().paused = false
 	_camera.clear_hitstop()
 	_pause_ui.visible = false
@@ -330,6 +391,7 @@ func _start_daily_run() -> void:
 	_merchant_ui.visible = false
 	_confirm_ui.visible = false
 	_pending_curse_chest = null
+	_pending_gamble_shrine = null
 	_merchant_ui.reset_stock()
 	_hud.set_prompt_suppressed(false)
 	_in_title = false
@@ -575,6 +637,7 @@ func _on_relic_chosen(relic_id: String) -> void:
 		_current_pedestal = null
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
+	_player.notify_modal_closed()
 
 
 func _on_relic_replaced(old_id: String, new_id: String) -> void:
@@ -584,6 +647,7 @@ func _on_relic_replaced(old_id: String, new_id: String) -> void:
 		_current_pedestal = null
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
+	_player.notify_modal_closed()
 
 
 func _on_relic_salvaged() -> void:
@@ -593,12 +657,14 @@ func _on_relic_salvaged() -> void:
 		_current_pedestal = null
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
+	_player.notify_modal_closed()
 
 
 func _on_relic_cancelled() -> void:
 	_current_pedestal = null
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
+	_player.notify_modal_closed()
 
 
 func _on_altar_opened() -> void:
@@ -636,6 +702,7 @@ func _on_scroll_chosen(stat_name: String) -> void:
 		_current_scroll_ped = null
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
+	_player.notify_modal_closed()
 
 
 func _on_scroll_cancelled() -> void:
@@ -648,9 +715,13 @@ func _on_scroll_cancelled() -> void:
 	_current_scroll_ped = null
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
+	_player.notify_modal_closed()
 
 
 func _return_to_title() -> void:
+	_death_pending = false
+	_death_seq_id += 1
+	_pending_pause_action = ""
 	get_tree().paused = false
 	_camera.clear_hitstop()
 	_pause_ui.visible = false
@@ -662,6 +733,7 @@ func _return_to_title() -> void:
 	_merchant_ui.visible = false
 	_confirm_ui.visible = false
 	_pending_curse_chest = null
+	_pending_gamble_shrine = null
 	_merchant_ui.reset_stock()
 	_hud.set_prompt_suppressed(false)
 	_hud.set_hud_visible(false)
@@ -734,6 +806,7 @@ func _on_shockwave_requested(world_pos: Vector2, strength: float) -> void:
 func _on_overlay_closed() -> void:
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
+	_player.notify_modal_closed()
 
 
 func _on_pause_resumed() -> void:
@@ -741,11 +814,22 @@ func _on_pause_resumed() -> void:
 	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
+	_player.notify_modal_closed()
 
 
 func _on_player_died() -> void:
+	_death_pending = true
+	_death_seq_id += 1
+	var my_seq := _death_seq_id
+	_pause_ui.visible = false
+	_confirm_ui.visible = false
+	_pending_pause_action = ""
+	AudioManager.set_bgm_paused_filter(false)
 	AudioManager.set_combat_intensity(false, 0.5)
 	await get_tree().create_timer(0.95).timeout
+	if my_seq != _death_seq_id or not _death_pending or _in_title:
+		return
+	_death_pending = false
 	GameState.end_run(false)
 
 

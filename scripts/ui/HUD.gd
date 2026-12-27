@@ -208,6 +208,7 @@ func _build_ui() -> void:
 
 	var hp_bg := Panel.new()
 	hp_bg.custom_minimum_size = Vector2(304, 24)
+	hp_bg.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	hp_bg.add_theme_stylebox_override("panel", _make_glass_style(Color(0.025, 0.075, 0.125, 0.84), Color(0.38, 0.88, 0.86, 0.58), 12, 2))
 	vitals.add_child(hp_bg)
 

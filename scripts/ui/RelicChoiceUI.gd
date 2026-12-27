@@ -14,6 +14,7 @@ var _first_button: Button = null
 var _replace_scroll: ScrollContainer = null
 var _last_choices: Array = []
 var _in_replace_view: bool = false
+var _open_ms: int = 0
 
 
 func _ready() -> void:
@@ -91,6 +92,7 @@ func _build_downside_text(r: Dictionary) -> String:
 
 
 func open_choices(choices: Array) -> void:
+	_open_ms = Time.get_ticks_msec()
 	_last_choices = choices.duplicate()
 	_in_replace_view = false
 	_replace_scroll = null
@@ -354,6 +356,10 @@ func _open_replace_view(new_relic_id: String) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if Time.get_ticks_msec() - _open_ms < 400:
+		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)
 		if _in_replace_view:

@@ -228,11 +228,22 @@
       "defeat": "微 光 熄 灭",
       "stats_fmt": "抵达深度：%d\n通过房间：%d\n击败敌人：%d\n存入微光：+%d  （总计 %d）\n绑定遗物：%d",
       "retry": "重生 — 开启新旅途",
+      "hold_retry_fmt": "按住 %s 重新开始（%d%%）",
       "return_title": "返回标题界面",
       "mode_standard": "标准冒险",
       "mode_boss_rush": "首领连战",
       "credits": "Project Knight  •  基于 Godot 4.8 制作\n感谢你的游玩！",
       "mode_daily_fmt": "星历试炼 • %s"
+    },
+    "pause_confirm": {
+      "title_restart": "确认重新开始？",
+      "title_title": "确认返回标题界面？",
+      "title_quit": "确认退出游戏？",
+      "body_fmt": "即将结束本局冒险。\n本局实际获得的 %d 微光将存入圣所。",
+      "confirm_restart": "重新开始",
+      "confirm_title": "返回标题",
+      "confirm_quit": "退出游戏",
+      "cancel": "取消"
     },
     "prompts": {
       "claim_relic": "领取灵光遗物",

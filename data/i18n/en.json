@@ -228,11 +228,22 @@
       "defeat": "LIGHT FADES",
       "stats_fmt": "Depth Reached: %d\nRooms Cleared: %d\nFoes Vanquished: %d\nMotes Banked: +%d  (Total %d)\nRelics Bound: %d",
       "retry": "Reborn — New Run",
+      "hold_retry_fmt": "Hold %s to Restart (%d%%)",
       "return_title": "Return to Title",
       "mode_standard": "Standard Run",
       "mode_boss_rush": "Boss Rush Mode",
       "credits": "Project Knight  •  Created with Godot 4.8\nThank you for playing!",
       "mode_daily_fmt": "Astral Seed • %s"
+    },
+    "pause_confirm": {
+      "title_restart": "Restart Run?",
+      "title_title": "Return to Title?",
+      "title_quit": "Quit Game?",
+      "body_fmt": "End current run?\n%d earned Spirit Motes will be saved to the Sanctuary.",
+      "confirm_restart": "Restart Run",
+      "confirm_title": "Return to Title",
+      "confirm_quit": "Quit Game",
+      "cancel": "Cancel"
     },
     "prompts": {
       "claim_relic": "Claim Spirit Relic",

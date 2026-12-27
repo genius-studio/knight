@@ -627,3 +627,106 @@ static func _test_r4_critic_p1_fixes(runner: Node) -> void:
 	runner.add_child(t)
 	runner._assert(t.has_signal("save_slot_changed"), "TitleScreenUI exposes save_slot_changed signal")
 	t.queue_free()
+
+
+static func _test_stage1_bleeding_stop(runner: Node) -> void:
+	print("[28] Stage 1 Bleeding-Stop: Shader V1, EclipseTwin C1, WeaponRack R3, Earned Motes R4/P8, Prompts R5 & Guards")
+	# V1: sprite_living.gdshader uses COLOR directly (no double TEXTURE * COLOR)
+	var sh_src := FileAccess.get_file_as_string("res://shaders/sprite_living.gdshader")
+	runner._assert(not sh_src.contains("texture(TEXTURE, UV) * COLOR"), "V1: sprite_living.gdshader does not double-multiply TEXTURE * COLOR")
+
+	# C1: EclipseTwin._fire_crescent_volley() spawns 2 (P1) and 3 (P2) projectiles cleanly
+	var fx_box := Node2D.new()
+	runner.add_child(fx_box)
+	var et := EclipseTwin.new()
+	et.fx_container = fx_box
+	runner.add_child(et)
+	et._phase = 1
+	et._fire_crescent_volley()
+	var c_p1 := fx_box.get_child_count()
+	et._phase = 2
+	et._fire_crescent_volley()
+	var c_p2 := fx_box.get_child_count() - c_p1
+	runner._assert(c_p1 == 2 and c_p2 == 3, "C1: EclipseTwin crescent volley fires 2 (P1) and 3 (P2) projectiles (%d / %d)" % [c_p1, c_p2])
+	et.queue_free()
+	fx_box.queue_free()
+
+	# R3: WeaponRack preserves upgraded weapon tier
+	var saved_meta := GameState.serialize_meta()
+	var saved_w := GameState.current_weapon_id
+	var saved_w2 := GameState.secondary_weapon_id
+	var saved_t := GameState.current_weapon_tier
+	var saved_t2 := GameState.secondary_weapon_tier
+	GameState.current_weapon_id = "luminous_nail"
+	GameState.secondary_weapon_id = "moonlight_blade"
+	GameState.current_weapon_tier = 3
+	GameState.secondary_weapon_tier = 1
+	var rack := WeaponRack.new()
+	runner.add_child(rack)
+	var pl := Player.new()
+	runner.add_child(pl)
+	rack.interact(pl)
+	runner._assert(GameState.current_weapon_tier == 3, "R3: WeaponRack preserves active weapon tier 3 on swap (%d)" % GameState.current_weapon_tier)
+	rack.queue_free()
+	GameState.current_weapon_id = saved_w
+	GameState.secondary_weapon_id = saved_w2
+	GameState.current_weapon_tier = saved_t
+	GameState.secondary_weapon_tier = saved_t2
+
+	# R4 & P8: Earned motes banked cleanly; starting_gold NEVER banked on leave/restart
+	GameState.upgrade_ranks["starting_gold"] = 3
+	GameState.bank_motes = 100
+	GameState.start_new_run(12345, true)
+	var pre_bank := GameState.bank_motes
+	runner._assert(GameState.run_motes == 75 and GameState.get_bankable_motes() == 0, "P8: starting_gold (75) is excluded from get_bankable_motes()")
+	GameState.bank_run_motes_on_leave()
+	runner._assert(GameState.bank_motes == pre_bank, "P8: leaving without earning motes grants 0 bank_motes")
+	GameState.add_motes(50)
+	var earned := GameState.get_bankable_motes()
+	GameState.bank_run_motes_on_leave()
+	runner._assert(earned >= 50 and GameState.bank_motes == pre_bank + earned, "R4: leaving banks exact earned motes (%d)" % earned)
+	GameState.deserialize_meta(saved_meta)
+
+	# C2: notify_modal_closed sets release guard and clears buffers
+	pl._dash_buffer = 0.14
+	pl._heal_hold_time = 0.4
+	pl.notify_modal_closed()
+	runner._assert(pl._modal_release_guard and pl._dash_buffer == 0.0 and pl._heal_hold_time == 0.0, "C2: notify_modal_closed clears buffers and engages release guard")
+
+	# R5: Player._update_interact_prompt emits when nearest interactable changes
+	pl._interactables.clear()
+	pl._last_interact_prompt = ""
+	var seen_prompts: Array[String] = []
+	pl.interact_prompt_changed.connect(func(txt: String): seen_prompts.append(txt))
+	var p1 := ScrollPedestal.new()
+	var p2 := RelicPedestal.new()
+	p1.position = Vector2(0, 0)
+	p2.position = Vector2(200, 0)
+	runner.add_child(p1)
+	runner.add_child(p2)
+	pl.global_position = Vector2(10, 0)
+	pl.register_interactable(p1)
+	pl.register_interactable(p2)
+	var first_p := pl._last_interact_prompt
+	pl.global_position = Vector2(190, 0)
+	pl._update_interact_prompt()
+	runner._assert(pl._last_interact_prompt != first_p and seen_prompts.size() >= 2, "R5: interact prompt updates dynamically when moving between overlapping objects (%s -> %s, n=%d)" % [first_p, pl._last_interact_prompt, seen_prompts.size()])
+	p1.queue_free()
+	p2.queue_free()
+	pl.queue_free()
+
+	# I1: RunEndUI ignores retry click during OPEN_GUARD_MS
+	var rui := RunEndUI.new()
+	runner.add_child(rui)
+	var retried := [false]
+	rui.new_run_requested.connect(func(): retried[0] = true)
+	rui.open_summary(false, { "depth": 1 })
+	rui._retry_btn.pressed.emit()
+	runner._assert(not retried[0], "I1: RunEndUI blocks retry during 1.5s open guard")
+	rui.queue_free()
+
+	# U2: ExitPortal route label sits above arch (z_index >= 5)
+	var ep := ExitPortal.new()
+	runner.add_child(ep)
+	runner._assert(ep._route_lbl != null and ep._route_lbl.z_index >= 5, "U2: ExitPortal route label renders above stone arch")
+	ep.queue_free()

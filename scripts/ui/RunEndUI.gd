@@ -4,6 +4,9 @@ extends CanvasLayer
 signal new_run_requested
 signal return_to_title_requested
 
+const OPEN_GUARD_MS := 1500
+const HOLD_RETRY_DUR := 0.45
+
 var _title_lbl: Label
 var _stats_lbl: Label
 var _retry_btn: Button
@@ -11,6 +14,8 @@ var _title_btn: Button
 var _hint_lbl: Label
 var _last_victory: bool = false
 var _last_summary: Dictionary = {}
+var _open_ms: int = 0
+var _hold_retry_sec: float = 0.0
 
 
 func _ready() -> void:
@@ -74,6 +79,8 @@ func _build_ui() -> void:
 	_retry_btn.text = LocaleManager.t("ui.run_end.retry", "Reborn — New Run")
 	_retry_btn.custom_minimum_size = Vector2(280, 48)
 	_retry_btn.pressed.connect(func():
+		if Time.get_ticks_msec() - _open_ms < OPEN_GUARD_MS:
+			return
 		AudioManager.play_sfx("ui_confirm", -2.5, 0.04)
 		DebugLogger.log_event("ui_modal", { "modal": "run_end", "action": "retry" })
 		visible = false
@@ -85,6 +92,8 @@ func _build_ui() -> void:
 	_title_btn.text = LocaleManager.t("ui.run_end.return_title", "Return to Title")
 	_title_btn.custom_minimum_size = Vector2(280, 44)
 	_title_btn.pressed.connect(func():
+		if Time.get_ticks_msec() - _open_ms < OPEN_GUARD_MS:
+			return
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)
 		DebugLogger.log_event("ui_modal", { "modal": "run_end", "action": "return_title" })
 		visible = false
@@ -130,14 +139,46 @@ func _render() -> void:
 func open_summary(victory: bool, summary: Dictionary) -> void:
 	_last_victory = victory
 	_last_summary = summary.duplicate()
+	_open_ms = Time.get_ticks_msec()
+	_hold_retry_sec = 0.0
 	_render()
 	visible = true
 	DebugLogger.log_event("ui_modal", { "modal": "run_end", "action": "open", "item_id": "victory" if victory else "defeat" })
 	_retry_btn.grab_focus()
 
 
+func _process(delta: float) -> void:
+	if not visible or _retry_btn == null:
+		return
+	var elapsed_ms := Time.get_ticks_msec() - _open_ms
+	if elapsed_ms < OPEN_GUARD_MS:
+		_hold_retry_sec = 0.0
+		return
+	if _retry_btn.has_focus() and Input.is_action_pressed("ui_accept"):
+		_hold_retry_sec += delta
+		var pct := int(clampf(_hold_retry_sec / HOLD_RETRY_DUR, 0.0, 1.0) * 100.0)
+		_retry_btn.text = LocaleManager.tf("ui.run_end.hold_retry_fmt", [InputDeviceTracker.get_prompt("jump"), pct], "Hold %s to Restart (%d%%)")
+		if _hold_retry_sec >= HOLD_RETRY_DUR:
+			_hold_retry_sec = 0.0
+			AudioManager.play_sfx("ui_confirm", -2.5, 0.04)
+			DebugLogger.log_event("ui_modal", { "modal": "run_end", "action": "retry_hold" })
+			visible = false
+			new_run_requested.emit()
+	elif _hold_retry_sec > 0.0:
+		_hold_retry_sec = 0.0
+		_retry_btn.text = LocaleManager.t("ui.run_end.retry", "Reborn — New Run")
+
+
 func _input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if Time.get_ticks_msec() - _open_ms < OPEN_GUARD_MS:
+		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			get_viewport().set_input_as_handled()
+			return
+	if _retry_btn != null and _retry_btn.has_focus() and event.is_action_pressed("ui_accept") and not (event is InputEventMouseButton):
+		# Keyboard/gamepad restart uses hold-to-confirm in _process() to prevent mash-skipping
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)

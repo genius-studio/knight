@@ -9,6 +9,7 @@ var _row: HBoxContainer
 var _close_btn: Button
 var _hint_lbl: Label
 var _first_btn: Button = null
+var _open_ms: int = 0
 
 
 func _ready() -> void:
@@ -223,6 +224,7 @@ func _rebuild_cards() -> void:
 
 
 func open_scroll() -> void:
+	_open_ms = Time.get_ticks_msec()
 	_rebuild_cards()
 	visible = true
 	DebugLogger.log_event("ui_modal", { "modal": "scroll_choice", "action": "open" })
@@ -233,6 +235,10 @@ func open_scroll() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if Time.get_ticks_msec() - _open_ms < 400:
+		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		AudioManager.play_sfx("ui_move", -4.0, 0.0)
 		DebugLogger.log_event("ui_modal", { "modal": "scroll_choice", "action": "cancel" })

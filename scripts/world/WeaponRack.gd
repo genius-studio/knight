@@ -100,7 +100,7 @@ func interact(player: Player) -> void:
 		return
 	_weapon_idx = (_weapon_idx + 1) % pool.size()
 	var w: Dictionary = pool[_weapon_idx]
-	GameState.equip_weapon(String(w["id"]), GameState.current_weapon_affix)
+	GameState.equip_weapon(String(w["id"]), GameState.current_weapon_affix, GameState.current_weapon_tier)
 	AudioManager.play_sfx("weapon_equip", -2.5, 0.05)
 	_refresh_weapon_preview()
 	player.register_interactable(self)
