@@ -44,7 +44,7 @@ func _build_ui() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(540, 440)
+	panel.custom_minimum_size = Vector2(660, 540)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.04, 0.10, 0.16, 0.96)
 	st.border_color = Color(1.0, 0.72, 0.56, 0.9)
@@ -71,7 +71,9 @@ func _build_ui() -> void:
 
 	_stats_lbl = Label.new()
 	_stats_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_stats_lbl.add_theme_font_size_override("font_size", 20)
+	_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_stats_lbl.custom_minimum_size = Vector2(580, 0)
+	_stats_lbl.add_theme_font_size_override("font_size", 19)
 	_stats_lbl.add_theme_color_override("font_color", Color(0.86, 0.96, 0.96))
 	vb.add_child(_stats_lbl)
 
@@ -119,18 +121,38 @@ func _render() -> void:
 		mode_tag = LocaleManager.t("ui.run_end.mode_boss_rush", "Boss Rush")
 	elif GameState.is_daily_run:
 		mode_tag = LocaleManager.tf("ui.run_end.mode_daily_fmt", [GameState.daily_date_str], "Astral Seed • %s")
+	var relic_arr: Array = _last_summary.get("relics", [])
 	var base_stats := LocaleManager.tf("ui.run_end.stats_fmt", [
 		int(_last_summary.get("depth", 1)),
 		int(_last_summary.get("rooms_cleared", 0)),
 		int(_last_summary.get("kills", 0)),
 		int(_last_summary.get("motes_earned", 0)),
 		int(_last_summary.get("bank_motes", 0)),
-		(_last_summary.get("relics", []) as Array).size(),
+		relic_arr.size(),
 	])
+	var secs := int(round(maxf(0.0, float(_last_summary.get("elapsed_sec", GameState.run_elapsed_sec)))))
+	var time_str := "%02d:%02d" % [int(secs / 60), secs % 60]
+	var wid := String(_last_summary.get("weapon_id", GameState.current_weapon_id))
+	var wtier := int(_last_summary.get("weapon_tier", GameState.current_weapon_tier))
+	var wname := LocaleManager.entity_field("weapons", wid, "name", String(_last_summary.get("weapon", wid))) + GameState.get_weapon_tier_suffix(wtier)
+	var r_names: Array[String] = []
+	for r_item in relic_arr:
+		if r_item is Dictionary:
+			var r_dict := r_item as Dictionary
+			var rid := String(r_dict.get("id", ""))
+			r_names.append(LocaleManager.entity_field("relics", rid, "name", String(r_dict.get("name", rid))))
+	var relics_str := " · ".join(r_names) if not r_names.is_empty() else LocaleManager.t("ui.run_end.no_relics", "None")
+	var details := LocaleManager.tf("ui.run_end.details_fmt", [time_str, wname, relics_str], "Time: %s  •  Weapon: %s\nRelics: %s")
 	if _last_victory:
-		_stats_lbl.text = "%s\n%s\n\n%s" % [mode_tag, base_stats, LocaleManager.t("ui.run_end.credits", "Project Knight  •  Created with Godot 4.8\nThank you for playing!")]
+		_stats_lbl.text = "%s\n%s\n\n%s\n\n%s" % [mode_tag, base_stats, details, LocaleManager.t("ui.run_end.credits", "Project Knight  •  Created with Godot 4.8\nThank you for playing!")]
 	else:
-		_stats_lbl.text = "%s\n%s" % [mode_tag, base_stats]
+		var src_id := String(_last_summary.get("last_damage_source", GameState.last_damage_source))
+		var src_clean := src_id.replace("_voltaic", "")
+		var src_name := LocaleManager.entity_field("enemies", src_clean, "name", "")
+		if src_name == "":
+			src_name = LocaleManager.t("ui.run_end.source_" + src_clean, src_clean if src_clean != "" else LocaleManager.t("ui.run_end.source_unknown", "Unknown"))
+		var cause_line := LocaleManager.tf("ui.run_end.defeated_by_fmt", [src_name], "Defeated by: %s")
+		_stats_lbl.text = "%s\n%s\n\n%s\n%s" % [mode_tag, base_stats, cause_line, details]
 	_retry_btn.text = LocaleManager.t("ui.run_end.retry", "Reborn — New Run")
 	_title_btn.text = LocaleManager.t("ui.run_end.return_title", "Return to Title")
 	_hint_lbl.text = InputDeviceTracker.get_modal_hint()

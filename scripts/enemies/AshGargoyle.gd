@@ -106,7 +106,7 @@ func _physics_process(delta: float) -> void:
 				_facing = signf(dx)
 			var target_pos := Vector2(player_ref.global_position.x + (-220.0 * _facing if _pattern_toggle else 0.0), player_ref.global_position.y - 230.0 + sin(_anim_t * 2.2) * 20.0)
 			velocity = velocity.lerp((target_pos - global_position).limit_length(1.0) * _move_speed * spd_f, minf(1.0, delta * 3.8))
-			if _cd_timer <= 0.0 and dist < 680.0:
+			if _cd_timer <= 0.0 and dist < 680.0 and EnemyBase.try_acquire_attack_token(self, 1.45):
 				_pattern_toggle = not _pattern_toggle
 				if absf(dx) < 150.0 and dy > 60.0:
 					_state = State.TELEGRAPH_PLUNGE
@@ -128,6 +128,7 @@ func _physics_process(delta: float) -> void:
 				_telegraph_alpha = 0.0
 				_state = State.HOVER
 				_cd_timer = _attack_cooldown
+				EnemyBase.release_attack_token(self)
 
 		State.TELEGRAPH_PLUNGE:
 			velocity = velocity.lerp(Vector2(0.0, -90.0), minf(1.0, delta * 8.0))
@@ -153,6 +154,7 @@ func _physics_process(delta: float) -> void:
 				_state = State.RECOVER
 				_state_timer = 0.72
 				_cd_timer = _attack_cooldown
+				EnemyBase.release_attack_token(self)
 
 		State.RECOVER:
 			_state_timer -= delta

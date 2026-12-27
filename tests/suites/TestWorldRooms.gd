@@ -20,13 +20,17 @@ static func _test_run_generator(runner: Node) -> void:
 	var d1_pool: Array[String] = ["warden_glade", "mycelium_sanctuary"]
 	for s in range(1, 51):
 		var seq: Array = RunGenerator.generate_run(s * 7919)
-		if seq.size() != 5:
+		if seq.size() != 7:
 			all_valid = false
-		if seq[0] != "sanctuary_start" or seq[2] != "relic_shrine" or not d1_pool.has(String(seq[4])):
+		if seq[0] != "sanctuary_start" or seq[3] != "relic_shrine" or not d1_pool.has(String(seq[6])):
 			all_valid = false
-		d1_bosses[String(seq[4])] = true
-		if seq[1] == seq[3]:
-			no_dupes = false
+		d1_bosses[String(seq[6])] = true
+		var combat_seen: Dictionary = {}
+		for ci in [1, 2, 4, 5]:
+			var cid := String(seq[ci])
+			if combat_seen.has(cid):
+				no_dupes = false
+			combat_seen[cid] = true
 		for rid in seq:
 			if DataLoader.get_room(String(rid)).is_empty():
 				all_valid = false
@@ -35,7 +39,7 @@ static func _test_run_generator(runner: Node) -> void:
 	var a := RunGenerator.generate_run(424242)
 	var b := RunGenerator.generate_run(424242)
 	runner._assert(a == b, "RunGenerator is deterministic for identical seeds")
-	runner._assert(all_valid, "All 50 seeded runs have valid 5-room structure & existing IDs")
+	runner._assert(all_valid, "All 50 seeded runs have valid 7-room structure & existing IDs")
 	runner._assert(no_dupes, "All 50 seeded runs avoid duplicate combat rooms")
 	runner._assert(d1_bosses.size() == 2, "Depth 1 50 seeds draw BOTH bosses (warden_glade & mycelium_sanctuary)")
 

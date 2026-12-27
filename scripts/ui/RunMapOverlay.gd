@@ -25,7 +25,7 @@ func _ready() -> void:
 
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.custom_minimum_size = Vector2(920, 420)
+	panel.custom_minimum_size = Vector2(1060, 440)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.025, 0.06, 0.11, 0.94)
 	st.border_color = Color(0.86, 0.74, 0.46, 0.88)
@@ -41,7 +41,7 @@ func _ready() -> void:
 	center.add_child(panel)
 
 	_canvas = MapCanvas.new()
-	_canvas.custom_minimum_size = Vector2(864, 376)
+	_canvas.custom_minimum_size = Vector2(1004, 396)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(_canvas)
 	InputDeviceTracker.device_changed.connect(func(_d):
@@ -125,25 +125,26 @@ class MapCanvas extends Control:
 			var lcol := Color(0.48, 0.96, 0.84, 0.88) if passed else Color(0.42, 0.54, 0.62, 0.48)
 			draw_line(Vector2(x1 + 26.0, node_y), Vector2(x2 - 26.0, node_y), lcol, 3.0 if passed else 2.0)
 
-		# Dotted alternate branch preview for upcoming combat rooms
+		# Dotted alternate branch preview for upcoming combat & boss rooms
 		for i in range(n):
 			if i <= GameState.room_index:
 				continue
 			var rid := String(rooms[i])
 			var rdata := DataLoader.get_room(rid)
 			var rtype := String(rdata.get("type", "combat"))
-			if rtype != "combat":
+			if rtype != "combat" and rtype != "boss":
 				continue
 			var biome := String(rdata.get("biome", "glimmerwood"))
-			var alt := RunGenerator.pick_alternate_combat_room(GameState.run_seed + i * 17, biome, rooms)
+			var alt := RunGenerator.pick_alternate_boss_room(biome, rid) if rtype == "boss" else RunGenerator.pick_alternate_combat_room(GameState.run_seed + i * 17, biome, rooms)
 			if alt != "":
 				var cx := margin_x + float(i) * step
 				var prev_x := margin_x + float(i - 1) * step
-				var alt_y := node_y + 56.0
-				draw_dashed_line(Vector2(prev_x + 20.0, node_y + 18.0), Vector2(cx - 18.0, alt_y), Color(0.62, 0.78, 0.94, 0.45), 1.6, 5.0)
-				draw_circle(Vector2(cx, alt_y), 12.0, Color(0.10, 0.16, 0.24, 0.85))
-				draw_arc(Vector2(cx, alt_y), 12.0, 0.0, TAU, 20, Color(0.62, 0.78, 0.94, 0.55), 1.5, true)
-				draw_string(font, Vector2(cx - 64.0, alt_y + 28.0), LocaleManager.t("ui.map.branch_hint", "Alt") + ": " + LocaleManager.room_name(alt, alt), HORIZONTAL_ALIGNMENT_CENTER, 128.0, 11, Color(0.66, 0.80, 0.92, 0.72))
+				var alt_y := node_y + 74.0
+				var alt_col := Color(1.0, 0.56, 0.52, 0.52) if rtype == "boss" else Color(0.62, 0.78, 0.94, 0.45)
+				draw_dashed_line(Vector2(prev_x + 20.0, node_y + 18.0), Vector2(cx - 18.0, alt_y), alt_col, 1.6, 5.0)
+				draw_circle(Vector2(cx, alt_y), 11.0, Color(0.10, 0.16, 0.24, 0.85))
+				draw_arc(Vector2(cx, alt_y), 11.0, 0.0, TAU, 20, alt_col, 1.5, true)
+				draw_string(font, Vector2(cx - 64.0, alt_y + 24.0), LocaleManager.t("ui.map.branch_hint", "Alt") + ": " + LocaleManager.room_name(alt, alt), HORIZONTAL_ALIGNMENT_CENTER, 128.0, 10, Color(alt_col.r, alt_col.g, alt_col.b, 0.86))
 
 		# Main nodes
 		for i in range(n):
@@ -154,9 +155,18 @@ class MapCanvas extends Control:
 			var is_cur := (i == GameState.room_index)
 			var is_visited := GameState.visited_rooms.has("%d:%d" % [GameState.depth, i])
 
+			var enc_mode := RunGenerator.get_room_encounter_mode(i, rtype)
 			var ncol := Color(0.55, 0.92, 0.98)
 			var tag := LocaleManager.t("ui.map.room_combat", "Combat")
 			var glyph := "⚔"
+			if enc_mode == "wave":
+				ncol = Color(1.0, 0.78, 0.36)
+				tag = LocaleManager.t("ui.map.room_wave", "Wave")
+				glyph = "≋"
+			elif enc_mode == "elite":
+				ncol = Color(1.0, 0.52, 0.78)
+				tag = LocaleManager.t("ui.map.room_elite", "Elite")
+				glyph = "★"
 			match rtype:
 				"sanctuary":
 					ncol = Color(0.45, 0.98, 0.78)
@@ -191,7 +201,7 @@ class MapCanvas extends Control:
 			draw_string(font, Vector2(cx - 56.0, node_y + 58.0), tag, HORIZONTAL_ALIGNMENT_CENTER, 112.0, 11, Color(ncol.r, ncol.g, ncol.b, 0.78))
 
 		# Bottom Current Room Position Bar
-		var bar_y := 314.0
+		var bar_y := 334.0
 		var bar_w := w - 200.0
 		var bar_x := 100.0
 		draw_string(font, Vector2(0, bar_y - 14.0), LocaleManager.t("ui.map.room_pos", "Current Room Position"), HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color(0.76, 0.86, 0.92, 0.82))

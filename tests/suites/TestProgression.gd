@@ -14,8 +14,11 @@ static func _test_phase2_and_3(runner: Node) -> void:
 	var d2_same := RunGenerator.generate_run(999, [], 2)
 	var d2_pool: Array[String] = ["mirror_sanctum", "prism_cathedral"]
 	runner._assert(d2 == d2_same, "Depth 2 Conservatory generation is deterministic for identical seed")
-	runner._assert(d2.size() == 5 and d2[0] == "conservatory_foyer" and d2[2] == "moonlit_reliquary" and d2_pool.has(String(d2[4])), "Depth 2 has valid Conservatory structure")
-	runner._assert(d2[1] != d2[3] and String(DataLoader.get_room(String(d2[1])).get("biome", "")) == "conservatory" and String(DataLoader.get_room(String(d2[3])).get("biome", "")) == "conservatory", "Depth 2 shuffles distinct Conservatory combat rooms")
+	runner._assert(d2.size() == 7 and d2[0] == "conservatory_foyer" and d2[3] == "moonlit_reliquary" and d2_pool.has(String(d2[6])), "Depth 2 has valid 7-room Conservatory structure")
+	var d2_c_set: Dictionary = {}
+	for ci in [1, 2, 4, 5]:
+		d2_c_set[String(d2[ci])] = true
+	runner._assert(d2_c_set.size() == 4 and String(DataLoader.get_room(String(d2[1])).get("biome", "")) == "conservatory" and String(DataLoader.get_room(String(d2[5])).get("biome", "")) == "conservatory", "Depth 2 shuffles 4 distinct Conservatory combat rooms")
 	runner._assert(DataLoader.rooms.size() >= 15, "At least 15 room templates defined (%d)" % DataLoader.rooms.size())
 	runner._assert(DataLoader.get_rooms_by_biome_and_type("glimmerwood", "combat").size() >= 5, "Glimmerwood combat pool expanded (>= 5)")
 	runner._assert(DataLoader.get_rooms_by_biome_and_type("conservatory", "combat").size() >= 4, "Conservatory combat pool expanded (>= 4)")
@@ -506,8 +509,11 @@ static func _test_phase4_packaging(runner: Node) -> void:
 
 	var d3 := RunGenerator.generate_run(999, [], 3)
 	var d3_pool: Array[String] = ["sovereign_throne", "eclipse_altar"]
-	runner._assert(d3.size() == 5 and d3[0] == "spire_vestibule" and d3[2] == "astral_reliquary" and d3_pool.has(String(d3[4])), "Depth 3 generates Ashen Spire 5-room sequence")
-	runner._assert(d3[1] != d3[3] and String(DataLoader.get_room(String(d3[1])).get("biome", "")) == "ashen_spire" and String(DataLoader.get_room(String(d3[3])).get("biome", "")) == "ashen_spire", "Depth 3 shuffles distinct Ashen Spire combat rooms")
+	runner._assert(d3.size() == 7 and d3[0] == "spire_vestibule" and d3[3] == "astral_reliquary" and d3_pool.has(String(d3[6])), "Depth 3 generates Ashen Spire 7-room sequence")
+	var d3_c_set: Dictionary = {}
+	for ci in [1, 2, 4, 5]:
+		d3_c_set[String(d3[ci])] = true
+	runner._assert(d3_c_set.size() == 4 and String(DataLoader.get_room(String(d3[1])).get("biome", "")) == "ashen_spire" and String(DataLoader.get_room(String(d3[5])).get("biome", "")) == "ashen_spire", "Depth 3 shuffles 4 distinct Ashen Spire combat rooms")
 
 	var sov := AstralSovereign.new()
 	runner.add_child(sov)
@@ -777,8 +783,8 @@ static func _test_phase4_packaging(runner: Node) -> void:
 	var d2_seen: Dictionary = {}
 	var d3_seen: Dictionary = {}
 	for sd in range(1, 51):
-		d2_seen[String(RunGenerator.generate_run(sd * 3571, [], 2)[4])] = true
-		d3_seen[String(RunGenerator.generate_run(sd * 5381, [], 3)[4])] = true
+		d2_seen[String(RunGenerator.generate_run(sd * 3571, [], 2)[6])] = true
+		d3_seen[String(RunGenerator.generate_run(sd * 5381, [], 3)[6])] = true
 	runner._assert(d2_seen.size() == 2 and d3_seen.size() == 2, "50 seeds cover both Conservatory & Ashen Spire bosses")
 
 	# New 3 full bosses

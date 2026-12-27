@@ -26,7 +26,7 @@ func setup(
 	combo_idx: int = 0,
 	is_shockwave: bool = false,
 	weapon_id: String = "luminous_nail",
-	accent_color: Color = Color(0.76, 0.94, 0.98, 0.92),
+	accent_color: Color = Color(0.76, 0.94, 0.98, 0.96),
 	synergy_tint: Color = Color(0.0, 0.0, 0.0, 0.0)
 ) -> void:
 	_is_shockwave = is_shockwave
@@ -50,27 +50,27 @@ func setup(
 				_radius_y = 98.0
 				_start_angle = -PI * 0.95
 				_end_angle = -PI * 0.05
-				_thickness = 24.0
+				_thickness = 29.0
 			"down":
 				_radius_x = 84.0
 				_radius_y = 98.0
 				_start_angle = PI * 0.08
 				_end_angle = PI * 0.92
-				_thickness = 26.0
+				_thickness = 31.0
 			_:
 				if combo_idx == 2:
 					_radius_x = 148.0
 					_radius_y = 82.0
-					_thickness = 34.0
+					_thickness = 38.0
 					_duration = 0.18
 				elif combo_idx == 1:
 					_radius_x = 118.0
 					_radius_y = 64.0
-					_thickness = 25.0
+					_thickness = 31.0
 				else:
 					_radius_x = 114.0
 					_radius_y = 60.0
-					_thickness = 23.0
+					_thickness = 28.0
 				if _facing >= 0.0:
 					_start_angle = -1.25
 					_end_angle = 1.2

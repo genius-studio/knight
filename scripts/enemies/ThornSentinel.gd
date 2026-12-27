@@ -107,7 +107,7 @@ func _physics_process(delta: float) -> void:
 				_guard_patrol_ledge()
 				if can_detect_player(_detect_range) and absf(dx) > 16.0:
 					_facing = signf(dx)
-					if dist < _attack_range and _cd_timer <= 0.0 and absf(player_ref.global_position.y - global_position.y) < 120.0:
+					if dist < _attack_range and _cd_timer <= 0.0 and absf(player_ref.global_position.y - global_position.y) < 120.0 and EnemyBase.try_acquire_attack_token(self, 1.45):
 						_state = State.TELEGRAPH
 						_state_timer = _telegraph_time
 						AudioManager.play_sfx("telegraph_heavy", -4.5, 0.06)
@@ -137,6 +137,7 @@ func _physics_process(delta: float) -> void:
 					_state = State.RECOVER
 					_state_timer = 0.55
 					_cd_timer = _attack_cooldown
+					EnemyBase.release_attack_token(self)
 
 			State.RECOVER:
 				velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)

@@ -36,6 +36,7 @@ func _ready() -> void:
 	TestMilestones._test_stage2_combat_integrity(self)
 	TestMilestones._test_stages_3_4_5_polish(self)
 	TestMilestones._test_assessment_p1_p2_and_boss_bot(self)
+	TestMilestones._test_phase3_content_and_ui_polish(self)
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	AudioManager.prepare_for_quit()

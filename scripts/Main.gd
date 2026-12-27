@@ -31,6 +31,9 @@ var _current_pedestal: RelicPedestal = null
 var _current_scroll_ped: ScrollPedestal = null
 var _enemies_remaining: int = 0
 var _room_cleared: bool = false
+var _pending_wave2_defs: Array = []
+var _current_encounter_mode: String = "normal"
+var _current_room_data: Dictionary = {}
 var _in_title: bool = true
 var _fade_rect: ColorRect
 var _transitioning: bool = false
@@ -487,7 +490,9 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 			GameState.add_motes((m as SpiritMote).value)
 			m.queue_free()
 
+	var enc_mode := "normal" if GameState.is_boss_rush else RunGenerator.get_room_encounter_mode(idx, room_type)
 	var built := RoomBuilder.build_room(room_data, GameState.depth, _world_root, _fx_container, _player, {
+		"encounter_mode": enc_mode,
 		"on_enemy_defeated": _on_enemy_defeated,
 		"on_portal_entered": _on_portal_entered,
 		"branch_options": branch_options,
@@ -502,6 +507,9 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 		"on_gamble_prompt_requested": _on_gamble_prompt_requested,
 		"on_lore_read": func(lore_id: String): _hud.show_lore(lore_id),
 	})
+	_current_encounter_mode = String(built.get("encounter_mode", enc_mode))
+	_current_room_data = room_data
+	_pending_wave2_defs = (built.get("wave2_defs", []) as Array).duplicate(true)
 
 	# Adaptive Ori-style orchestral BGM crossfade + combat stem layer
 	if room_biome == "ashen_spire" and room_type != "boss":
@@ -575,6 +583,30 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 	if enemy != null and (enemy.elite_affix != "" or BP_DROP_IDS.has(enemy.enemy_id)):
 		GameState.grant_next_blueprint()
 	_enemies_remaining = maxi(0, _enemies_remaining - 1)
+	if _enemies_remaining == 0 and not _pending_wave2_defs.is_empty():
+		var spawned := 0
+		var wave_defs := _pending_wave2_defs.duplicate(true)
+		_pending_wave2_defs.clear()
+		for w_def in wave_defs:
+			var w_pos := RoomBuilder.resolve_pos(w_def, _current_room_data)
+			var w_en := RoomBuilder.spawn_enemy_instance(
+				String(w_def.get("type", "")),
+				w_pos,
+				GameState.depth,
+				_world_root,
+				_fx_container,
+				_player,
+				_on_enemy_defeated,
+				String(w_def.get("elite_affix", ""))
+			)
+			if w_en != null:
+				spawned += 1
+				PlayerVFX.spawn_ring_burst(_fx_container, w_pos + Vector2(0.0, -40.0), Color(1.0, 0.52, 0.36, 0.92), 96.0)
+		if spawned > 0:
+			_enemies_remaining = spawned
+			AudioManager.play_sfx("telegraph_boss", -2.5, 0.08)
+			_hud.show_alert(LocaleManager.t("ui.hud.wave2_alert", "✦ WAVE 2 — REINFORCEMENTS!"))
+			return
 	if _enemies_remaining == 0 and not _room_cleared:
 		_room_cleared = true
 		GameState.set_room_combat_state(false)
@@ -593,8 +625,18 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 				unlocked_any = true
 		if unlocked_any and rtype != "boss":
 			AudioManager.play_sfx("relic_select", -3.5, 0.05)
-		# Spawning a bonus Relic Pedestal & unlocking next Ascension after clearing a Boss!
+		if _current_encounter_mode == "elite" and rtype == "combat":
+			var sped := ScrollPedestal.new()
+			var floor_y := float(_current_room_data.get("floor_y", 860.0))
+			sped.position = Vector2(clampf(_player.global_position.x + 120.0, 260.0, _current_room_width - 260.0), floor_y)
+			sped.scroll_opened.connect(_on_scroll_opened)
+			_world_root.add_child(sped)
+			_hud.show_alert(LocaleManager.t("ui.hud.elite_cleared", "✦ ELITE CLEARED — BONUS SCROLL!"))
+		# Clear remaining curse on solo Boss defeat so cursed chest into boss is never unwinnable
 		if rtype == "boss":
+			if GameState.curse_remaining > 0:
+				GameState.curse_remaining = 0
+				GameState.curse_changed.emit(0)
 			if enemy != null:
 				GameState.record_boss_defeat(enemy.enemy_id)
 			if _companion_pet != null:

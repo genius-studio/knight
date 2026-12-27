@@ -478,9 +478,19 @@ func _make_slider_row(min_v: float, max_v: float, initial: float, cb: Callable) 
 	sl.step = 0.05
 	sl.value = initial
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sl.value_changed.connect(cb)
+	var val_lbl := Label.new()
+	val_lbl.custom_minimum_size = Vector2(54, 0)
+	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val_lbl.add_theme_font_size_override("font_size", 14)
+	val_lbl.add_theme_color_override("font_color", Color(0.86, 0.96, 0.98, 0.92))
+	val_lbl.text = "%d%%" % int(round(initial * 100.0))
+	sl.value_changed.connect(func(v: float):
+		val_lbl.text = "%d%%" % int(round(v * 100.0))
+		cb.call(v)
+	)
 	row.add_child(sl)
-	return { "row": row, "label": lbl }
+	row.add_child(val_lbl)
+	return { "row": row, "label": lbl, "val_label": val_lbl }
 
 
 func _update_tab_state() -> void:

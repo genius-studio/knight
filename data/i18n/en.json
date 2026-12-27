@@ -11,6 +11,8 @@
       "act_3": "Act III · Ashen Spire",
       "room_sanctuary": "Sanctuary",
       "room_combat": "Combat",
+      "room_wave": "Wave ×2",
+      "room_elite": "Elite",
       "room_relic": "Shrine",
       "room_boss": "Boss",
       "you_are_here": "YOU ARE HERE",
@@ -61,7 +63,9 @@
         "p": "P",
         "v": "V"
       },
-      "pet_unlocked_fmt": "✦ Companion Unlocked: %s"
+      "pet_unlocked_fmt": "✦ Companion Unlocked: %s",
+      "wave2_alert": "✦ WAVE 2 — REINFORCEMENTS!",
+      "elite_cleared": "✦ ELITE CLEARED — BONUS SCROLL!"
     },
     "pause": {
       "title": "PAUSED",
@@ -237,7 +241,14 @@
       "mode_standard": "Standard Run",
       "mode_boss_rush": "Boss Rush Mode",
       "credits": "Project Knight  •  Created with Godot 4.8\nThank you for playing!",
-      "mode_daily_fmt": "Astral Seed • %s"
+      "mode_daily_fmt": "Astral Seed • %s",
+      "details_fmt": "Time: %s  •  Weapon: %s\nRelics: %s",
+      "defeated_by_fmt": "Defeated by: %s",
+      "no_relics": "None",
+      "source_crystal_hazard": "Crystal Spikes",
+      "source_flame_vent": "Flame Vent",
+      "source_enemy_projectile": "Enemy Projectile",
+      "source_unknown": "Unknown"
     },
     "pause_confirm": {
       "title_restart": "Restart Run?",

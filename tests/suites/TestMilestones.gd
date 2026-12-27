@@ -991,3 +991,90 @@ static func _test_assessment_p1_p2_and_boss_bot(runner: Node) -> void:
 	var as_res := _simulate_boss_face_tank(runner, AstralSovereign.new(), "astral_sovereign", 3, 6, 2, 45.0)
 	print("    Bot vs AstralSovereign: t=%.1fs boss=%.0f/%.0f player_hp=%.0f dmg_taken=%.0f dead=%s" % [as_res["elapsed"], as_res["boss_hp"], as_res["boss_max_hp"], as_res["player_hp"], as_res["dmg_taken"], str(as_res["player_dead"])])
 	runner._assert(bool(as_res["player_dead"]) and not bool(as_res["boss_dead"]), "Boss-Bot Gate: Act 3 AstralSovereign defeats face-tanking bot (t=%.1fs, boss_hp=%.0f/%.0f)" % [as_res["elapsed"], as_res["boss_hp"], as_res["boss_max_hp"]])
+
+
+static func _test_phase3_content_and_ui_polish(runner: Node) -> void:
+	print("[32] Phase 3 Content & Pacing: 7-Room Acts, Waves, Elites, Attack Tokens & UI Polish")
+	# 1. RunGenerator 7-room structure & encounter modes
+	runner._assert(RunGenerator.EXPECTED_RUN_LENGTH == 7, "P3: EXPECTED_RUN_LENGTH is 7")
+	runner._assert(RunGenerator.get_room_encounter_mode(1, "combat") == "normal", "P3: slot 1 combat is normal")
+	runner._assert(RunGenerator.get_room_encounter_mode(2, "combat") == "wave", "P3: slot 2 combat is wave")
+	runner._assert(RunGenerator.get_room_encounter_mode(4, "combat") == "elite", "P3: slot 4 combat is elite")
+	runner._assert(RunGenerator.get_room_encounter_mode(2, "relic") == "normal", "P3: non-combat stays normal")
+
+	# 2. RoomBuilder wave & elite modes
+	var w_root := Node2D.new()
+	var fx_box := Node2D.new()
+	var pl := Player.new()
+	runner.add_child(w_root)
+	runner.add_child(fx_box)
+	runner.add_child(pl)
+	var sample_room := DataLoader.get_room("mossy_canopy")
+	var built_wave := RoomBuilder.build_room(sample_room, 1, w_root, fx_box, pl, { "encounter_mode": "wave" })
+	var w2_defs: Array = built_wave.get("wave2_defs", [])
+	runner._assert(not w2_defs.is_empty() and String(built_wave.get("encounter_mode", "")) == "wave", "P3: RoomBuilder wave mode returns Wave 2 reinforcement defs (%d)" % w2_defs.size())
+	var built_elite := RoomBuilder.build_room(sample_room, 1, w_root, fx_box, pl, { "encounter_mode": "elite" })
+	var elites_found := 0
+	for ch in w_root.get_children():
+		if ch is EnemyBase and (ch as EnemyBase).elite_affix != "":
+			elites_found += 1
+	runner._assert(elites_found >= 1 and String(built_elite.get("encounter_mode", "")) == "elite", "P3: RoomBuilder elite mode promotes >=1 elite (%d)" % elites_found)
+	w_root.queue_free()
+	fx_box.queue_free()
+	pl.queue_free()
+
+	# 3. All 8 newly gated enemies wire try_acquire_attack_token
+	var token_enemies: Array[String] = [
+		"SporeWisp", "CrystalWeaver", "PlagueBomber", "RuneSentinel",
+		"AetherJelly", "AshGargoyle", "EmberJuggernaut", "ThornSentinel",
+	]
+	var all_gated := true
+	for ename in token_enemies:
+		var src := FileAccess.get_file_as_string("res://scripts/enemies/%s.gd" % ename)
+		if not src.contains("try_acquire_attack_token"):
+			all_gated = false
+			printerr("    Missing attack token gate: %s" % ename)
+	runner._assert(all_gated, "P3: All 8 newly gated enemies acquire/release attack tokens")
+
+	# 4. RunEndUI renders duration, weapon, relics & localized defeat cause
+	var reui := RunEndUI.new()
+	runner.add_child(reui)
+	reui.open_summary(false, {
+		"depth": 2,
+		"rooms_cleared": 6,
+		"kills": 18,
+		"motes_earned": 120,
+		"bank_motes": 340,
+		"elapsed_sec": 185.0,
+		"weapon_id": "moonlight_blade",
+		"weapon_tier": 2,
+		"relics": [{ "id": "glass_spark", "name": "Glass Spark" }],
+		"last_damage_source": "root_warden",
+	})
+	var rtxt := reui._stats_lbl.text
+	runner._assert(rtxt.contains("03:05") and rtxt.contains("++") and not rtxt.contains("unknown"), "P3: RunEndUI displays duration (03:05), weapon tier (++), and real defeat source")
+	reui.queue_free()
+
+	# 5. CodexUI Tab 0 renders HFlowContainer badge grids
+	var cui := CodexUI.new()
+	runner.add_child(cui)
+	cui.open_codex()
+	var flow_count := 0
+	for ch in cui._content.get_children():
+		if ch is HFlowContainer:
+			flow_count += 1
+	runner._assert(flow_count >= 3, "P3: CodexUI Tab 0 renders >=3 HFlowContainer badge grids (%d)" % flow_count)
+	cui.queue_free()
+
+	# 6. PauseUI slider rows include live numeric value labels
+	var pui := PauseUI.new()
+	runner.add_child(pui)
+	var srow := pui._make_slider_row(0.0, 1.0, 0.85, func(_v: float): pass)
+	var vlbl := srow.get("val_label", null) as Label
+	runner._assert(vlbl != null and vlbl.text == "85%", "P3: PauseUI slider row displays live numeric percentage (85%%)")
+	(srow["row"] as Control).queue_free()
+	pui.queue_free()
+
+	# 7. Main.gd clears remaining curse on solo Boss defeat
+	var main_src := FileAccess.get_file_as_string("res://scripts/Main.gd")
+	runner._assert(main_src.contains("GameState.curse_remaining = 0"), "P3: Main clears remaining curse on boss defeat")

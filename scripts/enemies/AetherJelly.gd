@@ -101,7 +101,7 @@ func _physics_process(delta: float) -> void:
 		var desired := Vector2(sin(_anim_t * 1.1) * 38.0, cos(_anim_t * 2.0) * 44.0)
 		if dist < 680.0 and not _charging:
 			desired += to_p.normalized() * _move_speed * 0.72
-			if _cd_timer <= 0.0 and dist < 340.0:
+			if _cd_timer <= 0.0 and dist < 340.0 and EnemyBase.try_acquire_attack_token(self, 1.45):
 				_charging = true
 				_charge_timer = _telegraph_time
 				_telegraph_color = Color(0.42, 0.98, 0.92, 1.0)
@@ -117,6 +117,7 @@ func _physics_process(delta: float) -> void:
 				_pulse_ring_hit = false
 				_drop_lantern_orbs()
 				_cd_timer = _attack_cooldown
+				EnemyBase.release_attack_token(self)
 		velocity = velocity.lerp(desired * spd_f, minf(1.0, delta * 3.6))
 	else:
 		velocity = Vector2(sin(_anim_t * 0.9) * 30.0, cos(_anim_t * 1.6) * 24.0)

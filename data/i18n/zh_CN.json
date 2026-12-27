@@ -11,6 +11,8 @@
       "act_3": "第三章 · 烬光圣殿",
       "room_sanctuary": "圣所",
       "room_combat": "战斗",
+      "room_wave": "双波",
+      "room_elite": "精英",
       "room_relic": "神庙",
       "room_boss": "首领",
       "you_are_here": "当前位置",
@@ -61,7 +63,9 @@
         "p": "洞",
         "v": "泉"
       },
-      "pet_unlocked_fmt": "✦ 解锁观赏伙伴：%s"
+      "pet_unlocked_fmt": "✦ 解锁观赏伙伴：%s",
+      "wave2_alert": "✦ 第 2 波援军来袭！",
+      "elite_cleared": "✦ 精英房通关 — 获得额外卷轴！"
     },
     "pause": {
       "title": "已暂停",
@@ -237,7 +241,14 @@
       "mode_standard": "标准冒险",
       "mode_boss_rush": "首领连战",
       "credits": "Project Knight  •  基于 Godot 4.8 制作\n感谢你的游玩！",
-      "mode_daily_fmt": "星历试炼 • %s"
+      "mode_daily_fmt": "星历试炼 • %s",
+      "details_fmt": "耗时：%s  •  武器：%s\n遗物：%s",
+      "defeated_by_fmt": "击败来源：%s",
+      "no_relics": "无",
+      "source_crystal_hazard": "晶体尖刺",
+      "source_flame_vent": "烈焰喷口",
+      "source_enemy_projectile": "敌方弹幕",
+      "source_unknown": "未知"
     },
     "pause_confirm": {
       "title_restart": "确认重新开始？",

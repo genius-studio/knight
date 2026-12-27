@@ -88,7 +88,7 @@ func _physics_process(delta: float) -> void:
 					velocity.x = lerpf(velocity.x, -_facing * _move_speed * spd_f, minf(1.0, delta * 5.0))
 			else:
 				velocity.x = move_toward(velocity.x, 0.0, 820.0 * delta)
-			if dist < 660.0 and _cd_timer <= 0.0:
+			if dist < 660.0 and _cd_timer <= 0.0 and EnemyBase.try_acquire_attack_token(self, 1.45):
 				_state = State.TELEGRAPH
 				_state_timer = _telegraph_time
 				_telegraph_color = Color(0.56, 1.0, 0.36, 1.0)
@@ -111,6 +111,7 @@ func _physics_process(delta: float) -> void:
 				_state = State.RECOVER
 				_state_timer = 0.45
 				_cd_timer = _attack_cooldown
+				EnemyBase.release_attack_token(self)
 
 		State.RECOVER:
 			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)

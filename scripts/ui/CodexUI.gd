@@ -47,7 +47,7 @@ func _build_ui() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(720, 520)
+	panel.custom_minimum_size = Vector2(860, 620)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.035, 0.08, 0.14, 0.96)
 	st.border_color = Color(0.84, 0.72, 0.44, 0.90)
@@ -145,6 +145,52 @@ func _restore_focus(prefer_first: bool = false) -> void:
 			call_deferred("_ensure_row_visible", target_row)
 
 
+func _add_codex_badge_grid(category: String, items: Array, discovered: Dictionary) -> void:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 8)
+	flow.add_theme_constant_override("v_separation", 6)
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for item_v in items:
+		if not (item_v is Dictionary):
+			continue
+		var item := item_v as Dictionary
+		var item_id := String(item.get("id", ""))
+		var found := discovered.has(item_id)
+		var pill := PanelContainer.new()
+		var pst := StyleBoxFlat.new()
+		var border_col := Color(0.28, 0.34, 0.40, 0.55)
+		if found:
+			if category == "relics":
+				border_col = GameState.get_rarity_color(String(item.get("rarity", "common")))
+			elif category == "weapons":
+				border_col = Color(String(item.get("color", "#ffe27a")))
+			else:
+				border_col = Color(0.98, 0.56, 0.62, 0.88)
+		pst.bg_color = Color(0.05, 0.12, 0.20, 0.92) if found else Color(0.03, 0.06, 0.10, 0.72)
+		pst.border_color = border_col
+		pst.set_border_width_all(1)
+		pst.set_corner_radius_all(6)
+		pst.content_margin_left = 10
+		pst.content_margin_right = 10
+		pst.content_margin_top = 4
+		pst.content_margin_bottom = 4
+		pill.add_theme_stylebox_override("panel", pst)
+		var lbl := Label.new()
+		lbl.add_theme_font_size_override("font_size", 13)
+		if found:
+			lbl.text = LocaleManager.entity_field(category, item_id, "name", String(item.get("name", item_id)))
+			lbl.add_theme_color_override("font_color", border_col.lightened(0.28))
+			var desc := LocaleManager.entity_field(category, item_id, "desc", String(item.get("description", "")))
+			if desc != "":
+				pill.tooltip_text = "%s\n%s" % [lbl.text, desc]
+		else:
+			lbl.text = "???"
+			lbl.add_theme_color_override("font_color", Color(0.46, 0.52, 0.58, 0.76))
+		pill.add_child(lbl)
+		flow.add_child(pill)
+	_content.add_child(flow)
+
+
 func _ensure_row_visible(row: Control) -> void:
 	if _scroll != null and is_instance_valid(_scroll) and row != null and is_instance_valid(row) and _scroll.is_ancestor_of(row):
 		_scroll.ensure_control_visible(row)
@@ -240,8 +286,14 @@ func _refresh() -> void:
 
 	if _active_tab == 0:
 		_add_info_line(LocaleManager.tf("ui.codex.relics_fmt", [GameState.discovered_relics.size(), DataLoader.relics.size()]), Color("#64f8ff"))
+		_add_codex_badge_grid("relics", DataLoader.relics, GameState.discovered_relics)
 		_add_info_line(LocaleManager.tf("ui.codex.weapons_fmt", [GameState.discovered_weapons.size(), DataLoader.weapons.size()]), Color("#ffe27a"))
+		_add_codex_badge_grid("weapons", DataLoader.weapons, GameState.discovered_weapons)
 		_add_info_line(LocaleManager.tf("ui.codex.enemies_fmt", [GameState.discovered_enemies.size(), DataLoader.enemies.size()]), Color("#ff8899"))
+		var enemy_list: Array = []
+		for eid in DataLoader.enemies.keys():
+			enemy_list.append(DataLoader.enemies[eid])
+		_add_codex_badge_grid("enemies", enemy_list, GameState.discovered_enemies)
 		_add_info_line(LocaleManager.tf("ui.codex.lore_fmt", [GameState.discovered_lore.size(), 4]), Color("#c9aaff"))
 		_add_info_line(LocaleManager.tf("ui.codex.stats_fmt", [GameState.best_depth, GameState.best_streak, GameState.total_kills]), Color(0.90, 0.94, 0.92))
 		for lid in ["lore_sanctuary", "lore_conservatory", "lore_reliquary", "lore_ashen_spire"]:

@@ -302,71 +302,22 @@ static func build_room(
 
 	# Enemies
 	var enemy_nodes: Array[EnemyBase] = []
+	var on_defeated_cb: Callable = callbacks.get("on_enemy_defeated", Callable())
 	for e_def in room_data.get("enemies", []):
 		var e_type := String(e_def["type"])
-		var cfg := DataLoader.get_enemy(e_type)
-		if cfg.is_empty():
-			continue
-		var enemy: EnemyBase
-		match e_type:
-			"bramble_stalker":
-				enemy = BrambleStalker.new()
-			"spore_wisp":
-				enemy = SporeWisp.new()
-			"thorn_sentinel":
-				enemy = ThornSentinel.new()
-			"vine_hopper":
-				enemy = VineHopper.new()
-			"hollowed_stag":
-				enemy = HollowedStag.new()
-			"mirror_warden":
-				enemy = MirrorWarden.new()
-			"astral_sovereign":
-				enemy = AstralSovereign.new()
-			"shade_assassin":
-				enemy = ShadeAssassin.new()
-			"crystal_weaver":
-				enemy = CrystalWeaver.new()
-			"ember_juggernaut":
-				enemy = EmberJuggernaut.new()
-			"gale_harpy":
-				enemy = GaleHarpy.new()
-			"aether_jelly":
-				enemy = AetherJelly.new()
-			"ash_gargoyle":
-				enemy = AshGargoyle.new()
-			"thorn_crawler":
-				enemy = ThornCrawler.new()
-			"mycelium_matriarch":
-				enemy = MyceliumMatriarch.new()
-			"prism_seraph":
-				enemy = PrismSeraph.new()
-			"eclipse_sol", "eclipse_umbra":
-				enemy = EclipseTwin.new()
-			"moss_colossus":
-				enemy = MossColossus.new()
-			"void_reaver":
-				enemy = VoidReaver.new()
-			"frost_lancer":
-				enemy = FrostLancer.new()
-			"plague_bomber":
-				enemy = PlagueBomber.new()
-			"rune_sentinel":
-				enemy = RuneSentinel.new()
-			"root_warden":
-				enemy = RootWarden.new()
-			_:
-				continue
-		enemy.position = resolve_pos(e_def, room_data)
-		enemy.player_ref = player
-		enemy.fx_container = fx_container
-		enemy.apply_config(cfg, depth)
-		if e_type == "hollowed_stag":
-			enemy.apply_elite_affix(ELITE_AFFIXES[absi(rng.randi()) % ELITE_AFFIXES.size()])
-		if callbacks.has("on_enemy_defeated"):
-			enemy.enemy_defeated.connect(callbacks["on_enemy_defeated"])
-		world_root.add_child(enemy)
-		enemy_nodes.append(enemy)
+		var affix_id := ELITE_AFFIXES[absi(rng.randi()) % ELITE_AFFIXES.size()] if e_type == "hollowed_stag" else ""
+		var enemy := spawn_enemy_instance(
+			e_type,
+			resolve_pos(e_def, room_data),
+			depth,
+			world_root,
+			fx_container,
+			player,
+			on_defeated_cb,
+			affix_id
+		)
+		if enemy != null:
+			enemy_nodes.append(enemy)
 
 	# Link Eclipse Twin dual-boss partners for combined HP bar & Phase 2 frenzy!
 	var twin_nodes: Array[EclipseTwin] = []
@@ -378,25 +329,65 @@ static func build_room(
 		twin_nodes[1].partner = twin_nodes[0]
 		twin_nodes[0]._emit_combined_boss_bar()
 
-	# Promote one combat room foe into an Elite with a random aura affix (Depth 2+ or trial rooms)
+	# Encounter mode: normal / wave (2-wave ambush) / elite (guaranteed 1-2 Elites + bonus scroll)
 	var rid_str := String(room_data.get("id", ""))
-	if String(room_data.get("type", "")) == "combat" and not enemy_nodes.is_empty():
-		var already_elite := false
+	var r_type_str := String(room_data.get("type", ""))
+	var encounter_mode := String(callbacks.get("encounter_mode", "normal"))
+	if r_type_str == "combat" and not enemy_nodes.is_empty():
+		var elite_count := 0
+		var used_affixes: Array[String] = []
 		for en in enemy_nodes:
 			if en.elite_affix != "":
-				already_elite = true
-				break
-		if not already_elite and (depth >= 2 or rid_str == "briar_gauntlet" or rid_str == "shattered_atrium"):
+				elite_count += 1
+				used_affixes.append(en.elite_affix)
+		var target_elites := (2 if depth >= 2 and enemy_nodes.size() >= 2 else 1) if encounter_mode == "elite" else (1 if (depth >= 2 or rid_str == "briar_gauntlet" or rid_str == "shattered_atrium") else 0)
+		while elite_count < target_elites:
 			var target_en: EnemyBase = null
 			for i in range(enemy_nodes.size() - 1, -1, -1):
 				var cand := enemy_nodes[i]
+				if cand.elite_affix != "":
+					continue
 				if cand.enemy_id == "thorn_sentinel":
 					target_en = cand
 					break
 				if target_en == null and cand.enemy_id != "spore_wisp":
 					target_en = cand
-			if target_en != null:
-				target_en.apply_elite_affix(ELITE_AFFIXES[absi(rng.randi() + depth * 11) % ELITE_AFFIXES.size()])
+			if target_en == null:
+				for i in range(enemy_nodes.size() - 1, -1, -1):
+					if enemy_nodes[i].elite_affix == "":
+						target_en = enemy_nodes[i]
+						break
+			if target_en == null:
+				break
+			var pick_idx := absi(rng.randi() + depth * 11 + elite_count * 7) % ELITE_AFFIXES.size()
+			var picked_affix := ELITE_AFFIXES[pick_idx]
+			for attempt in range(ELITE_AFFIXES.size()):
+				var cand_aff := ELITE_AFFIXES[(pick_idx + attempt) % ELITE_AFFIXES.size()]
+				if not used_affixes.has(cand_aff):
+					picked_affix = cand_aff
+					break
+			target_en.apply_elite_affix(picked_affix)
+			used_affixes.append(picked_affix)
+			elite_count += 1
+
+	var wave2_defs: Array = []
+	if encounter_mode == "wave" and r_type_str == "combat":
+		var src_enemies: Array = room_data.get("enemies", [])
+		if not src_enemies.is_empty():
+			var w2_count := 3 if depth >= 2 else 2
+			for wi in range(w2_count):
+				var base_def: Dictionary = (src_enemies[wi % src_enemies.size()] as Dictionary).duplicate(true)
+				var base_pos := resolve_pos(base_def, room_data)
+				var shift := (160.0 if wi % 2 == 0 else -160.0)
+				base_def["x"] = clampf(base_pos.x + shift, 260.0, room_w - 260.0)
+				base_def["y"] = base_pos.y
+				if base_def.has("rel_x"):
+					base_def.erase("rel_x")
+				if base_def.has("rel_y"):
+					base_def.erase("rel_y")
+				if wi == w2_count - 1 and depth >= 2:
+					base_def["elite_affix"] = ELITE_AFFIXES[absi(rng.randi() + wi * 5) % ELITE_AFFIXES.size()]
+				wave2_defs.append(base_def)
 
 	# Exit Portal(s) — supports optional branching route choice
 	var portals_arr: Array[ExitPortal] = []
@@ -438,7 +429,84 @@ static func build_room(
 		"portal": portal,
 		"portals": portals_arr,
 		"enemies_remaining": enemy_nodes.size(),
+		"encounter_mode": encounter_mode,
+		"wave2_defs": wave2_defs,
 	}
+
+
+static func spawn_enemy_instance(
+	e_type: String,
+	pos: Vector2,
+	depth: int,
+	world_root: Node2D,
+	fx_container: Node2D,
+	player: Player,
+	on_defeated: Callable = Callable(),
+	elite_affix_id: String = ""
+) -> EnemyBase:
+	var cfg := DataLoader.get_enemy(e_type)
+	if cfg.is_empty():
+		return null
+	var enemy: EnemyBase
+	match e_type:
+		"bramble_stalker":
+			enemy = BrambleStalker.new()
+		"spore_wisp":
+			enemy = SporeWisp.new()
+		"thorn_sentinel":
+			enemy = ThornSentinel.new()
+		"vine_hopper":
+			enemy = VineHopper.new()
+		"hollowed_stag":
+			enemy = HollowedStag.new()
+		"mirror_warden":
+			enemy = MirrorWarden.new()
+		"astral_sovereign":
+			enemy = AstralSovereign.new()
+		"shade_assassin":
+			enemy = ShadeAssassin.new()
+		"crystal_weaver":
+			enemy = CrystalWeaver.new()
+		"ember_juggernaut":
+			enemy = EmberJuggernaut.new()
+		"gale_harpy":
+			enemy = GaleHarpy.new()
+		"aether_jelly":
+			enemy = AetherJelly.new()
+		"ash_gargoyle":
+			enemy = AshGargoyle.new()
+		"thorn_crawler":
+			enemy = ThornCrawler.new()
+		"mycelium_matriarch":
+			enemy = MyceliumMatriarch.new()
+		"prism_seraph":
+			enemy = PrismSeraph.new()
+		"eclipse_sol", "eclipse_umbra":
+			enemy = EclipseTwin.new()
+		"moss_colossus":
+			enemy = MossColossus.new()
+		"void_reaver":
+			enemy = VoidReaver.new()
+		"frost_lancer":
+			enemy = FrostLancer.new()
+		"plague_bomber":
+			enemy = PlagueBomber.new()
+		"rune_sentinel":
+			enemy = RuneSentinel.new()
+		"root_warden":
+			enemy = RootWarden.new()
+		_:
+			return null
+	enemy.position = pos
+	enemy.player_ref = player
+	enemy.fx_container = fx_container
+	enemy.apply_config(cfg, depth)
+	if elite_affix_id != "":
+		enemy.apply_elite_affix(elite_affix_id)
+	if on_defeated.is_valid():
+		enemy.enemy_defeated.connect(on_defeated)
+	world_root.add_child(enemy)
+	return enemy
 
 
 static func _detect_route_tag(room_id: String) -> String:

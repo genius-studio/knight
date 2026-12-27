@@ -1,8 +1,18 @@
 class_name RunGenerator
 extends RefCounted
 
-const EXPECTED_RUN_LENGTH := 5
+const EXPECTED_RUN_LENGTH := 7
 const MAX_ACT_DEPTH := 3
+
+
+static func get_room_encounter_mode(room_index: int, room_type: String) -> String:
+	if room_type != "combat":
+		return "normal"
+	if room_index == 2:
+		return "wave"
+	if room_index == 4:
+		return "elite"
+	return "normal"
 
 
 static func _pick_boss_room(biome: String, rng: RandomNumberGenerator, fallback: String) -> String:
@@ -15,6 +25,7 @@ static func _pick_boss_room(biome: String, rng: RandomNumberGenerator, fallback:
 
 static func generate_run(seed_value: int, combat_room_ids: Array = [], depth: int = 1) -> Array[String]:
 	# 3-Act structure: Depth 1 = Glimmerwood, Depth 2 = Glass Conservatory, Depth 3+ = Ashen Spire
+	# 7 rooms/act: [start, combat0, wave(combat1), relic_shrine, elite(combat2), combat3, boss]
 	var biome := "glimmerwood"
 	if depth >= 3 and (depth - 1) % 3 == 2:
 		biome = "ashen_spire"
@@ -37,42 +48,37 @@ static func generate_run(seed_value: int, combat_room_ids: Array = [], depth: in
 		pool[i] = pool[j]
 		pool[j] = tmp
 
+	var start_room := "sanctuary_start"
+	var shrine_room := "relic_shrine"
+	var boss_fallback := "warden_glade"
+	var fallback_ids: Array[String] = ["mossy_canopy", "briar_gauntlet", "mossy_canopy", "briar_gauntlet"]
 	if biome == "ashen_spire":
-		var sa := String(pool[0]) if pool.size() >= 1 else "gilded_nave"
-		var sb := String(pool[1]) if pool.size() >= 2 else "ember_cloister"
-		var boss_s := _pick_boss_room("ashen_spire", rng, "sovereign_throne")
-		var spire_seq: Array[String] = [
-			"spire_vestibule",
-			sa,
-			"astral_reliquary",
-			sb,
-			boss_s,
-		]
-		return spire_seq
+		start_room = "spire_vestibule"
+		shrine_room = "astral_reliquary"
+		boss_fallback = "sovereign_throne"
+		fallback_ids = ["gilded_nave", "ember_cloister", "gilded_nave", "ember_cloister"]
+	elif biome == "conservatory":
+		start_room = "conservatory_foyer"
+		shrine_room = "moonlit_reliquary"
+		boss_fallback = "mirror_sanctum"
+		fallback_ids = ["conservatory_gallery", "prism_vault", "conservatory_gallery", "prism_vault"]
 
-	if biome == "conservatory":
-		var ca := String(pool[0]) if pool.size() >= 1 else "conservatory_gallery"
-		var cb := String(pool[1]) if pool.size() >= 2 else "prism_vault"
-		var boss_c := _pick_boss_room("conservatory", rng, "mirror_sanctum")
-		var cons_seq: Array[String] = [
-			"conservatory_foyer",
-			ca,
-			"moonlit_reliquary",
-			cb,
-			boss_c,
-		]
-		return cons_seq
+	var picked: Array[String] = []
+	for slot_i in range(4):
+		if slot_i < pool.size():
+			picked.append(String(pool[slot_i]))
+		else:
+			picked.append(fallback_ids[slot_i % fallback_ids.size()])
 
-	var combat_a := String(pool[0]) if pool.size() >= 1 else "mossy_canopy"
-	var combat_b := String(pool[1]) if pool.size() >= 2 else combat_a
-	var boss_g := _pick_boss_room("glimmerwood", rng, "warden_glade")
-
+	var boss_id := _pick_boss_room(biome, rng, boss_fallback)
 	var sequence: Array[String] = [
-		"sanctuary_start",
-		combat_a,
-		"relic_shrine",
-		combat_b,
-		boss_g,
+		start_room,
+		picked[0],
+		picked[1],
+		shrine_room,
+		picked[2],
+		picked[3],
+		boss_id,
 	]
 	return sequence
 

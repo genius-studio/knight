@@ -348,7 +348,11 @@ func end_run(victory: bool = false) -> void:
 		"relic_ids": relic_ids.keys(),
 		"scrolls": scrolls.duplicate(),
 		"weapon": get_active_weapon().get("name", "Luminous Nail"),
+		"weapon_id": current_weapon_id,
+		"weapon_tier": current_weapon_tier,
 		"affix": current_weapon_affix,
+		"elapsed_sec": run_elapsed_sec,
+		"last_damage_source": last_damage_source,
 		"ascension_level": ascension_level,
 		"victory": victory,
 	}

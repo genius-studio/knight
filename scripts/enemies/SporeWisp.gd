@@ -89,7 +89,7 @@ func _physics_process(delta: float) -> void:
 			elif dist > _preferred_dist + 90.0 and dist < 760.0:
 				desired = to_p.normalized() * _move_speed
 			desired.y += sin(_bob_time * 3.1) * 65.0
-			if _cd_timer <= 0.0 and dist < 680.0:
+			if _cd_timer <= 0.0 and dist < 680.0 and EnemyBase.try_acquire_attack_token(self, 1.45):
 				_charging = true
 				_charge_timer = _telegraph_time
 				AudioManager.play_sfx("telegraph_ranged", -5.5, 0.08)
@@ -102,6 +102,7 @@ func _physics_process(delta: float) -> void:
 				_charging = false
 				_telegraph_alpha = 0.0
 				_cd_timer = _attack_cooldown
+				EnemyBase.release_attack_token(self)
 
 		velocity = velocity.lerp(desired * spd_f, minf(1.0, delta * 5.0))
 	else:

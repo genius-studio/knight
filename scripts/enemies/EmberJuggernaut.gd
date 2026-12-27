@@ -117,7 +117,7 @@ func _physics_process(delta: float) -> void:
 			_guard_patrol_ledge()
 			if can_detect_player(420.0) and absf(dx) > 16.0:
 				_facing = signf(dx)
-				if dist < 240.0 and _cd_timer <= 0.0 and absf(player_ref.global_position.y - global_position.y) < 140.0:
+				if dist < 240.0 and _cd_timer <= 0.0 and absf(player_ref.global_position.y - global_position.y) < 140.0 and EnemyBase.try_acquire_attack_token(self, 1.45):
 					_state = State.TELEGRAPH
 					_state_timer = _telegraph_time
 					_telegraph_color = Color(1.0, 0.62, 0.20, 1.0)
@@ -143,6 +143,7 @@ func _physics_process(delta: float) -> void:
 				_state = State.RECOVER
 				_state_timer = 0.55
 				_cd_timer = _attack_cooldown
+				EnemyBase.release_attack_token(self)
 
 		State.RECOVER:
 			velocity.x = move_toward(velocity.x, 0.0, 1000.0 * delta)
