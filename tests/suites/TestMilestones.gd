@@ -1984,20 +1984,35 @@ static func _test_bidirectional_environmental_kills(runner: Node) -> void:
 
 
 static func _test_labyrinth_rooms_and_edge_arrows(runner: Node) -> void:
-	print("\n[41] Signature Multi-Tier Labyrinth Rooms & Off-Screen Enemy Edge Arrows")
+	print("\n[41] Signature Solid Carved Labyrinth Chambers & Off-Screen Enemy Edge Arrows")
 	var labs: Array[String] = ["whispering_hollow", "refracted_well", "cinder_vault"]
 	for rid in labs:
 		var rm := DataLoader.get_room(rid)
 		var ok := (
 			float(rm.get("width", 0.0)) >= 3200.0
 			and float(rm.get("height", 0.0)) >= 1920.0
-			and (rm.get("one_way", []) as Array).size() >= 6
+			and (rm.get("one_way", []) as Array).is_empty()
+			and (rm.get("solids", []) as Array).size() >= 14
 			and (rm.get("crystal_hazards", []) as Array).size() >= 1
 			and (rm.get("parkour_chests", []) as Array).size() >= 1
 		)
 		if rid == "cinder_vault":
 			ok = ok and (rm.get("flame_vents", []) as Array).size() >= 2
-		runner._assert(ok, "Labyrinth Room: %s is >=3200x1920 multi-tier with hazards & parkour chest" % rid)
+		runner._assert(ok, "Labyrinth Chamber: %s is >=3200x1920 solid carved multi-floor (0 one-way islands)" % rid)
+
+	# WindUpdraft stabilizes vertical speed during active melee slash so player can hit floating foes
+	var wu := WindUpdraft.new()
+	wu.setup(120.0, 480.0, -760.0)
+	runner.add_child(wu)
+	var pl_u := Player.new()
+	pl_u.velocity = Vector2(0.0, -400.0)
+	pl_u._active_slash_timer = 0.12
+	runner.add_child(pl_u)
+	wu._on_body_entered(pl_u)
+	wu._physics_process(0.10)
+	runner._assert(absf(pl_u.velocity.y) <= 150.0, "WindUpdraft Slash Hang: stabilizes vy during melee swing (vy=%.1f)" % pl_u.velocity.y)
+	pl_u.free()
+	wu.free()
 
 	var hud := GameHUD.new()
 	runner.add_child(hud)

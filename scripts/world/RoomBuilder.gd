@@ -703,8 +703,8 @@ static func _build_solid_block(
 	body.add_child(col)
 	parent.add_child(body)
 
-	# Painterly tiled mossy earth polygon with normal mapping (extend bottom skirt +240px on floors for 16:10 viewports!)
-	var skirt_h: float = 240.0 if (y >= 700.0 and w >= 1200.0) else 0.0
+	# Painterly tiled mossy earth polygon with normal mapping (extend bottom skirt +240px on outer bottom floor only!)
+	var skirt_h: float = 240.0 if (y >= 700.0 and w >= 2000.0 and x < 0.0) else 0.0
 	var poly := Polygon2D.new()
 	poly.polygon = PackedVector2Array([
 		Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h + skirt_h), Vector2(x, y + h + skirt_h)

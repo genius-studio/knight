@@ -51,7 +51,14 @@ func _physics_process(delta: float) -> void:
 			continue
 		if p._is_dashing or p._is_diving:
 			continue
-		p.velocity.y = move_toward(p.velocity.y, lift_force, 5400.0 * delta)
+		var target_vy: float = -300.0 # gentle buoyant hover so player can fight mid-air
+		if p._active_slash_timer > 0.0:
+			target_vy = -110.0 # steady combat hang during melee swings inside updraft
+		elif Input.is_action_pressed("jump") or Input.is_action_pressed("move_up"):
+			target_vy = lift_force # full brisk ascent when holding Jump or Up
+		elif Input.is_action_pressed("move_down"):
+			target_vy = 200.0 # controlled descent through the wind column
+		p.velocity.y = move_toward(p.velocity.y, target_vy, 4800.0 * delta)
 		p._jump_cut_active = false
 	queue_redraw()
 
