@@ -10,6 +10,8 @@ var _cycle_time: float = 0.0
 var _state: VentState = VentState.IDLE
 var _damage_cd: float = 0.0
 var _inside_player: Player = null
+var _inside_enemies: Array[EnemyBase] = []
+var _enemy_cds: Dictionary = {}
 
 const IDLE_DUR := 2.20
 const TELEGRAPH_DUR := 0.65
@@ -26,7 +28,7 @@ func setup(dmg: float = 16.0, jh: float = 190.0, offset: float = 0.0) -> void:
 
 func _ready() -> void:
 	collision_layer = 32
-	collision_mask = 4
+	collision_mask = 12 # 4=Player | 8=Enemy (bidirectional environmental kill!)
 	_cycle_time = fmod(maxf(0.0, phase_offset), CYCLE_TOTAL)
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
@@ -41,11 +43,17 @@ func _ready() -> void:
 func _on_body_entered(body: Node) -> void:
 	if body is Player:
 		_inside_player = body as Player
+	elif body is EnemyBase:
+		var e := body as EnemyBase
+		if not _inside_enemies.has(e):
+			_inside_enemies.append(e)
 
 
 func _on_body_exited(body: Node) -> void:
 	if body is Player and _inside_player == body:
 		_inside_player = null
+	elif body is EnemyBase:
+		_inside_enemies.erase(body as EnemyBase)
 
 
 func is_erupting() -> bool:
@@ -57,6 +65,15 @@ func _physics_process(delta: float) -> void:
 	_cycle_time = fmod(_cycle_time + delta, CYCLE_TOTAL)
 	if _damage_cd > 0.0:
 		_damage_cd = maxf(0.0, _damage_cd - delta)
+	var expired_cds: Array[int] = []
+	for k in _enemy_cds.keys():
+		var nxt := float(_enemy_cds[k]) - delta
+		if nxt <= 0.0:
+			expired_cds.append(int(k))
+		else:
+			_enemy_cds[k] = nxt
+	for k in expired_cds:
+		_enemy_cds.erase(k)
 	if _cycle_time < IDLE_DUR:
 		_state = VentState.IDLE
 	elif _cycle_time < IDLE_DUR + TELEGRAPH_DUR:
@@ -71,6 +88,16 @@ func _physics_process(delta: float) -> void:
 			_damage_cd = 0.55
 			var push_dir := 1.0 if _inside_player.global_position.x >= global_position.x else -1.0
 			_inside_player.take_damage(damage, Vector2(push_dir * 260.0, -340.0), "flame_vent")
+		for i in range(_inside_enemies.size() - 1, -1, -1):
+			var e := _inside_enemies[i]
+			if e == null or not is_instance_valid(e) or e._dead:
+				_inside_enemies.remove_at(i)
+			elif not _enemy_cds.has(e.get_instance_id()):
+				_enemy_cds[e.get_instance_id()] = 0.55
+				var scorch_dmg := 28.0 if e.is_boss() else maxf(38.0, e.max_hp * 0.35)
+				var ep_dir := 1.0 if e.global_position.x >= global_position.x else -1.0
+				e.take_damage(scorch_dmg, Vector2(ep_dir * 260.0, -420.0), true, { "breaks_shields": true, "hit_power": "heavy" })
+				e._spawn_damage_number(scorch_dmg, true, LocaleManager.t("ui.combat.flame_scorch", "SCORCHED!"), Color(1.0, 0.56, 0.18))
 	queue_redraw()
 
 

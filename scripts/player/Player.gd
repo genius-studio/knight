@@ -87,6 +87,7 @@ var _active_cyclone: SpellFX.CycloneSlashFX = null
 var _cyclone_timer: float = 0.0
 var _dash_momentum_timer: float = 0.0
 var _dash_momentum_vx: float = 0.0
+var _last_safe_ground_pos: Vector2 = Vector2.ZERO
 
 var _is_diving: bool = false
 var _dive_timer: float = 0.0
@@ -201,6 +202,7 @@ func _input(event: InputEvent) -> void:
 
 func reset_for_room(spawn_pos: Vector2) -> void:
 	global_position = spawn_pos
+	_last_safe_ground_pos = spawn_pos
 	velocity = Vector2.ZERO
 	_dead = false
 	if _rig != null:
@@ -716,6 +718,8 @@ func _physics_process(delta: float) -> void:
 
 	_pre_land_vy = maxf(0.0, velocity.y)
 	move_and_slide()
+	if is_on_floor() and _invuln_timer <= 0.0 and not _dead:
+		_last_safe_ground_pos = global_position
 	if velocity.y < -120.0 and is_on_ceiling():
 		_try_corner_correction()
 	elif not is_on_floor() and not _is_dashing and not _is_diving and is_on_wall() and absf(move_x) > 0.15 and velocity.y >= -220.0 and velocity.y <= 320.0:

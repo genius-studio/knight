@@ -3,7 +3,9 @@
     "combat": {
       "backstab": "BACKSTAB!",
       "wall_slam": "WALL SLAM!",
-      "opening": "OPENING!"
+      "opening": "OPENING!",
+      "spike_impale": "SPIKE IMPALE!",
+      "flame_scorch": "SCORCHED!"
     },
     "map": {
       "title": "ROUTE MAP",

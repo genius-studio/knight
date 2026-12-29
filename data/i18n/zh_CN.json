@@ -3,7 +3,9 @@
     "combat": {
       "backstab": "背击！",
       "wall_slam": "撞墙重击！",
-      "opening": "破绽！"
+      "opening": "破绽！",
+      "spike_impale": "地形穿刺！",
+      "flame_scorch": "烈焰处决！"
     },
     "map": {
       "title": "全局路线图",

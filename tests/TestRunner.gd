@@ -44,6 +44,7 @@ func _ready() -> void:
 	TestMilestones._test_r3_step3_boss_opening_window_and_winrates(self)
 	TestMilestones._test_focus_driven_ui_descriptions(self)
 	TestMilestones._test_enemy_terrain_navigation_fixes(self)
+	TestMilestones._test_bidirectional_environmental_kills(self)
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	AudioManager.prepare_for_quit()

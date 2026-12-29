@@ -1921,3 +1921,63 @@ static func _test_enemy_terrain_navigation_fixes(runner: Node) -> void:
 	var eb_src := FileAccess.get_file_as_string("res://scripts/enemies/EnemyBase.gd")
 	var has_pit_helpers := eb_src.contains("func _is_trapped_in_concave_recess()") and eb_src.contains("func _update_pit_escape(") and eb_src.contains("_update_pit_escape(delta)")
 	runner._assert(has_pit_helpers, "Concave-Pit Escape: EnemyBase defines and invokes _update_pit_escape & _is_trapped_in_concave_recess")
+
+
+static func _test_bidirectional_environmental_kills(runner: Node) -> void:
+	print("\n[40] Bidirectional Environmental Kills (CrystalHazard + FlameVent + Safe Ledge Return)")
+	var saved_meta := GameState.serialize_meta()
+	GameState.start_new_run(881122, true)
+
+	# 1. CrystalHazard impales regular enemies (>=45% max HP) & caps Boss damage (<=32)
+	var ch := CrystalHazard.new()
+	ch.hazard_width = 160.0
+	runner.add_child(ch)
+	runner._assert((ch.collision_mask & 8) != 0, "CrystalHazard: collision_mask includes Enemy layer (8)")
+	var bs := BrambleStalker.new()
+	bs.max_hp = 120.0
+	bs.hp = 120.0
+	runner.add_child(bs)
+	ch._on_body_entered(bs)
+	runner._assert(bs.hp <= 120.0 - 54.0, "CrystalHazard: impales regular enemy for >=45%% max HP (hp=%.1f)" % bs.hp)
+	bs.free()
+
+	var rw := RootWarden.new()
+	rw.apply_config(DataLoader.get_enemy("root_warden"), 1)
+	var rw_pre := rw.hp
+	runner.add_child(rw)
+	ch._on_body_entered(rw)
+	var rw_dmg := rw_pre - rw.hp
+	runner._assert(rw_dmg > 0.0 and rw_dmg <= 32.0, "CrystalHazard: Boss impale damage is capped (dmg=%.1f <= 32)" % rw_dmg)
+	rw.free()
+	ch.free()
+
+	# 2. Wide CrystalHazard returns non-dead player to _last_safe_ground_pos
+	var wch := CrystalHazard.new()
+	wch.hazard_width = 220.0
+	runner.add_child(wch)
+	var pl := Player.new()
+	pl._last_safe_ground_pos = Vector2(200.0, 860.0)
+	pl.global_position = Vector2(500.0, 900.0)
+	runner.add_child(pl)
+	GameState.hp = 100.0
+	wch._apply_hazard_damage(pl)
+	runner._assert(pl.global_position.distance_to(Vector2(200.0, 852.0)) <= 16.0, "CrystalHazard: wide spike pit returns player to last safe ledge (pos=%s)" % str(pl.global_position))
+	pl.free()
+	wch.free()
+
+	# 3. FlameVent scorches enemies during ERUPT (>=35% max HP)
+	var fv := FlameVent.new()
+	runner.add_child(fv)
+	runner._assert((fv.collision_mask & 8) != 0, "FlameVent: collision_mask includes Enemy layer (8)")
+	var bs2 := BrambleStalker.new()
+	bs2.max_hp = 120.0
+	bs2.hp = 120.0
+	runner.add_child(bs2)
+	fv._cycle_time = FlameVent.IDLE_DUR + FlameVent.TELEGRAPH_DUR + 0.1
+	fv._on_body_entered(bs2)
+	fv._physics_process(0.05)
+	runner._assert(bs2.hp <= 120.0 - 42.0, "FlameVent: erupts and scorches regular enemy for >=35%% max HP (hp=%.1f)" % bs2.hp)
+	bs2.free()
+	fv.free()
+
+	GameState.deserialize_meta(saved_meta)
