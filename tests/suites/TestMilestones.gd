@@ -1824,3 +1824,47 @@ static func _test_r3_step3_boss_opening_window_and_winrates(runner: Node) -> voi
 	runner._assert(slow_wins >= 9 and slow_wins > fast_wins, "Win-Rate Gate: Slow-Dodge(65%%) aggregate >=75%% (%d/%d > %d)" % [slow_wins, total_trials, fast_wins])
 
 	GameState.deserialize_meta(saved_meta)
+
+
+static func _test_focus_driven_ui_descriptions(runner: Node) -> void:
+	print("\n[38] Focus-Driven Gamepad/Keyboard UI Descriptions")
+	var saved_meta := GameState.serialize_meta()
+
+	# 1. CodexUI Tab 0 badges are focusable and update detail panel without mouse events
+	GameState.discovered_relics["luminous_afterimage"] = true
+	GameState.discovered_weapons["astral_spear"] = true
+	var codex := CodexUI.new()
+	runner.add_child(codex)
+	codex.open_codex()
+	var spear_idx := codex._row_keys.find("weapons_astral_spear")
+	runner._assert(codex._detail_panel != null and codex._detail_panel.visible and spear_idx >= 0, "Codex Focus: Tab 0 shows detail panel and registers discovered weapon button")
+	if spear_idx >= 0:
+		codex._row_buttons[spear_idx].focus_entered.emit()
+		var want_name := LocaleManager.entity_field("weapons", "astral_spear", "name", "")
+		var want_desc := LocaleManager.entity_field("weapons", "astral_spear", "desc", "")
+		runner._assert(codex._detail_title.text == want_name and codex._detail_desc.text == want_desc and want_desc != "", "Codex Focus: focus_entered shows astral_spear name & description without mouse")
+	codex._active_tab = 1
+	codex._refresh()
+	runner._assert(not codex._detail_panel.visible, "Codex Focus: detail panel hides outside Tab 0")
+	codex.free()
+
+	# 2. GameHUD relic badge supports keyboard/gamepad focus_entered & focus_exited
+	var hud := GameHUD.new()
+	runner.add_child(hud)
+	var sample_relic: Dictionary = DataLoader.relics[0]
+	hud._on_relics_changed([sample_relic])
+	var badge := hud._relics_box.get_child(0) as Control if hud._relics_box.get_child_count() > 0 else null
+	runner._assert(badge != null and badge.focus_mode == Control.FOCUS_ALL, "HUD Focus: relic badge is focusable (FOCUS_ALL)")
+	if badge != null:
+		badge.focus_entered.emit()
+		var shown_ok := hud._relic_tooltip_panel.visible and hud._relic_tooltip_desc.text != ""
+		badge.focus_exited.emit()
+		var hidden_ok := not hud._relic_tooltip_panel.visible
+		runner._assert(shown_ok and hidden_ok, "HUD Focus: relic badge focus_entered shows tooltip & focus_exited hides it")
+	hud.free()
+
+	# 3. RunMapOverlay renders scroll legend for gamepad/keyboard players
+	var map_src := FileAccess.get_file_as_string("res://scripts/ui/RunMapOverlay.gd")
+	runner._assert(map_src.contains("ui.hud.scrolls_tooltip"), "RunMapOverlay: renders localized scroll legend for gamepad/keyboard")
+
+	GameState.deserialize_meta(saved_meta)

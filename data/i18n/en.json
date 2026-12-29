@@ -133,6 +133,7 @@
     "codex": {
       "title": "✦  SANCTUARY ARCHIVE  ✦",
       "tab_codex": "Codex",
+      "inspect_hint": "Focus any unlocked entry to inspect its effect.",
       "tab_skins": "Skins",
       "tab_ascension": "Ascension",
       "relics_fmt": "Relics Discovered: %d / %d",

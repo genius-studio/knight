@@ -772,6 +772,20 @@ func _on_curse_changed(rem: int) -> void:
 	_curse_label.text = LocaleManager.tf("ui.hud.cursed", [rem], "CURSED • %d KILLS LEFT")
 
 
+func _show_relic_tooltip(rname: String, rdesc: String, col: Color) -> void:
+	if _relic_tooltip_panel == null:
+		return
+	_relic_tooltip_title.text = rname
+	_relic_tooltip_title.add_theme_color_override("font_color", col.lightened(0.25))
+	_relic_tooltip_desc.text = rdesc
+	_relic_tooltip_panel.visible = true
+
+
+func _hide_relic_tooltip() -> void:
+	if _relic_tooltip_panel != null:
+		_relic_tooltip_panel.visible = false
+
+
 func _on_relics_changed(relic_list: Array) -> void:
 	for c in _relics_box.get_children():
 		c.queue_free()
@@ -790,18 +804,12 @@ func _on_relics_changed(relic_list: Array) -> void:
 		st.content_margin_bottom = 5
 		badge.add_theme_stylebox_override("panel", st)
 		badge.mouse_filter = Control.MOUSE_FILTER_STOP
+		badge.focus_mode = Control.FOCUS_ALL
 		badge.tooltip_text = "%s\n%s" % [rname, rdesc]
-		badge.mouse_entered.connect(func():
-			if _relic_tooltip_panel != null:
-				_relic_tooltip_title.text = rname
-				_relic_tooltip_title.add_theme_color_override("font_color", col.lightened(0.25))
-				_relic_tooltip_desc.text = rdesc
-				_relic_tooltip_panel.visible = true
-		)
-		badge.mouse_exited.connect(func():
-			if _relic_tooltip_panel != null:
-				_relic_tooltip_panel.visible = false
-		)
+		badge.mouse_entered.connect(func(): _show_relic_tooltip(rname, rdesc, col))
+		badge.mouse_exited.connect(_hide_relic_tooltip)
+		badge.focus_entered.connect(func(): _show_relic_tooltip(rname, rdesc, col))
+		badge.focus_exited.connect(_hide_relic_tooltip)
 		# Tap-friendly toggle for Android/iOS touchscreens
 		badge.gui_input.connect(func(ev: InputEvent):
 			var tapped := (ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed) or (ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT)

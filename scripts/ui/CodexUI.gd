@@ -9,6 +9,9 @@ var _tab_skins: Button
 var _tab_asc: Button
 var _scroll: ScrollContainer
 var _content: VBoxContainer
+var _detail_panel: PanelContainer
+var _detail_title: Label
+var _detail_desc: Label
 var _close_btn: Button
 var _hint_lbl: Label
 var _active_tab: int = 0
@@ -104,6 +107,35 @@ func _build_ui() -> void:
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_content)
 
+	_detail_panel = PanelContainer.new()
+	_detail_panel.custom_minimum_size = Vector2(0, 74)
+	var dst := StyleBoxFlat.new()
+	dst.bg_color = Color(0.025, 0.06, 0.11, 0.94)
+	dst.border_color = Color(0.86, 0.74, 0.46, 0.62)
+	dst.set_border_width_all(1)
+	dst.set_corner_radius_all(6)
+	dst.content_margin_left = 14
+	dst.content_margin_right = 14
+	dst.content_margin_top = 8
+	dst.content_margin_bottom = 8
+	_detail_panel.add_theme_stylebox_override("panel", dst)
+	vb.add_child(_detail_panel)
+
+	var dvb := VBoxContainer.new()
+	dvb.add_theme_constant_override("separation", 3)
+	_detail_panel.add_child(dvb)
+
+	_detail_title = Label.new()
+	_detail_title.add_theme_font_size_override("font_size", 16)
+	_detail_title.add_theme_color_override("font_color", Color(0.96, 0.88, 0.56))
+	dvb.add_child(_detail_title)
+
+	_detail_desc = Label.new()
+	_detail_desc.add_theme_font_size_override("font_size", 14)
+	_detail_desc.add_theme_color_override("font_color", Color(0.90, 0.94, 0.96, 0.94))
+	_detail_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dvb.add_child(_detail_desc)
+
 	_close_btn = Button.new()
 	_close_btn.custom_minimum_size = Vector2(180, 40)
 	_close_btn.pressed.connect(func():
@@ -145,6 +177,14 @@ func _restore_focus(prefer_first: bool = false) -> void:
 			call_deferred("_ensure_row_visible", target_row)
 
 
+func _show_codex_detail(title: String, desc: String, accent: Color) -> void:
+	if _detail_title == null or _detail_desc == null:
+		return
+	_detail_title.text = title
+	_detail_title.add_theme_color_override("font_color", accent.lightened(0.22))
+	_detail_desc.text = desc
+
+
 func _add_codex_badge_grid(category: String, items: Array, discovered: Dictionary) -> void:
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 8)
@@ -156,8 +196,6 @@ func _add_codex_badge_grid(category: String, items: Array, discovered: Dictionar
 		var item := item_v as Dictionary
 		var item_id := String(item.get("id", ""))
 		var found := discovered.has(item_id)
-		var pill := PanelContainer.new()
-		var pst := StyleBoxFlat.new()
 		var border_col := Color(0.28, 0.34, 0.40, 0.55)
 		if found:
 			if category == "relics":
@@ -166,6 +204,7 @@ func _add_codex_badge_grid(category: String, items: Array, discovered: Dictionar
 				border_col = Color(String(item.get("color", "#ffe27a")))
 			else:
 				border_col = Color(0.98, 0.56, 0.62, 0.88)
+		var pst := StyleBoxFlat.new()
 		pst.bg_color = Color(0.05, 0.12, 0.20, 0.92) if found else Color(0.03, 0.06, 0.10, 0.72)
 		pst.border_color = border_col
 		pst.set_border_width_all(1)
@@ -174,20 +213,50 @@ func _add_codex_badge_grid(category: String, items: Array, discovered: Dictionar
 		pst.content_margin_right = 10
 		pst.content_margin_top = 4
 		pst.content_margin_bottom = 4
-		pill.add_theme_stylebox_override("panel", pst)
-		var lbl := Label.new()
-		lbl.add_theme_font_size_override("font_size", 13)
 		if found:
-			lbl.text = LocaleManager.entity_field(category, item_id, "name", String(item.get("name", item_id)))
-			lbl.add_theme_color_override("font_color", border_col.lightened(0.28))
+			var display_name := LocaleManager.entity_field(category, item_id, "name", String(item.get("name", item_id)))
 			var desc := LocaleManager.entity_field(category, item_id, "desc", String(item.get("description", "")))
+			var btn := Button.new()
+			btn.focus_mode = Control.FOCUS_ALL
+			btn.text = display_name
+			btn.add_theme_font_size_override("font_size", 13)
+			btn.add_theme_color_override("font_color", border_col.lightened(0.28))
+			btn.add_theme_stylebox_override("normal", pst)
+			var pst_hov := pst.duplicate() as StyleBoxFlat
+			pst_hov.bg_color = Color(0.09, 0.18, 0.28, 0.96)
+			btn.add_theme_stylebox_override("hover", pst_hov)
+			var pst_foc := pst.duplicate() as StyleBoxFlat
+			pst_foc.bg_color = Color(0.11, 0.21, 0.32, 0.98)
+			pst_foc.border_color = Color(1.0, 0.88, 0.48, 1.0)
+			pst_foc.set_border_width_all(2)
+			btn.add_theme_stylebox_override("focus", pst_foc)
 			if desc != "":
-				pill.tooltip_text = "%s\n%s" % [lbl.text, desc]
+				btn.tooltip_text = "%s\n%s" % [display_name, desc]
+			var r_key := "%s_%s" % [category, item_id]
+			var r_idx := _row_buttons.size()
+			var shown_desc := desc if desc != "" else display_name
+			_row_buttons.append(btn)
+			_row_keys.append(r_key)
+			_row_nodes.append(btn)
+			btn.focus_entered.connect(func():
+				_selected_row_key = r_key
+				_selected_row_idx = r_idx
+				_ensure_row_visible(btn)
+				_show_codex_detail(display_name, shown_desc, border_col)
+			)
+			btn.mouse_entered.connect(func():
+				_show_codex_detail(display_name, shown_desc, border_col)
+			)
+			flow.add_child(btn)
 		else:
+			var pill := PanelContainer.new()
+			pill.add_theme_stylebox_override("panel", pst)
+			var lbl := Label.new()
+			lbl.add_theme_font_size_override("font_size", 13)
 			lbl.text = "???"
 			lbl.add_theme_color_override("font_color", Color(0.46, 0.52, 0.58, 0.76))
-		pill.add_child(lbl)
-		flow.add_child(pill)
+			pill.add_child(lbl)
+			flow.add_child(pill)
 	_content.add_child(flow)
 
 
@@ -284,7 +353,14 @@ func _refresh() -> void:
 		_content.remove_child(c)
 		c.queue_free()
 
+	if _detail_panel != null:
+		_detail_panel.visible = (_active_tab == 0)
 	if _active_tab == 0:
+		_show_codex_detail(
+			LocaleManager.t("ui.codex.tab_codex", "Codex"),
+			LocaleManager.t("ui.codex.inspect_hint", "Focus any unlocked entry to inspect its effect."),
+			Color(0.96, 0.88, 0.56)
+		)
 		_add_info_line(LocaleManager.tf("ui.codex.relics_fmt", [GameState.discovered_relics.size(), DataLoader.relics.size()]), Color("#64f8ff"))
 		_add_codex_badge_grid("relics", DataLoader.relics, GameState.discovered_relics)
 		_add_info_line(LocaleManager.tf("ui.codex.weapons_fmt", [GameState.discovered_weapons.size(), DataLoader.weapons.size()]), Color("#ffe27a"))

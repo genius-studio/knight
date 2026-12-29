@@ -25,7 +25,7 @@ func _ready() -> void:
 
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.custom_minimum_size = Vector2(1060, 440)
+	panel.custom_minimum_size = Vector2(1060, 476)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.025, 0.06, 0.11, 0.94)
 	st.border_color = Color(0.86, 0.74, 0.46, 0.88)
@@ -41,7 +41,7 @@ func _ready() -> void:
 	center.add_child(panel)
 
 	_canvas = MapCanvas.new()
-	_canvas.custom_minimum_size = Vector2(1004, 396)
+	_canvas.custom_minimum_size = Vector2(1004, 432)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(_canvas)
 	InputDeviceTracker.device_changed.connect(func(_d):
@@ -211,6 +211,10 @@ class MapCanvas extends Control:
 		draw_rect(Rect2(bar_x, bar_y, maxf(4.0, px - bar_x), 10.0), Color(0.45, 0.94, 0.84, 0.65), true)
 		draw_circle(Vector2(px, bar_y + 5.0), 8.0 + sin(pulse) * 1.5, Color(1.0, 0.90, 0.48, 0.96))
 		draw_circle(Vector2(bar_x + bar_w, bar_y + 5.0), 6.0, Color(0.52, 0.96, 1.0, 0.92))
+
+		# Scroll Legend (gamepad-accessible replacement for mouse-only HUD tooltip)
+		var scroll_legend := LocaleManager.t("ui.hud.scrolls_tooltip", "Brutality (+Melee)  •  Tactics (+Spell)  •  Survival (+HP & Rally)")
+		draw_string(font, Vector2(0, bar_y + 38.0), scroll_legend, HORIZONTAL_ALIGNMENT_CENTER, w, 13, Color(0.95, 0.90, 0.72, 0.88))
 
 		# Footer Hold Hint
 		var hint := LocaleManager.tf("ui.map.hold_hint", [InputDeviceTracker.get_prompt("toggle_map")], "Hold %s to view map")

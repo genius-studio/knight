@@ -133,6 +133,7 @@
     "codex": {
       "title": "✦  圣 所 档 案  ✦",
       "tab_codex": "图鉴",
+      "inspect_hint": "选中任意已解锁条目即可查看详细效果。",
       "tab_skins": "外观",
       "tab_ascension": "飞升难度",
       "relics_fmt": "已发现遗物：%d / %d",
