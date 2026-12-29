@@ -25,7 +25,8 @@
 > **焦点驱动 UI 说明补齐已完成（2026-12-29）**：`CodexUI` Tab 0 已解锁徽章改为可聚焦按钮并新增底部详情栏（`focus_entered` / `mouse_entered` 双驱动，零鼠标可查全部遗物/武器/敌人说明）；`GameHUD` 遗物徽章补齐 `FOCUS_ALL` + `focus_entered`/`focus_exited` 提示；`RunMapOverlay` 底部新增双语卷轴图例（手柄按住地图即可看懂 6 项卷轴缩写）；新增 `[38]` 回归测试（`966 passed, 0 failed`，2/2 零抖动、0 泄漏）。  
 > **首份真人试玩漏网修复已完成（2026-12-29）**：根据 `.playtest_logs/latest.jsonl` 发现的 `plague_bomber` 漏网来源，抽离 `ChallengeChest.get_trial_enemy_types()` 将 3 生态区试炼宝箱刷怪池全部替换为 100% 手绘怪（`glimmerwood: thorn_sentinel/gale_harpy`、`conservatory: frost_lancer/crystal_weaver`、`ashen_spire: shade_assassin/crystal_weaver`），并扩展 `[34]` Gate 3 同步扫描 30 个战斗房 + 3 个试炼宝箱池（`966 passed, 0 failed`，2/2 零抖动、0 泄漏）。  
 > **首份真人试玩地形导航修复已完成（2026-12-29）**：将全部 6 种非 Boss 飞行怪统一启用 `World` 碰撞（补齐 `CrystalWeaver`/`AetherJelly`/`RuneSentinel` 之前缺失的 `collision_mask = 1`），并为 `CrystalWeaver`/`SporeWisp` 增加向上偏置拉扯防钻地；在 `EnemyBase` 统一新增凹陷地形检测（左右 `145px` 双墙射线）与跃起/安全台面脱困机制（`0.65s` 尝试跃起、`2.20s` 安全上移）；新增 `[39]` 回归测试（`970 passed, 0 failed`，2/2 零抖动、0 泄漏）。  
-> **双向地形杀已完成（2026-12-29）**：`CrystalHazard` 与 `FlameVent` 启用 `collision_mask = 12`（Player + Enemy），常规/精英怪入刺造成 `45%` 最大生命穿刺（`地形穿刺！`/`SPIKE IMPALE!`）、入火造成 `35%` 最大生命灼烧（`烈焰处决！`/`SCORCHED!`），Boss 伤害封顶（`32`/`28`）；`Player` 记录 `_last_safe_ground_pos`，宽刺坑（`>=180px`）失足自动安全回弹；新增 `[40]` 回归测试（`976 passed, 0 failed`，2/2 零抖动、0 泄漏）。**下一步**：打造三章各 1 间 `~3200×1960` 标志性立体迷宫大房（含 `OneWay` 叠层、双向陷阱与 `<=2` 离屏怪边缘方向箭头）。
+> **双向地形杀已完成（2026-12-29）**：`CrystalHazard` 与 `FlameVent` 启用 `collision_mask = 12`（Player + Enemy），常规/精英怪入刺造成 `45%` 最大生命穿刺（`地形穿刺！`/`SPIKE IMPALE!`）、入火造成 `35%` 最大生命灼烧（`烈焰处决！`/`SCORCHED!`），Boss 伤害封顶（`32`/`28`）；`Player` 记录 `_last_safe_ground_pos`，宽刺坑（`>=180px`）失足自动安全回弹；新增 `[40]` 回归测试（`976 passed, 0 failed`，2/2 零抖动、0 泄漏）。  
+> **3 间标志性立体迷宫大房与离屏敌方边缘箭头已完成（2026-12-29）**：将三章各 1 间战斗房（`whispering_hollow` `3200×1920`、`refracted_well` `3200×1960`、`cinder_vault` `3240×1960`）升级为 *空洞骑士* 式 Z 字三层折返迷宫（`OneWay` 叠层全满足 `>=180px` 净空、高处出口、宽刺坑安全回弹、弹跳菌/上升气流、双向火焰喷口与左上角跑酷支路宝箱）；`GameHUD` 新增 `EnemyEdgeIndicator`（仅剩 `1–2` 只离屏非 Boss 怪时显示柔和琥珀方向箭头）；经济 Gate 4 实测 **`5.18` 局买满**（`meta=5225`, `est_run=1009`）；新增 `[41]` 回归测试（`980 passed, 0 failed`，2/2 零抖动、0 泄漏）。**下一步**：实机试玩验证 3 间迷宫大房、双向地形杀与敌人脱困手感，并继续收集试玩日志与音频反馈。
 
 | 阶段 | 核心目标 | AI 可独立推进 | 依赖人类 / 外部资源 |
 |---|---|---|---|
@@ -41,7 +42,7 @@
 | 维度 | 当前数据 |
 |---|---|
 | 代码规模 | `72` 个 GDScript 文件、`19,259` 行代码、`12` 个 Shader |
-| 自动化验证 | `976 passed, 0 failed`（`tests/TestRunner.tscn`，2/2 连续运行零抖动、含 `[35]`/`[36]` 真实行为门禁、`[37]` 破绽窗口双胜率门禁、`[38]` 焦点驱动 UI 说明门禁、`[39]` 飞行/凹陷脱困门禁与 `[40]` 双向地形杀门禁，0 泄漏）、9 张实机预览截图、三平台 CI 导出 |
+| 自动化验证 | `980 passed, 0 failed`（`tests/TestRunner.tscn`，2/2 连续运行零抖动、含 `[35]`/`[36]` 真实行为门禁、`[37]` 破绽窗口双胜率门禁、`[38]` 焦点驱动 UI 说明门禁、`[39]` 飞行/凹陷脱困门禁、`[40]` 双向地形杀门禁与 `[41]` 迷宫大房/边缘箭头门禁，0 泄漏）、9 张实机预览截图、三平台 CI 导出 |
 | 音频资产 | `59` 个程序合成 WAV（4 首 16 秒立体声 BGM + 战斗叠加轨 + 3 条生态区环境底噪 + 3 条材质脚步声 + 火焰喷口嘶声 + Boss 登场/胜利音 + HK 风格 SFX 与 4 类预警音） |
 | 关卡与流程 | `42` 个房间（3 大生态区、**全 42 房零浮岛 & 零 `<160px` 窄缝**、**6 座 Boss 竞技场 / 双 Boss 池**、**30 个高纵深战斗房**、Boss Rush + 星历试炼（按日轮换固定种子） + 3 独立存档槽） |
 | 敌人矩阵 | `24` 个敌人条目（6 位正式 Boss、3 位中 Boss、15 种常规怪） |

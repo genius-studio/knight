@@ -1981,3 +1981,32 @@ static func _test_bidirectional_environmental_kills(runner: Node) -> void:
 	fv.free()
 
 	GameState.deserialize_meta(saved_meta)
+
+
+static func _test_labyrinth_rooms_and_edge_arrows(runner: Node) -> void:
+	print("\n[41] Signature Multi-Tier Labyrinth Rooms & Off-Screen Enemy Edge Arrows")
+	var labs: Array[String] = ["whispering_hollow", "refracted_well", "cinder_vault"]
+	for rid in labs:
+		var rm := DataLoader.get_room(rid)
+		var ok := (
+			float(rm.get("width", 0.0)) >= 3200.0
+			and float(rm.get("height", 0.0)) >= 1920.0
+			and (rm.get("one_way", []) as Array).size() >= 6
+			and (rm.get("crystal_hazards", []) as Array).size() >= 1
+			and (rm.get("parkour_chests", []) as Array).size() >= 1
+		)
+		if rid == "cinder_vault":
+			ok = ok and (rm.get("flame_vents", []) as Array).size() >= 2
+		runner._assert(ok, "Labyrinth Room: %s is >=3200x1920 multi-tier with hazards & parkour chest" % rid)
+
+	var hud := GameHUD.new()
+	runner.add_child(hud)
+	var gate_ok := (
+		hud._enemy_edge_indicator != null
+		and not GameHUD.EnemyEdgeIndicator.should_show_for_count(0)
+		and GameHUD.EnemyEdgeIndicator.should_show_for_count(1)
+		and GameHUD.EnemyEdgeIndicator.should_show_for_count(2)
+		and not GameHUD.EnemyEdgeIndicator.should_show_for_count(3)
+	)
+	runner._assert(gate_ok, "Edge Arrows: GameHUD indicator mounts cleanly and activates strictly for 1-2 off-screen foes")
+	hud.free()

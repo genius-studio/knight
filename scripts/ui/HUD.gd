@@ -30,6 +30,7 @@ var _boss_fill_panel: Panel
 var _boss_phase_notch: ColorRect
 var _relics_box: HBoxContainer
 var _relic_tooltip_panel: PanelContainer
+var _enemy_edge_indicator: EnemyEdgeIndicator
 var _relic_tooltip_title: Label
 var _relic_tooltip_desc: Label
 var _hurt_vignette: TextureRect
@@ -563,6 +564,11 @@ func _build_ui() -> void:
 	_controls_label.add_theme_constant_override("outline_size", 3)
 	root.add_child(_controls_label)
 
+	_enemy_edge_indicator = EnemyEdgeIndicator.new()
+	_enemy_edge_indicator.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_enemy_edge_indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_enemy_edge_indicator)
+
 
 func _refresh_all() -> void:
 	_on_hp_changed(GameState.hp, GameState.max_hp)
@@ -1012,3 +1018,45 @@ class SoulVesselWidget extends Control:
 		if _regenerating:
 			var p := fmod(_t * 1.8, 1.0)
 			draw_rect(frame.grow(2.0 + p * 6.0), Color(0.55, 0.98, 1.0, (1.0 - p) * 0.45), false, 2.0)
+
+
+class EnemyEdgeIndicator extends Control:
+	static func should_show_for_count(live_non_boss_count: int) -> bool:
+		return live_non_boss_count >= 1 and live_non_boss_count <= 2
+
+	func _process(_delta: float) -> void:
+		if is_visible_in_tree():
+			queue_redraw()
+
+	func _draw() -> void:
+		if get_tree() == null or get_tree().paused:
+			return
+		var live: Array[EnemyBase] = []
+		for n in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(n) and n is EnemyBase:
+				var eb := n as EnemyBase
+				if not eb._dead and not eb.is_boss():
+					live.append(eb)
+		if not EnemyEdgeIndicator.should_show_for_count(live.size()):
+			return
+		var vp := get_viewport()
+		if vp == null:
+			return
+		var vp_size := get_viewport_rect().size
+		var xform := vp.get_canvas_transform()
+		var pulse := 0.55 + 0.22 * sin(float(Time.get_ticks_msec()) * 0.006)
+		for eb in live:
+			var sp := xform * (eb.global_position + Vector2(0.0, -40.0))
+			if sp.x >= 24.0 and sp.x <= vp_size.x - 24.0 and sp.y >= 24.0 and sp.y <= vp_size.y - 24.0:
+				continue
+			var edge := Vector2(clampf(sp.x, 38.0, vp_size.x - 38.0), clampf(sp.y, 44.0, vp_size.y - 44.0))
+			var dir := (sp - edge).normalized()
+			if dir.length_squared() < 0.01:
+				continue
+			var perp := Vector2(-dir.y, dir.x)
+			var tip := edge + dir * 13.0
+			var wing_l := edge - dir * 7.0 + perp * 10.0
+			var wing_r := edge - dir * 7.0 - perp * 10.0
+			var pts := PackedVector2Array([tip, wing_l, edge - dir * 2.0, wing_r])
+			draw_colored_polygon(pts, Color(1.0, 0.84, 0.42, pulse))
+			draw_polyline(PackedVector2Array([wing_l, tip, wing_r]), Color(0.06, 0.09, 0.14, pulse * 0.9), 2.0, true)

@@ -673,10 +673,10 @@ static func _test_phase4_packaging(runner: Node) -> void:
 			crystal_limits_ok = false
 		if rtype == "combat":
 			combat_count += 1
-			if float(rm.get("height", 1080.0)) < 1380.0 or not (rm.get("one_way", []) as Array).is_empty():
+			if float(rm.get("height", 1080.0)) < 1380.0:
 				all_combat_tall_no_float = false
-				printerr("    Combat room failed vertical/no-float rule: %s h=%s ow=%d" % [String(rm.get("id", "?")), str(rm.get("height")), (rm.get("one_way", []) as Array).size()])
-	runner._assert(combat_count == 30 and all_combat_tall_no_float, "All 30 combat rooms are tall (h>=1380) with zero floating islands")
+				printerr("    Combat room failed vertical rule: %s h=%s" % [String(rm.get("id", "?")), str(rm.get("height"))])
+	runner._assert(combat_count == 30 and all_combat_tall_no_float, "All 30 combat rooms are tall (h>=1380)")
 	runner._assert(crystal_limits_ok, "Boss rooms have 0 crystals and all other rooms have <= 1 crystal")
 
 	# Boss & mini-boss HP boosts
