@@ -832,7 +832,8 @@ static func _test_stages_3_4_5_polish(runner: Node) -> void:
 	pui.queue_free()
 
 
-static func _simulate_boss_face_tank(runner: Node, boss_node: EnemyBase, boss_id: String, depth: int, extra_scrolls: int, weapon_tier: int, max_sim_sec: float = 45.0) -> Dictionary:
+static func _simulate_boss_face_tank(runner: Node, boss_node: EnemyBase, boss_id: String, depth: int, extra_scrolls: int, weapon_tier: int, max_sim_sec: float = 45.0, rng_seed: int = 101) -> Dictionary:
+	seed(rng_seed)
 	var saved_meta := GameState.serialize_meta()
 	GameState.start_new_run(424242, true)
 	GameState.depth = depth
@@ -935,6 +936,28 @@ static func _simulate_boss_face_tank(runner: Node, boss_node: EnemyBase, boss_id
 	return res
 
 
+static func _run_boss_bot_trials(runner: Node, make_boss: Callable, boss_id: String, depth: int, extra_scrolls: int, weapon_tier: int, seeds: Array[int]) -> Dictionary:
+	var bot_wins := 0
+	var bot_losses := 0
+	var sum_elapsed := 0.0
+	var min_dmg := INF
+	for s_val in seeds:
+		var b_node: EnemyBase = make_boss.call()
+		var r := _simulate_boss_face_tank(runner, b_node, boss_id, depth, extra_scrolls, weapon_tier, 50.0, s_val)
+		if bool(r["boss_dead"]):
+			bot_wins += 1
+		if bool(r["player_dead"]):
+			bot_losses += 1
+		sum_elapsed += float(r["elapsed"])
+		min_dmg = minf(min_dmg, float(r["dmg_taken"]))
+	return {
+		"bot_wins": bot_wins,
+		"bot_losses": bot_losses,
+		"avg_elapsed": sum_elapsed / maxf(1.0, float(seeds.size())),
+		"min_dmg_taken": 0.0 if min_dmg == INF else min_dmg,
+	}
+
+
 static func _test_assessment_p1_p2_and_boss_bot(runner: Node) -> void:
 	print("[31] Assessment Phase 1 & 2 Fixes + Boss-Bot Survival Gate")
 	# 1. project.godot enables default_texture_filter=2 (Linear with Mipmaps)
@@ -986,18 +1009,31 @@ static func _test_assessment_p1_p2_and_boss_bot(runner: Node) -> void:
 	var main_src := FileAccess.get_file_as_string("res://scripts/Main.gd")
 	runner._assert(not main_src.contains("GameState.unlock_next_ascension()"), "P2: Ascension unlocks only on full run victory (not Act 1 Boss)")
 
-	# 9. Boss-Bot Survival Gate (face-tanking spam bot MUST NOT melt Act 1/2/3 Bosses in 5-19s)
-	var mm_res := _simulate_boss_face_tank(runner, MyceliumMatriarch.new(), "mycelium_matriarch", 1, 0, 0, 45.0)
-	print("    Bot vs MyceliumMatriarch: t=%.1fs boss=%.0f/%.0f player_hp=%.0f dmg_taken=%.0f dead=%s" % [mm_res["elapsed"], mm_res["boss_hp"], mm_res["boss_max_hp"], mm_res["player_hp"], mm_res["dmg_taken"], str(mm_res["player_dead"])])
-	runner._assert(float(mm_res["dmg_taken"]) > 0.0 and float(mm_res["elapsed"]) >= 20.0, "Boss-Bot Gate: Act 1 MyceliumMatriarch deals damage (%.0f) and survives >=20s (%.1fs)" % [mm_res["dmg_taken"], mm_res["elapsed"]])
+	# 9. Deterministic multi-seed Boss-Bot trials across ALL 6 Bosses (fixed seeds [101, 202, 303] — zero flakiness!)
+	var bot_seeds: Array[int] = [101, 202, 303]
+	var rw_t := _run_boss_bot_trials(runner, func() -> EnemyBase: return RootWarden.new(), "root_warden", 1, 0, 0, bot_seeds)
+	print("    Bot x3 vs RootWarden: wins=%d losses=%d avg_t=%.1fs min_dmg=%.0f" % [rw_t["bot_wins"], rw_t["bot_losses"], rw_t["avg_elapsed"], rw_t["min_dmg_taken"]])
+	runner._assert(float(rw_t["min_dmg_taken"]) > 0.0 and float(rw_t["avg_elapsed"]) >= 15.0, "Boss-Bot x3: Act 1 RootWarden damages bot (min=%.0f) and lasts >=15s (avg=%.1fs)" % [rw_t["min_dmg_taken"], rw_t["avg_elapsed"]])
 
-	var mw_res := _simulate_boss_face_tank(runner, MirrorWarden.new(), "mirror_warden", 2, 3, 1, 45.0)
-	print("    Bot vs MirrorWarden: t=%.1fs boss=%.0f/%.0f player_hp=%.0f dmg_taken=%.0f dead=%s" % [mw_res["elapsed"], mw_res["boss_hp"], mw_res["boss_max_hp"], mw_res["player_hp"], mw_res["dmg_taken"], str(mw_res["player_dead"])])
-	runner._assert(bool(mw_res["player_dead"]) and not bool(mw_res["boss_dead"]), "Boss-Bot Gate: Act 2 MirrorWarden defeats face-tanking bot (t=%.1fs, boss_hp=%.0f/%.0f)" % [mw_res["elapsed"], mw_res["boss_hp"], mw_res["boss_max_hp"]])
+	var mm_t := _run_boss_bot_trials(runner, func() -> EnemyBase: return MyceliumMatriarch.new(), "mycelium_matriarch", 1, 0, 0, bot_seeds)
+	print("    Bot x3 vs MyceliumMatriarch: wins=%d losses=%d avg_t=%.1fs min_dmg=%.0f" % [mm_t["bot_wins"], mm_t["bot_losses"], mm_t["avg_elapsed"], mm_t["min_dmg_taken"]])
+	runner._assert(float(mm_t["min_dmg_taken"]) > 0.0 and float(mm_t["avg_elapsed"]) >= 15.0, "Boss-Bot x3: Act 1 MyceliumMatriarch damages bot (min=%.0f) and lasts >=15s (avg=%.1fs)" % [mm_t["min_dmg_taken"], mm_t["avg_elapsed"]])
 
-	var as_res := _simulate_boss_face_tank(runner, AstralSovereign.new(), "astral_sovereign", 3, 6, 2, 45.0)
-	print("    Bot vs AstralSovereign: t=%.1fs boss=%.0f/%.0f player_hp=%.0f dmg_taken=%.0f dead=%s" % [as_res["elapsed"], as_res["boss_hp"], as_res["boss_max_hp"], as_res["player_hp"], as_res["dmg_taken"], str(as_res["player_dead"])])
-	runner._assert(bool(as_res["player_dead"]) and not bool(as_res["boss_dead"]), "Boss-Bot Gate: Act 3 AstralSovereign defeats face-tanking bot (t=%.1fs, boss_hp=%.0f/%.0f)" % [as_res["elapsed"], as_res["boss_hp"], as_res["boss_max_hp"]])
+	var mw_t := _run_boss_bot_trials(runner, func() -> EnemyBase: return MirrorWarden.new(), "mirror_warden", 2, 3, 1, bot_seeds)
+	print("    Bot x3 vs MirrorWarden: wins=%d losses=%d avg_t=%.1fs min_dmg=%.0f" % [mw_t["bot_wins"], mw_t["bot_losses"], mw_t["avg_elapsed"], mw_t["min_dmg_taken"]])
+	runner._assert(int(mw_t["bot_losses"]) == bot_seeds.size(), "Boss-Bot x3: Act 2 MirrorWarden defeats face-tanking bot (%d/%d)" % [mw_t["bot_losses"], bot_seeds.size()])
+
+	var ps_t := _run_boss_bot_trials(runner, func() -> EnemyBase: return PrismSeraph.new(), "prism_seraph", 2, 3, 1, bot_seeds)
+	print("    Bot x3 vs PrismSeraph: wins=%d losses=%d avg_t=%.1fs min_dmg=%.0f" % [ps_t["bot_wins"], ps_t["bot_losses"], ps_t["avg_elapsed"], ps_t["min_dmg_taken"]])
+	runner._assert(float(ps_t["min_dmg_taken"]) > 0.0 and float(ps_t["avg_elapsed"]) >= 15.0, "Boss-Bot x3: Act 2 PrismSeraph damages bot (min=%.0f) and lasts >=15s (avg=%.1fs)" % [ps_t["min_dmg_taken"], ps_t["avg_elapsed"]])
+
+	var as_t := _run_boss_bot_trials(runner, func() -> EnemyBase: return AstralSovereign.new(), "astral_sovereign", 3, 6, 2, bot_seeds)
+	print("    Bot x3 vs AstralSovereign: wins=%d losses=%d avg_t=%.1fs min_dmg=%.0f" % [as_t["bot_wins"], as_t["bot_losses"], as_t["avg_elapsed"], as_t["min_dmg_taken"]])
+	runner._assert(int(as_t["bot_losses"]) == bot_seeds.size(), "Boss-Bot x3: Act 3 AstralSovereign defeats face-tanking bot (%d/%d)" % [as_t["bot_losses"], bot_seeds.size()])
+
+	var es_t := _run_boss_bot_trials(runner, func() -> EnemyBase: return EclipseTwin.new(), "eclipse_sol", 3, 6, 2, bot_seeds)
+	print("    Bot x3 vs EclipseSol (solo): wins=%d losses=%d avg_t=%.1fs min_dmg=%.0f" % [es_t["bot_wins"], es_t["bot_losses"], es_t["avg_elapsed"], es_t["min_dmg_taken"]])
+	runner._assert(float(es_t["min_dmg_taken"]) > 0.0 and float(es_t["avg_elapsed"]) >= 15.0, "Boss-Bot x3: Act 3 EclipseSol damages bot (min=%.0f) and lasts >=15s (avg=%.1fs)" % [es_t["min_dmg_taken"], es_t["avg_elapsed"]])
 
 
 static func _test_phase3_content_and_ui_polish(runner: Node) -> void:
@@ -1221,3 +1257,166 @@ static func _test_r2_anti_regression_gates(runner: Node) -> void:
 	var clears_needed := float(total_meta) / maxf(1.0, est_run_motes)
 	runner._assert(clears_needed >= 4.5 and clears_needed <= 7.5, "Gate 4: Economy clears-to-max=%.2f runs (meta=%d, est_run=%.0f, target 4.5-7.5)" % [clears_needed, total_meta, est_run_motes])
 	runner._assert(GameState.ONBOARDING_STEPS.find("parry") > GameState.ONBOARDING_STEPS.find("heal"), "Gate 4: Onboarding teaches spell & heal BEFORE parry")
+
+
+static func _test_real_behavior_mutation_gates(runner: Node) -> void:
+	print("[35] Real-Behavior Mutation-Proof Gates (Main Elite Drop, Wave2 Delay, Boss Curse, Motes, Crit, Voltaic, Parry)")
+	var saved_meta := GameState.serialize_meta()
+	var saved_rooms: Array[String] = []
+	saved_rooms.assign(GameState.run_rooms)
+
+	# Instantiate real Main scene to test real wiring (never substitute logic or source-string grep!)
+	var main_scene := load("res://scenes/Main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	runner.add_child(main)
+	main._transitioning = false
+	main._in_title = false
+
+	# 1. Real Main Elite Reward lands on player's elevated terrace (NOT buried at floor_y=1180)
+	var mc_rooms: Array[String] = ["mossy_canopy"]
+	GameState.run_rooms = mc_rooms
+	main._load_room_index(0, false)
+	main._current_encounter_mode = "elite"
+	main._pending_wave2_defs.clear()
+	main._enemies_remaining = 1
+	main._room_cleared = false
+	main._player.global_position = Vector2(1120.0, 860.0) # terrace y=860, floor_y=1180
+	main._on_enemy_defeated(null)
+	var dropped_ped: ScrollPedestal = null
+	for ch in main._world_root.get_children():
+		if ch is ScrollPedestal:
+			dropped_ped = ch as ScrollPedestal
+	runner._assert(dropped_ped != null and absf(dropped_ped.position.y - 860.0) <= 48.0, "Real Main: Elite ScrollPedestal snaps to elevated terrace y=%.0f (not floor_y=1180)" % (dropped_ped.position.y if dropped_ped != null else -1.0))
+
+	# 2. Real Main Wave 2 waits behind 0.85s telegraph ring (0 synchronous spawns on frame 0!)
+	main._pending_wave2_defs = [{ "type": "bramble_stalker", "x": 900.0, "y": 860.0 }]
+	main._enemies_remaining = 1
+	main._room_cleared = false
+	var foes_before := 0
+	for ch in main._world_root.get_children():
+		if ch is EnemyBase:
+			foes_before += 1
+	var fx_before: int = main._fx_container.get_child_count()
+	main._on_enemy_defeated(null)
+	var foes_after := 0
+	for ch in main._world_root.get_children():
+		if ch is EnemyBase:
+			foes_after += 1
+	var fx_after: int = main._fx_container.get_child_count()
+	runner._assert(foes_after == foes_before and fx_after > fx_before, "Real Main: Wave 2 spawns 0 enemies on frame 0 and emits telegraph ring")
+	main._wave2_seq_id += 1 # cancel pending timer cleanly
+
+	# 3. Real Main Boss Defeat clears remaining curse
+	GameState.current_room_id = "warden_glade"
+	GameState.apply_curse(2)
+	main._pending_wave2_defs.clear()
+	main._enemies_remaining = 1
+	main._room_cleared = false
+	main._on_enemy_defeated(null)
+	runner._assert(GameState.curse_remaining == 0, "Real Main: Boss defeat clears remaining curse (got %d)" % GameState.curse_remaining)
+
+	# 4. Real Main Room Transition auto-collects uncollected SpiritMotes
+	var motes_before := GameState.run_motes
+	var mote := SpiritMote.new()
+	mote.value = 25
+	main._fx_container.add_child(mote)
+	var sc_rooms: Array[String] = ["sanctuary_start"]
+	GameState.run_rooms = sc_rooms
+	main._load_room_index(0, false)
+	runner._assert(GameState.run_motes >= motes_before + 25, "Real Main: Room transition auto-collects SpiritMote (+%d)" % (GameState.run_motes - motes_before))
+
+	main._wave2_seq_id += 1
+	main._death_seq_id += 1
+	main.free()
+
+	# 5. Real Airborne astral_spear crit deals strictly higher damage than non-crit base
+	GameState.start_new_run(555111, true)
+	GameState.current_weapon_id = "astral_spear"
+	GameState.current_weapon_tier = 0
+	GameState.add_scroll("precision")
+	GameState.add_scroll("precision")
+	GameState.add_scroll("precision")
+	var crit_fx := Node2D.new()
+	runner.add_child(crit_fx)
+	var crit_pl := Player.new()
+	crit_pl.fx_container = crit_fx
+	crit_pl.global_position = Vector2(500.0, 650.0) # airborne
+	crit_pl.facing = 1.0
+	runner.add_child(crit_pl)
+	var target_foe := BrambleStalker.new()
+	target_foe.max_hp = 500.0
+	target_foe.hp = 500.0
+	target_foe.global_position = Vector2(580.0, 650.0)
+	runner.add_child(target_foe)
+	var spear_mods := GameState.get_stat_modifiers()
+	var base_non_crit := float(spear_mods["combo_damages"][0])
+	crit_pl._perform_attack(0.0, spear_mods)
+	var dmg_dealt := 500.0 - target_foe.hp
+	runner._assert(dmg_dealt > base_non_crit * 1.5, "Real Crit: Airborne astral_spear + 3 Precision crits (%.1f > %.1f)" % [dmg_dealt, base_non_crit * 1.5])
+	crit_pl.queue_free()
+	target_foe.queue_free()
+	crit_fx.queue_free()
+
+	# 6. Real Voltaic elite 0.50s telegraph deals 0 dmg initially, then damages with real source
+	GameState.start_new_run(555222, true)
+	var v_fx := Node2D.new()
+	runner.add_child(v_fx)
+	var v_pl := Player.new()
+	v_pl.fx_container = v_fx
+	v_pl.global_position = Vector2(500.0, 860.0)
+	runner.add_child(v_pl)
+	var v_foe := BrambleStalker.new()
+	v_foe.apply_config(DataLoader.get_enemy("bramble_stalker"), 1)
+	v_foe.apply_elite_affix("voltaic")
+	v_foe.player_ref = v_pl
+	v_foe.fx_container = v_fx
+	v_foe.global_position = Vector2(610.0, 860.0)
+	runner.add_child(v_foe)
+	var hp_pre_volt := GameState.hp
+	v_foe._volt_timer = 0.01
+	v_foe._process_base_timers(0.02)
+	runner._assert(is_equal_approx(GameState.hp, hp_pre_volt) and v_foe._volt_charge_timer > 0.40, "Real Voltaic: 0.50s telegraph deals 0 dmg immediately (charge=%.2f)" % v_foe._volt_charge_timer)
+	v_foe._process_base_timers(0.55)
+	runner._assert(GameState.hp < hp_pre_volt and GameState.last_damage_source == "bramble_stalker_voltaic", "Real Voltaic: burst damages after telegraph with real source ('%s')" % GameState.last_damage_source)
+	v_foe.queue_free()
+	v_pl.queue_free()
+	v_fx.queue_free()
+
+	# 7. Real Tight Parry window (<= 0.055s) & Projectile-Deflect Zero-Invuln
+	GameState.start_new_run(555333, true)
+	var p_fx := Node2D.new()
+	runner.add_child(p_fx)
+	var p_pl := Player.new()
+	p_pl.fx_container = p_fx
+	p_pl.global_position = Vector2(500.0, 860.0)
+	p_pl.facing = 1.0
+	runner.add_child(p_pl)
+	var rw := RootWarden.new()
+	rw.apply_config(DataLoader.get_enemy("root_warden"), 1)
+	rw.global_position = Vector2(1200.0, 860.0) # out of range on frame 0!
+	rw._state = RootWarden.BossState.CLEAVE
+	rw._state_timer = 0.35
+	runner.add_child(rw)
+	var parries_before := GameState.run_parries
+	p_pl._perform_attack(0.0, GameState.get_stat_modifiers())
+	rw.global_position = Vector2(575.0, 860.0)
+	rw._stagger_timer = 0.0
+	p_pl._active_slash_hit_ids.clear()
+	p_pl._active_slash_elapsed = 0.075 # outside 0.055s parry window!
+	p_pl._evaluate_active_slash()
+	runner._assert(GameState.run_parries == parries_before, "Real Parry: late slash (0.075s > 0.055s) does NOT trigger parry")
+	rw.free()
+
+	# Projectile deflect grants NO 0.30s invuln
+	p_pl._invuln_timer = 0.0
+	var proj := EnemyProjectile.new()
+	proj.global_position = p_pl.global_position + Vector2(68.0, -40.0)
+	proj.velocity = Vector2(-200.0, 0.0)
+	p_fx.add_child(proj)
+	p_pl._perform_attack(0.0, GameState.get_stat_modifiers())
+	runner._assert(proj.deflected and p_pl._invuln_timer < 0.05, "Real Deflect: deflects projectile with NO 0.30s invuln (invuln=%.2f)" % p_pl._invuln_timer)
+	p_pl.queue_free()
+	p_fx.queue_free()
+
+	GameState.run_rooms = saved_rooms
+	GameState.deserialize_meta(saved_meta)

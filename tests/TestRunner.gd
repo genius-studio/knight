@@ -39,6 +39,7 @@ func _ready() -> void:
 	TestMilestones._test_phase3_content_and_ui_polish(self)
 	TestMilestones._test_assessment_polish_wave(self)
 	TestMilestones._test_r2_anti_regression_gates(self)
+	TestMilestones._test_real_behavior_mutation_gates(self)
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	AudioManager.prepare_for_quit()
