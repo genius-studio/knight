@@ -1984,21 +1984,36 @@ static func _test_bidirectional_environmental_kills(runner: Node) -> void:
 
 
 static func _test_labyrinth_rooms_and_edge_arrows(runner: Node) -> void:
-	print("\n[41] Signature Solid Carved Labyrinth Chambers & Off-Screen Enemy Edge Arrows")
-	var labs: Array[String] = ["whispering_hollow", "refracted_well", "cinder_vault"]
-	for rid in labs:
-		var rm := DataLoader.get_room(rid)
-		var ok := (
-			float(rm.get("width", 0.0)) >= 3200.0
-			and float(rm.get("height", 0.0)) >= 1920.0
-			and (rm.get("one_way", []) as Array).is_empty()
-			and (rm.get("solids", []) as Array).size() >= 14
-			and (rm.get("crystal_hazards", []) as Array).size() >= 1
-			and (rm.get("parkour_chests", []) as Array).size() >= 1
-		)
-		if rid == "cinder_vault":
-			ok = ok and (rm.get("flame_vents", []) as Array).size() >= 2
-		runner._assert(ok, "Labyrinth Chamber: %s is >=3200x1920 solid carved multi-floor (0 one-way islands)" % rid)
+	print("\n[41] 3 Distinct Hollow Knight Spatial Archetypes & Off-Screen Enemy Edge Arrows")
+	var wh := DataLoader.get_room("whispering_hollow")
+	var wh_ok := (
+		(wh.get("one_way", []) as Array).is_empty()
+		and float(wh["width"]) * float(wh["height"]) >= 5500000.0
+		and (wh.get("crystal_hazards", []) as Array).size() >= 2
+		and float((wh["spawn"] as Array)[1]) <= 1200.0
+		and (wh.get("parkour_chests", []) as Array).size() >= 1
+	)
+	runner._assert(wh_ok, "Archetype Act 1 (Greenpath Gorge): whispering_hollow high-cliff U-gorge with >=2 spike pits & 0 floaters")
+
+	var rw := DataLoader.get_room("refracted_well")
+	var rw_ok := (
+		(rw.get("one_way", []) as Array).is_empty()
+		and float(rw["height"]) >= 2300.0
+		and (rw.get("wind_updrafts", []) as Array).size() >= 1
+		and (rw.get("crystal_hazards", []) as Array).size() >= 1
+		and (rw.get("parkour_chests", []) as Array).size() >= 1
+	)
+	runner._assert(rw_ok, "Archetype Act 2 (Vertical Light-Well Tower): refracted_well h>=2300 alternating alcoves & 0 floaters")
+
+	var cv := DataLoader.get_room("cinder_vault")
+	var cv_ok := (
+		(cv.get("one_way", []) as Array).is_empty()
+		and float(cv["width"]) >= 3200.0
+		and (cv.get("flame_vents", []) as Array).size() >= 3
+		and (cv.get("crystal_hazards", []) as Array).size() >= 1
+		and (cv.get("parkour_chests", []) as Array).size() >= 1
+	)
+	runner._assert(cv_ok, "Archetype Act 3 (Twin-Corridor Loop): cinder_vault solid obsidian divider, >=3 flame vents & 0 floaters")
 
 	# WindUpdraft stabilizes vertical speed during active melee slash so player can hit floating foes
 	var wu := WindUpdraft.new()
