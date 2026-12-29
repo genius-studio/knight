@@ -51,16 +51,19 @@ static func generate_run(seed_value: int, combat_room_ids: Array = [], depth: in
 	var start_room := "sanctuary_start"
 	var shrine_room := "relic_shrine"
 	var boss_fallback := "warden_glade"
+	var signature_labyrinth := "whispering_hollow"
 	var fallback_ids: Array[String] = ["mossy_canopy", "briar_gauntlet", "mossy_canopy", "briar_gauntlet"]
 	if biome == "ashen_spire":
 		start_room = "spire_vestibule"
 		shrine_room = "astral_reliquary"
 		boss_fallback = "sovereign_throne"
+		signature_labyrinth = "cinder_vault"
 		fallback_ids = ["gilded_nave", "ember_cloister", "gilded_nave", "ember_cloister"]
 	elif biome == "conservatory":
 		start_room = "conservatory_foyer"
 		shrine_room = "moonlit_reliquary"
 		boss_fallback = "mirror_sanctum"
+		signature_labyrinth = "refracted_well"
 		fallback_ids = ["conservatory_gallery", "prism_vault", "conservatory_gallery", "prism_vault"]
 
 	var picked: Array[String] = []
@@ -69,6 +72,11 @@ static func generate_run(seed_value: int, combat_room_ids: Array = [], depth: in
 			picked.append(String(pool[slot_i]))
 		else:
 			picked.append(fallback_ids[slot_i % fallback_ids.size()])
+
+	# Guarantee every Act includes its signature multi-tier labyrinth room
+	if combat_room_ids.is_empty() and not DataLoader.get_room(signature_labyrinth).is_empty() and not picked.has(signature_labyrinth):
+		var lab_slot := rng.randi_range(0, 3)
+		picked[lab_slot] = signature_labyrinth
 
 	var boss_id := _pick_boss_room(biome, rng, boss_fallback)
 	var sequence: Array[String] = [

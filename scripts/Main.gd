@@ -222,6 +222,19 @@ func _ready() -> void:
 		call_deferred("_run_preview_capture")
 	elif _has_trailer_flag():
 		call_deferred("_run_trailer_director")
+	else:
+		var direct_room := _get_cli_room_id()
+		if direct_room != "" and not DataLoader.get_room(direct_room).is_empty():
+			GameState.activate_preview_run()
+			_in_title = false
+			_title_layer.visible = false
+			_hud.set_hud_visible(true)
+			_touch_ui.set_gameplay_active(true)
+			_set_signposts_title_hidden(false)
+			_player.controls_enabled = true
+			var direct_rooms: Array[String] = [direct_room]
+			GameState.run_rooms = direct_rooms
+			_load_room_index(0, false)
 
 
 func _notification(what: int) -> void:
@@ -981,6 +994,13 @@ func _on_player_died() -> void:
 		return
 	_death_pending = false
 	GameState.end_run(false)
+
+
+func _get_cli_room_id() -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--room="):
+			return arg.substr(7).strip_edges()
+	return ""
 
 
 func _has_capture_flag() -> bool:

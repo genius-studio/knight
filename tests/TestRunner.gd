@@ -46,6 +46,7 @@ func _ready() -> void:
 	TestMilestones._test_enemy_terrain_navigation_fixes(self)
 	TestMilestones._test_bidirectional_environmental_kills(self)
 	TestMilestones._test_labyrinth_rooms_and_edge_arrows(self)
+	TestMilestones._test_continuous_focus_altitude_leash_and_labyrinth_guarantee(self)
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	AudioManager.prepare_for_quit()

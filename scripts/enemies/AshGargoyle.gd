@@ -104,8 +104,9 @@ func _physics_process(delta: float) -> void:
 			_telegraph_alpha = maxf(0.0, _telegraph_alpha - delta * 6.0)
 			if absf(dx) > 16.0:
 				_facing = signf(dx)
-			var target_pos := Vector2(player_ref.global_position.x + (-220.0 * _facing if _pattern_toggle else 0.0), player_ref.global_position.y - 230.0 + sin(_anim_t * 2.2) * 20.0)
-			velocity = velocity.lerp((target_pos - global_position).limit_length(1.0) * _move_speed * spd_f, minf(1.0, delta * 3.8))
+			var target_pos := Vector2(player_ref.global_position.x + (-220.0 * _facing if _pattern_toggle else 0.0), player_ref.global_position.y - 160.0 + sin(_anim_t * 2.2) * 18.0)
+			var desired_h := apply_air_altitude_leash((target_pos - global_position).limit_length(1.0) * _move_speed * spd_f, 195.0, 60.0)
+			velocity = velocity.lerp(desired_h, minf(1.0, delta * 3.8))
 			if _cd_timer <= 0.0 and dist < 680.0 and EnemyBase.try_acquire_attack_token(self, 1.45):
 				_pattern_toggle = not _pattern_toggle
 				if absf(dx) < 150.0 and dy > 60.0:

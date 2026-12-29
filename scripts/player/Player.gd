@@ -438,9 +438,9 @@ func _physics_process(delta: float) -> void:
 		else:
 			var can_focus := is_on_floor() and absf(move_x) < 0.25 and GameState.soul >= GameState.SPELL_SOUL_COST and GameState.hp < GameState.max_hp
 			if Input.is_action_pressed("heal"):
-				if can_focus and not _focus_completed_this_press:
+				if can_focus:
 					_heal_hold_time += delta
-					_is_focusing = _heal_hold_time > 0.12
+					_is_focusing = _heal_hold_time > 0.12 or _focus_completed_this_press
 					if _is_focusing and not _focus_hum_played:
 						_focus_hum_played = true
 						AudioManager.play_sfx("focus_channel", -6.0, 0.03)
@@ -455,8 +455,9 @@ func _physics_process(delta: float) -> void:
 							_spawn_heal_burst()
 						_focus_completed_this_press = true
 						_heal_hold_time = 0.0
-						_is_focusing = false
 						_focus_hum_played = false
+						# Keep focusing pose seamlessly when another charge is available (Hollow Knight style)
+						_is_focusing = GameState.soul >= GameState.SPELL_SOUL_COST and GameState.hp < GameState.max_hp
 				else:
 					_heal_hold_time = 0.0
 					_is_focusing = false

@@ -82,6 +82,8 @@ func _physics_process(delta: float) -> void:
 		State.IDLE:
 			_telegraph_alpha = maxf(0.0, _telegraph_alpha - delta * 6.0)
 			velocity = Vector2(sin(_anim_t * 1.4) * _move_speed * 0.6, cos(_anim_t * 2.2) * _move_speed * 0.5) * spd_f
+			if player_ref != null and is_instance_valid(player_ref):
+				velocity = apply_air_altitude_leash(velocity, 195.0, 60.0)
 			if player_ref != null and dist < 760.0 and _cd_timer <= 0.0 and EnemyBase.try_acquire_attack_token(self, 1.45):
 				_state = State.LOCK
 				_state_timer = _telegraph_time

@@ -91,11 +91,10 @@ func _physics_process(delta: float) -> void:
 		if not _charging:
 			if dist < _preferred_dist - 80.0:
 				desired = -to_p.normalized() * _move_speed
-				if global_position.y > player_ref.global_position.y - 48.0:
-					desired.y = minf(desired.y, -24.0)
 			elif dist > _preferred_dist + 90.0 and dist < 820.0:
 				desired = to_p.normalized() * _move_speed
 			desired.y += sin(_bob_time * 2.6) * 58.0
+			desired = apply_air_altitude_leash(desired, 185.0, 55.0)
 			if _cd_timer <= 0.0 and dist < 740.0 and EnemyBase.try_acquire_attack_token(self, 1.45):
 				_charging = true
 				_charge_timer = _telegraph_time

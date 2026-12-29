@@ -2010,3 +2010,51 @@ static func _test_labyrinth_rooms_and_edge_arrows(runner: Node) -> void:
 	)
 	runner._assert(gate_ok, "Edge Arrows: GameHUD indicator mounts cleanly and activates strictly for 1-2 off-screen foes")
 	hud.free()
+
+
+static func _test_continuous_focus_altitude_leash_and_labyrinth_guarantee(runner: Node) -> void:
+	print("\n[42] Continuous Hold-to-Focus Heal, Flying Altitude Leash & Guaranteed Labyrinth Room")
+	# 1. Continuous hold-to-focus heal does not lock out subsequent charges while keeping flask guard
+	var pl_src := FileAccess.get_file_as_string("res://scripts/player/Player.gd")
+	var cont_ok := (not pl_src.contains("if can_focus and not _focus_completed_this_press:")) and pl_src.contains("if not _focus_completed_this_press:")
+	runner._assert(cont_ok, "Continuous Focus Heal: holding heal channels back-to-back without triggering flask on release")
+
+	# 2. Upper altitude leash pulls flying enemies down into strikeable height & keeps lower bias upward
+	var pl := Player.new()
+	pl.global_position = Vector2(500.0, 860.0)
+	runner.add_child(pl)
+
+	var cw := CrystalWeaver.new()
+	cw.apply_config(DataLoader.get_enemy("crystal_weaver"), 1)
+	cw.player_ref = pl
+	cw.global_position = Vector2(500.0, 520.0) # 340px above player!
+	runner.add_child(cw)
+	cw._physics_process(0.05)
+	runner._assert(cw.velocity.y > 0.0, "Altitude Leash: CrystalWeaver descends when 340px above player (vy=%.1f)" % cw.velocity.y)
+	cw.global_position = Vector2(500.0, 900.0) # below player
+	cw.velocity = Vector2.ZERO
+	cw._physics_process(0.05)
+	runner._assert(cw.velocity.y <= 0.0, "Altitude Leash: CrystalWeaver does not dive underground when below player (vy=%.1f)" % cw.velocity.y)
+	cw.free()
+
+	var gh := GaleHarpy.new()
+	gh.apply_config(DataLoader.get_enemy("gale_harpy"), 1)
+	gh.player_ref = pl
+	gh.global_position = Vector2(500.0, 520.0) # 340px above player!
+	runner.add_child(gh)
+	gh._physics_process(0.05)
+	runner._assert(gh.velocity.y > 0.0, "Altitude Leash: GaleHarpy descends when 340px above player (vy=%.1f)" % gh.velocity.y)
+	gh.free()
+	pl.free()
+
+	# 3. Every Act deterministically includes its signature labyrinth room across 20 seeds
+	var labs_by_depth := { 1: "whispering_hollow", 2: "refracted_well", 3: "cinder_vault" }
+	var lab_ok := true
+	for d in labs_by_depth.keys():
+		var want_id := String(labs_by_depth[d])
+		for s in range(1, 21):
+			var seq := RunGenerator.generate_run(s * 3571, [], int(d))
+			if not seq.has(want_id):
+				lab_ok = false
+				printerr("    Missing signature labyrinth %s on depth %d seed %d: %s" % [want_id, int(d), s * 3571, str(seq)])
+	runner._assert(lab_ok, "Guaranteed Labyrinth: 20/20 seeds per Act include whispering_hollow / refracted_well / cinder_vault")

@@ -587,6 +587,19 @@ func find_safe_teleport_position(candidates: Array[Vector2], col_radius: float =
 	return { "ok": false, "pos": global_position, "blocked_count": blocked }
 
 
+func apply_air_altitude_leash(desired: Vector2, max_above_player: float = 185.0, min_above_player: float = 55.0) -> Vector2:
+	if player_ref == null or not is_instance_valid(player_ref):
+		return desired
+	var out := desired
+	var dy_above := player_ref.global_position.y - global_position.y
+	if dy_above > max_above_player:
+		var pull := clampf((dy_above - max_above_player) * 2.4, 85.0, 260.0)
+		out.y = maxf(out.y, pull)
+	elif dy_above < min_above_player:
+		out.y = minf(out.y, -24.0)
+	return out
+
+
 func _is_trapped_in_concave_recess() -> bool:
 	var w2d := get_world_2d()
 	if w2d == null:

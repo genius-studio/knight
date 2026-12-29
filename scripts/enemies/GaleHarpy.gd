@@ -106,8 +106,9 @@ func _physics_process(delta: float) -> void:
 	match _state:
 		State.ORBIT:
 			_telegraph_alpha = maxf(0.0, _telegraph_alpha - delta * 6.0)
-			var hover_target := p_center + Vector2(sin(_anim_t * 1.45) * 230.0, -210.0 + cos(_anim_t * 2.3) * 32.0)
+			var hover_target := p_center + Vector2(sin(_anim_t * 1.45) * 230.0, -130.0 + cos(_anim_t * 2.3) * 24.0)
 			var desired := (hover_target - my_center).limit_length(1.0) * _move_speed * spd_f
+			desired = apply_air_altitude_leash(desired, 185.0, 55.0)
 			velocity = velocity.lerp(desired, minf(1.0, delta * 5.2))
 			if absf(to_p.x) > 10.0:
 				_facing = signf(to_p.x)

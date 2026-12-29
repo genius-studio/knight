@@ -101,6 +101,7 @@ func _physics_process(delta: float) -> void:
 		var desired := Vector2(sin(_anim_t * 1.1) * 38.0, cos(_anim_t * 2.0) * 44.0)
 		if dist < 680.0 and not _charging:
 			desired += to_p.normalized() * _move_speed * 0.72
+			desired = apply_air_altitude_leash(desired, 185.0, 55.0)
 			if _cd_timer <= 0.0 and dist < 340.0 and EnemyBase.try_acquire_attack_token(self, 1.45):
 				_charging = true
 				_charge_timer = _telegraph_time
