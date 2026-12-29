@@ -268,14 +268,22 @@ static func build_room(
 	# Rising Wind Updraft columns (sustained vertical traversal)
 	for wu in room_data.get("wind_updrafts", []):
 		var updraft := WindUpdraft.new()
-		updraft.setup(float(wu.get("w", 110.0)), float(wu.get("h", 420.0)), float(wu.get("lift", -760.0)))
+		updraft.setup(
+			float(wu.get("w", wu.get("width", 110.0))),
+			float(wu.get("h", wu.get("height", 420.0))),
+			float(wu.get("lift", -760.0))
+		)
 		updraft.position = resolve_pos(wu, room_data)
 		world_root.add_child(updraft)
 
 	# Periodic Flame Vent traps (telegraphed vertical hazards)
 	for fv in room_data.get("flame_vents", []):
 		var vent := FlameVent.new()
-		vent.setup(float(fv.get("damage", 16.0)), float(fv.get("h", 190.0)), float(fv.get("phase", 0.0)))
+		vent.setup(
+			float(fv.get("damage", 16.0)),
+			float(fv.get("h", fv.get("jet_height", 190.0))),
+			float(fv.get("phase", fv.get("offset", 0.0)))
+		)
 		vent.position = resolve_pos(fv, room_data)
 		world_root.add_child(vent)
 
@@ -408,9 +416,12 @@ static func build_room(
 			for wi in range(w2_count):
 				var base_def: Dictionary = (src_enemies[wi % src_enemies.size()] as Dictionary).duplicate(true)
 				var base_pos := resolve_pos(base_def, room_data)
-				var shift := (160.0 if wi % 2 == 0 else -160.0)
-				base_def["x"] = clampf(base_pos.x + shift, 260.0, room_w - 260.0)
-				base_def["y"] = base_pos.y
+				var w2_type := String(base_def.get("type", ""))
+				var is_air := ["spore_wisp", "crystal_weaver", "gale_harpy", "aether_jelly", "ash_gargoyle", "rune_sentinel"].has(w2_type)
+				var shift_dir := 1.0 if wi % 2 == 0 else -1.0
+				var w2_pos := pick_wave2_spawn_pos(base_pos, is_air, room_data, shift_dir)
+				base_def["x"] = w2_pos.x
+				base_def["y"] = w2_pos.y
 				if base_def.has("rel_x"):
 					base_def.erase("rel_x")
 				if base_def.has("rel_y"):
@@ -462,6 +473,72 @@ static func build_room(
 		"encounter_mode": encounter_mode,
 		"wave2_defs": wave2_defs,
 	}
+
+
+static func pick_wave2_spawn_pos(base_pos: Vector2, is_air: bool, room_data: Dictionary, shift_dir: float) -> Vector2:
+	var room_w := float(room_data.get("width", 2200.0))
+	var floor_y := float(room_data.get("floor_y", 860.0))
+	var updraft_xs: Array[float] = []
+	for wu in room_data.get("wind_updrafts", []):
+		if wu is Dictionary:
+			updraft_xs.append(resolve_pos(wu as Dictionary, room_data).x)
+
+	if is_air:
+		var tx := clampf(base_pos.x + shift_dir * 120.0, 240.0, room_w - 240.0)
+		for ux in updraft_xs:
+			if absf(tx - ux) < 120.0:
+				var push := 1.0 if tx >= ux else -1.0
+				tx = clampf(ux + push * 125.0, 240.0, room_w - 240.0)
+		var snapped_air := snap_to_walkable_floor(Vector2(tx, base_pos.y), room_data)
+		return Vector2(tx, minf(base_pos.y, snapped_air.y - 120.0))
+
+	# Grounded Wave 2 spawns: stay strictly on wide elevated terraces, never drop into pits or updraft shafts!
+	var terraces: Array[Dictionary] = []
+	for s in room_data.get("solids", []):
+		if not (s is Dictionary):
+			continue
+		var sd := s as Dictionary
+		var sx := float(sd.get("x", 0.0))
+		var sy := float(sd.get("y", 0.0))
+		var sw := float(sd.get("w", 0.0))
+		if sx >= 0.0 and sx + sw <= room_w and sw >= 220.0 and sy > 100.0 and sy < floor_y:
+			terraces.append(sd)
+
+	# 1. If base_pos is already on a wide terrace, shift horizontally clamped strictly inside that terrace
+	for sd in terraces:
+		var sx := float(sd["x"])
+		var sy := float(sd["y"])
+		var sw := float(sd["w"])
+		if base_pos.x >= sx and base_pos.x <= sx + sw and absf(base_pos.y - sy) <= 32.0:
+			var cx := clampf(base_pos.x + shift_dir * 85.0, sx + 68.0, sx + sw - 68.0)
+			return Vector2(cx, sy)
+
+	# 2. Otherwise pick the closest wide terrace whose midpoint is clear of every wind_updrafts column
+	var best_sd: Dictionary = {}
+	var best_d := 99999999.0
+	for sd in terraces:
+		var sx := float(sd["x"])
+		var sw := float(sd["w"])
+		var mid_x := sx + sw * 0.5
+		var clear := true
+		for ux in updraft_xs:
+			if absf(mid_x - ux) < 110.0:
+				clear = false
+				break
+		if not clear:
+			continue
+		var d := absf(mid_x - base_pos.x)
+		if d < best_d:
+			best_d = d
+			best_sd = sd
+	if not best_sd.is_empty():
+		var bx := float(best_sd["x"])
+		var by := float(best_sd["y"])
+		var bw := float(best_sd["w"])
+		var px := clampf(bx + bw * 0.5 + shift_dir * 55.0, bx + 68.0, bx + bw - 68.0)
+		return Vector2(px, by)
+
+	return snap_to_walkable_floor(base_pos, room_data)
 
 
 static func spawn_enemy_instance(

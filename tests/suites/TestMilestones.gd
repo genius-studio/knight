@@ -2058,3 +2058,61 @@ static func _test_continuous_focus_altitude_leash_and_labyrinth_guarantee(runner
 				lab_ok = false
 				printerr("    Missing signature labyrinth %s on depth %d seed %d: %s" % [want_id, int(d), s * 3571, str(seq)])
 	runner._assert(lab_ok, "Guaranteed Labyrinth: 20/20 seeds per Act include whispering_hollow / refracted_well / cinder_vault")
+
+
+static func _test_wave2_terrace_spawns_and_updraft_isolation(runner: Node) -> void:
+	print("\n[43] Wave 2 Terrace Spawn Safety & WindUpdraft Enemy Isolation")
+	var air_types: Array[String] = ["spore_wisp", "crystal_weaver", "gale_harpy", "aether_jelly", "ash_gargoyle", "rune_sentinel"]
+	var pit_or_updraft_hits: Array[String] = []
+	var buried_hits: Array[String] = []
+	var checked := 0
+
+	for r in DataLoader.rooms:
+		if String(r.get("type", "")) != "combat":
+			continue
+		var rid := String(r["id"])
+		var rw := float(r["width"])
+		var floor_y := float(r["floor_y"])
+		var updraft_xs: Array[float] = []
+		for wu in r.get("wind_updrafts", []):
+			updraft_xs.append(RoomBuilder.resolve_pos(wu as Dictionary, r).x)
+		var enemies: Array = r.get("enemies", [])
+		for wi in range(enemies.size()):
+			var ed := enemies[wi] as Dictionary
+			var et := String(ed.get("type", ""))
+			var is_air := air_types.has(et)
+			var base_pos := RoomBuilder.resolve_pos(ed, r)
+			var shift_dir := 1.0 if wi % 2 == 0 else -1.0
+			var w2_pos := RoomBuilder.pick_wave2_spawn_pos(base_pos, is_air, r, shift_dir)
+			checked += 1
+			if not is_air:
+				# Must NOT be inside a concave floor pit when wide elevated terraces exist
+				var has_terraces := false
+				for s in r.get("solids", []):
+					var sd := s as Dictionary
+					if float(sd["x"]) >= 0.0 and float(sd["x"]) + float(sd["w"]) <= rw and float(sd["w"]) >= 220.0 and float(sd["y"]) > 100.0 and float(sd["y"]) < floor_y:
+						has_terraces = true
+				if has_terraces and w2_pos.y >= floor_y - 4.0:
+					pit_or_updraft_hits.append("%s:%s@pit(%.0f,%.0f)" % [rid, et, w2_pos.x, w2_pos.y])
+				for ux in updraft_xs:
+					if absf(w2_pos.x - ux) < 95.0:
+						pit_or_updraft_hits.append("%s:%s@updraft(%.0f~%.0f)" % [rid, et, w2_pos.x, ux])
+			# Must NOT be buried inside any interior solid
+			for s in r.get("solids", []):
+				var sd := s as Dictionary
+				var sx := float(sd["x"])
+				var sy := float(sd["y"])
+				var sw := float(sd["w"])
+				var sh := float(sd["h"])
+				if sx >= 0.0 and sx + sw <= rw and sy > 100.0 and sy < floor_y:
+					if w2_pos.x > sx + 2.0 and w2_pos.x < sx + sw - 2.0 and w2_pos.y > sy + 4.0 and w2_pos.y < sy + sh - 2.0:
+						buried_hits.append("%s:%s@(%.0f,%.0f)" % [rid, et, w2_pos.x, w2_pos.y])
+
+	runner._assert(checked >= 90 and pit_or_updraft_hits.is_empty(), "Wave 2 Safe Terraces: %d spawns checked, 0 in pits/updrafts (%s)" % [checked, str(pit_or_updraft_hits)])
+	runner._assert(buried_hits.is_empty(), "Wave 2 No Overlap: 0 spawns buried inside interior solids (%s)" % str(buried_hits))
+
+	# WindUpdraft strictly collides with Player (4), NEVER Enemies (8)
+	var wu_node := WindUpdraft.new()
+	runner.add_child(wu_node)
+	runner._assert((wu_node.collision_mask & 8) == 0, "WindUpdraft: excludes Enemy layer (8), lifts Player only")
+	wu_node.free()
