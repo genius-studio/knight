@@ -77,7 +77,10 @@ var _attack_hold_time: float = 0.0
 var _nail_art_charged: bool = false
 var _active_slash: Dictionary = {}
 var _active_slash_timer: float = 0.0
+const DELIBERATE_PARRY_MIN_GAP := 0.42
 var _active_slash_elapsed: float = 0.0
+var _since_last_attack: float = 10.0
+var _last_attack_gap: float = 10.0
 var _swap_weapon_cooldown: float = 0.0
 var _active_slash_hit_ids: Dictionary = {}
 var _active_cyclone: SpellFX.CycloneSlashFX = null
@@ -235,6 +238,8 @@ func reset_for_room(spawn_pos: Vector2) -> void:
 	_dash_timer = 0.0
 	_dash_cooldown = 0.0
 	_attack_cooldown = 0.0
+	_since_last_attack = 10.0
+	_last_attack_gap = 10.0
 	_invuln_timer = 0.0
 	_jumps_left = 2 + int(GameState.get_stat_modifiers().get("extra_jumps", 0))
 	_spell_ward_timer = 0.0
@@ -300,6 +305,7 @@ func _get_nearest_interactable() -> Node:
 func _physics_process(delta: float) -> void:
 	if _dead:
 		return
+	_since_last_attack = minf(10.0, _since_last_attack + delta)
 	if not _interactables.is_empty():
 		_update_interact_prompt()
 	if _modal_release_guard:
@@ -775,6 +781,7 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 	if not is_on_floor():
 		_air_dash_available = false
 	_afterimage_timer = 0.0
+	_notify_boss_dodge_opening("")
 
 	if _shade_cloak_ready:
 		_is_shade_dashing = true
@@ -841,6 +848,8 @@ func _trigger_dash_detonation(center: Vector2, radius: float, dmg: float, hit_in
 
 
 func _perform_attack(aim_y: float, mods: Dictionary, is_great: bool = false, is_dash_slash: bool = false, force_down_pogo: bool = false) -> void:
+	_last_attack_gap = _since_last_attack
+	_since_last_attack = 0.0
 	var range_mult := float(mods["weapon_range_mult"]) * (1.42 if is_great else (1.55 if is_dash_slash else 1.0))
 	var slash_type := "side"
 	var offset := Vector2(facing * 82.0 * range_mult, -42.0)
@@ -999,9 +1008,11 @@ func _evaluate_active_slash() -> void:
 				if not w2d.direct_space_state.intersect_ray(los_q).is_empty():
 					continue
 			_active_slash_hit_ids[eid] = true
-			# Hollow Knight PARRY CLASH check (tight 0.055s opening window, NEVER hijack down-pogo or staggered!)
+			# Hollow Knight PARRY CLASH check (tight 0.055s opening window, deliberate gap required for Bosses)
 			var can_parry := bool(e.can_be_parried()) if e.has_method("can_be_parried") else (e.has_method("is_parryable_attack") and bool(e.is_parryable_attack()))
-			if slash_type != "down" and _active_slash_elapsed <= 0.055 and can_parry:
+			var is_boss_target := (e is EnemyBase) and (e as EnemyBase).is_boss()
+			var deliberate_ok := (not is_boss_target) or _last_attack_gap >= DELIBERATE_PARRY_MIN_GAP
+			if slash_type != "down" and _active_slash_elapsed <= 0.055 and can_parry and deliberate_ok:
 				_trigger_parry(e as Node2D)
 				parried = true
 				hit_anything = true
@@ -1076,11 +1087,14 @@ func _evaluate_active_slash() -> void:
 					if not is_on_floor():
 						# Crisp brief aerial hang for smooth multi-hit juggle combos!
 						velocity.y = minf(velocity.y, -115.0)
-				# Energy gain on melee hit (2 normal hits = 34 >= 33 spell!) + combat activity + Rally recovery
+				# Energy gain on melee hit (reduced to 35% vs un-opened Bosses) + combat activity + Rally recovery
 				GameState.mark_combat_activity()
-				var soul_gain := (17.0 if not is_crit else 24.0) + float(mods["soul_bonus_on_hit"])
+				var res_mult := 1.0
+				if e is EnemyBase and (e as EnemyBase).is_boss() and not (e as EnemyBase).has_opening_window():
+					res_mult = EnemyBase.BOSS_GUARDED_RESOURCE_MULT
+				var soul_gain := ((17.0 if not is_crit else 24.0) + float(mods["soul_bonus_on_hit"])) * res_mult
 				GameState.add_soul(soul_gain)
-				GameState.recover_rally((6.0 if not is_crit else 10.0) * float(mods["rally_recovery_mult"]))
+				GameState.recover_rally((6.0 if not is_crit else 10.0) * float(mods["rally_recovery_mult"]) * res_mult)
 				DebugLogger.log_event("player_attack_hit", {
 					"weapon": GameState.current_weapon_id,
 					"slash_type": slash_type,
@@ -1208,6 +1222,8 @@ func _trigger_parry(enemy: Node2D) -> void:
 	_rumble(0.50, 0.62, 0.12)
 	if enemy != null and enemy.has_method("apply_stagger"):
 		enemy.apply_stagger(float(mods["parry_stagger_dur"]))
+	if enemy is EnemyBase and (enemy as EnemyBase).is_boss():
+		(enemy as EnemyBase).trigger_opening_window()
 	var nova_dmg := float(mods["parry_nova_damage"])
 	if nova_dmg > 0.0:
 		var aoe_info := _make_aoe_hit_info(mods)
@@ -1388,7 +1404,25 @@ func _get_enemy_hit_padding(e: Node) -> float:
 	return float(e.hit_radius) if "hit_radius" in e else 36.0
 
 
+func _notify_boss_dodge_opening(source: String = "") -> void:
+	if not is_inside_tree():
+		return
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or not (e is EnemyBase):
+			continue
+		var eb := e as EnemyBase
+		if not eb.is_boss() or eb._dead:
+			continue
+		if source != "":
+			if source == eb.enemy_id or source.begins_with(eb.enemy_id):
+				eb.trigger_opening_window()
+		elif global_position.distance_to(eb.global_position) <= 520.0 and (eb.is_parryable_attack() or eb._telegraph_alpha > 0.05):
+			eb.trigger_opening_window()
+
+
 func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, source: String = "unknown") -> void:
+	if not _dead and (_dash_timer > 0.0 or _is_shade_dashing):
+		_notify_boss_dodge_opening(source)
 	if _dead or _invuln_timer > 0.0 or _is_diving:
 		return
 	var is_heavy := amount >= 18.0 or knockback.length() >= 380.0

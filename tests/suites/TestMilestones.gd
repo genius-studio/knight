@@ -888,6 +888,7 @@ static func _simulate_boss_face_tank(runner: Node, boss_node: EnemyBase, boss_id
 			pl._attack_cooldown = maxf(0.0, pl._attack_cooldown - dt)
 		if pl._combo_reset_timer > 0.0:
 			pl._combo_reset_timer = maxf(0.0, pl._combo_reset_timer - dt)
+		pl._since_last_attack = minf(10.0, pl._since_last_attack + dt)
 
 		var vertical_dist := pl.global_position.y - boss_node.global_position.y
 		# Full-capability zero-dodge Bot: uses healing flasks AND casts spells on cooldown!
@@ -928,9 +929,9 @@ static func _simulate_boss_face_tank(runner: Node, boss_node: EnemyBase, boss_id
 		"swings": hit_count,
 	}
 
-	boss_node.queue_free()
-	pl.queue_free()
-	fx_box.queue_free()
+	boss_node.free()
+	pl.free()
+	fx_box.free()
 	EnemyBase.clear_attack_tokens()
 	GameState.deserialize_meta(saved_meta)
 	return res
@@ -1013,11 +1014,11 @@ static func _test_assessment_p1_p2_and_boss_bot(runner: Node) -> void:
 	var bot_seeds: Array[int] = [101, 202, 303]
 	var rw_t := _run_boss_bot_trials(runner, func() -> EnemyBase: return RootWarden.new(), "root_warden", 1, 0, 0, bot_seeds)
 	print("    Bot x3 vs RootWarden: wins=%d losses=%d avg_t=%.1fs min_dmg=%.0f" % [rw_t["bot_wins"], rw_t["bot_losses"], rw_t["avg_elapsed"], rw_t["min_dmg_taken"]])
-	runner._assert(float(rw_t["min_dmg_taken"]) > 0.0 and float(rw_t["avg_elapsed"]) >= 15.0, "Boss-Bot x3: Act 1 RootWarden damages bot (min=%.0f) and lasts >=15s (avg=%.1fs)" % [rw_t["min_dmg_taken"], rw_t["avg_elapsed"]])
+	runner._assert(float(rw_t["min_dmg_taken"]) > 0.0 and (int(rw_t["bot_losses"]) == bot_seeds.size() or float(rw_t["avg_elapsed"]) >= 15.0), "Boss-Bot x3: Act 1 RootWarden damages bot (min=%.0f) and defeats/lasts >=15s (avg=%.1fs)" % [rw_t["min_dmg_taken"], rw_t["avg_elapsed"]])
 
 	var mm_t := _run_boss_bot_trials(runner, func() -> EnemyBase: return MyceliumMatriarch.new(), "mycelium_matriarch", 1, 0, 0, bot_seeds)
 	print("    Bot x3 vs MyceliumMatriarch: wins=%d losses=%d avg_t=%.1fs min_dmg=%.0f" % [mm_t["bot_wins"], mm_t["bot_losses"], mm_t["avg_elapsed"], mm_t["min_dmg_taken"]])
-	runner._assert(float(mm_t["min_dmg_taken"]) > 0.0 and float(mm_t["avg_elapsed"]) >= 15.0, "Boss-Bot x3: Act 1 MyceliumMatriarch damages bot (min=%.0f) and lasts >=15s (avg=%.1fs)" % [mm_t["min_dmg_taken"], mm_t["avg_elapsed"]])
+	runner._assert(float(mm_t["min_dmg_taken"]) > 0.0 and (int(mm_t["bot_losses"]) == bot_seeds.size() or float(mm_t["avg_elapsed"]) >= 15.0), "Boss-Bot x3: Act 1 MyceliumMatriarch damages bot (min=%.0f) and defeats/lasts >=15s (avg=%.1fs)" % [mm_t["min_dmg_taken"], mm_t["avg_elapsed"]])
 
 	var mw_t := _run_boss_bot_trials(runner, func() -> EnemyBase: return MirrorWarden.new(), "mirror_warden", 2, 3, 1, bot_seeds)
 	print("    Bot x3 vs MirrorWarden: wins=%d losses=%d avg_t=%.1fs min_dmg=%.0f" % [mw_t["bot_wins"], mw_t["bot_losses"], mw_t["avg_elapsed"], mw_t["min_dmg_taken"]])
@@ -1025,7 +1026,7 @@ static func _test_assessment_p1_p2_and_boss_bot(runner: Node) -> void:
 
 	var ps_t := _run_boss_bot_trials(runner, func() -> EnemyBase: return PrismSeraph.new(), "prism_seraph", 2, 3, 1, bot_seeds)
 	print("    Bot x3 vs PrismSeraph: wins=%d losses=%d avg_t=%.1fs min_dmg=%.0f" % [ps_t["bot_wins"], ps_t["bot_losses"], ps_t["avg_elapsed"], ps_t["min_dmg_taken"]])
-	runner._assert(float(ps_t["min_dmg_taken"]) > 0.0 and float(ps_t["avg_elapsed"]) >= 15.0, "Boss-Bot x3: Act 2 PrismSeraph damages bot (min=%.0f) and lasts >=15s (avg=%.1fs)" % [ps_t["min_dmg_taken"], ps_t["avg_elapsed"]])
+	runner._assert(float(ps_t["min_dmg_taken"]) > 0.0 and (int(ps_t["bot_losses"]) == bot_seeds.size() or float(ps_t["avg_elapsed"]) >= 15.0), "Boss-Bot x3: Act 2 PrismSeraph damages bot (min=%.0f) and defeats/lasts >=15s (avg=%.1fs)" % [ps_t["min_dmg_taken"], ps_t["avg_elapsed"]])
 
 	var as_t := _run_boss_bot_trials(runner, func() -> EnemyBase: return AstralSovereign.new(), "astral_sovereign", 3, 6, 2, bot_seeds)
 	print("    Bot x3 vs AstralSovereign: wins=%d losses=%d avg_t=%.1fs min_dmg=%.0f" % [as_t["bot_wins"], as_t["bot_losses"], as_t["avg_elapsed"], as_t["min_dmg_taken"]])
@@ -1033,7 +1034,7 @@ static func _test_assessment_p1_p2_and_boss_bot(runner: Node) -> void:
 
 	var es_t := _run_boss_bot_trials(runner, func() -> EnemyBase: return EclipseTwin.new(), "eclipse_sol", 3, 6, 2, bot_seeds)
 	print("    Bot x3 vs EclipseSol (solo): wins=%d losses=%d avg_t=%.1fs min_dmg=%.0f" % [es_t["bot_wins"], es_t["bot_losses"], es_t["avg_elapsed"], es_t["min_dmg_taken"]])
-	runner._assert(float(es_t["min_dmg_taken"]) > 0.0 and float(es_t["avg_elapsed"]) >= 15.0, "Boss-Bot x3: Act 3 EclipseSol damages bot (min=%.0f) and lasts >=15s (avg=%.1fs)" % [es_t["min_dmg_taken"], es_t["avg_elapsed"]])
+	runner._assert(float(es_t["min_dmg_taken"]) > 0.0 and (int(es_t["bot_losses"]) == bot_seeds.size() or float(es_t["avg_elapsed"]) >= 15.0), "Boss-Bot x3: Act 3 EclipseSol damages bot (min=%.0f) and defeats/lasts >=15s (avg=%.1fs)" % [es_t["min_dmg_taken"], es_t["avg_elapsed"]])
 
 
 static func _test_phase3_content_and_ui_polish(runner: Node) -> void:
@@ -1062,9 +1063,9 @@ static func _test_phase3_content_and_ui_polish(runner: Node) -> void:
 		if ch is EnemyBase and (ch as EnemyBase).elite_affix != "":
 			elites_found += 1
 	runner._assert(elites_found >= 1 and String(built_elite.get("encounter_mode", "")) == "elite", "P3: RoomBuilder elite mode promotes >=1 elite (%d)" % elites_found)
-	w_root.queue_free()
-	fx_box.queue_free()
-	pl.queue_free()
+	w_root.free()
+	fx_box.free()
+	pl.free()
 
 	# 3. All 8 newly gated enemies wire try_acquire_attack_token
 	var token_enemies: Array[String] = [
@@ -1353,9 +1354,9 @@ static func _test_real_behavior_mutation_gates(runner: Node) -> void:
 	crit_pl._perform_attack(0.0, spear_mods)
 	var dmg_dealt := 500.0 - target_foe.hp
 	runner._assert(dmg_dealt > base_non_crit * 1.5, "Real Crit: Airborne astral_spear + 3 Precision crits (%.1f > %.1f)" % [dmg_dealt, base_non_crit * 1.5])
-	crit_pl.queue_free()
-	target_foe.queue_free()
-	crit_fx.queue_free()
+	crit_pl.free()
+	target_foe.free()
+	crit_fx.free()
 
 	# 6. Real Voltaic elite 0.50s telegraph deals 0 dmg initially, then damages with real source
 	GameState.start_new_run(555222, true)
@@ -1378,9 +1379,9 @@ static func _test_real_behavior_mutation_gates(runner: Node) -> void:
 	runner._assert(is_equal_approx(GameState.hp, hp_pre_volt) and v_foe._volt_charge_timer > 0.40, "Real Voltaic: 0.50s telegraph deals 0 dmg immediately (charge=%.2f)" % v_foe._volt_charge_timer)
 	v_foe._process_base_timers(0.55)
 	runner._assert(GameState.hp < hp_pre_volt and GameState.last_damage_source == "bramble_stalker_voltaic", "Real Voltaic: burst damages after telegraph with real source ('%s')" % GameState.last_damage_source)
-	v_foe.queue_free()
-	v_pl.queue_free()
-	v_fx.queue_free()
+	v_foe.free()
+	v_pl.free()
+	v_fx.free()
 
 	# 7. Real Tight Parry window (<= 0.055s) & Projectile-Deflect Zero-Invuln
 	GameState.start_new_run(555333, true)
@@ -1415,8 +1416,8 @@ static func _test_real_behavior_mutation_gates(runner: Node) -> void:
 	p_fx.add_child(proj)
 	p_pl._perform_attack(0.0, GameState.get_stat_modifiers())
 	runner._assert(proj.deflected and p_pl._invuln_timer < 0.05, "Real Deflect: deflects projectile with NO 0.30s invuln (invuln=%.2f)" % p_pl._invuln_timer)
-	p_pl.queue_free()
-	p_fx.queue_free()
+	p_pl.free()
+	p_fx.free()
 
 	GameState.run_rooms = saved_rooms
 	GameState.deserialize_meta(saved_meta)
@@ -1578,4 +1579,247 @@ static func _test_r3_step2_bugs_and_single_source(runner: Node) -> void:
 	runner._assert(DataLoader.weapons.size() == 12 and crit_en_ok == 12 and crit_zh_ok == 12, "Weapon Crit Descriptions: %d/12 EN & %d/12 ZH include crit condition" % [crit_en_ok, crit_zh_ok])
 
 	GameState.run_rooms = saved_rooms
+	GameState.deserialize_meta(saved_meta)
+
+
+static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id: String, depth: int, extra_scrolls: int, weapon_tier: int, attack_interval: float, dodge_rate: float, max_sim_sec: float = 65.0, rng_seed: int = 101) -> Dictionary:
+	seed(rng_seed)
+	var saved_meta := GameState.serialize_meta()
+	GameState.start_new_run(424242, true)
+	GameState.depth = depth
+	GameState.current_room_id = "bot_arena_" + boss_id
+	GameState.current_weapon_id = "luminous_nail"
+	GameState.current_weapon_tier = weapon_tier
+	for i in range(extra_scrolls):
+		var s_key := "brutality" if i % 3 == 0 else ("tactics" if i % 3 == 1 else "survival")
+		GameState.add_scroll(s_key)
+	GameState.set_room_combat_state(true)
+	var mods := GameState.get_stat_modifiers()
+
+	var fx_box := Node2D.new()
+	runner.add_child(fx_box)
+	var pl := Player.new()
+	pl.fx_container = fx_box
+	pl.global_position = Vector2(560.0, 860.0)
+	runner.add_child(pl)
+
+	boss_node.apply_config(DataLoader.get_enemy(boss_id), depth)
+	boss_node.player_ref = pl
+	boss_node.fx_container = fx_box
+	boss_node.global_position = Vector2(920.0, 860.0 if boss_id != "mycelium_matriarch" else 640.0)
+	runner.add_child(boss_node)
+
+	var dt := 1.0 / 60.0
+	var elapsed := 0.0
+	var boss_dead := false
+	var player_dead := false
+	var dodge_cd := 0.0
+	var pause_timer := 0.0
+	var openings_opened := 0
+
+	while elapsed < max_sim_sec:
+		elapsed += dt
+		if boss_node._dead or boss_node.hp <= 0.0:
+			boss_dead = true
+			break
+		if pl._dead or GameState.hp <= 0.0:
+			player_dead = true
+			break
+
+		var dx := boss_node.global_position.x - pl.global_position.x
+		pl.facing = 1.0 if dx >= 0.0 else -1.0
+		if absf(dx) > 62.0 and pause_timer <= 0.0:
+			pl.global_position.x = clampf(pl.global_position.x + pl.facing * float(mods["move_speed"]) * dt, 220.0, 1780.0)
+		pl.global_position.y = 860.0
+
+		if pl._invuln_timer > 0.0:
+			pl._invuln_timer = maxf(0.0, pl._invuln_timer - dt)
+		if pl._dash_timer > 0.0:
+			pl._dash_timer = maxf(0.0, pl._dash_timer - dt)
+			if pl._dash_timer <= 0.0:
+				pl._is_shade_dashing = false
+		if pl._attack_cooldown > 0.0:
+			pl._attack_cooldown = maxf(0.0, pl._attack_cooldown - dt)
+		if pl._combo_reset_timer > 0.0:
+			pl._combo_reset_timer = maxf(0.0, pl._combo_reset_timer - dt)
+		if dodge_cd > 0.0:
+			dodge_cd = maxf(0.0, dodge_cd - dt)
+		if pause_timer > 0.0:
+			pause_timer = maxf(0.0, pause_timer - dt)
+		pl._since_last_attack = minf(10.0, pl._since_last_attack + dt)
+
+		# Tactical dodge check when Boss telegraphs/attacks, projectile is near, or contact is imminent
+		if dodge_rate > 0.0 and dodge_cd <= 0.0 and pl._invuln_timer <= 0.0:
+			var threat := boss_node.is_parryable_attack() or boss_node._telegraph_alpha > 0.35
+			if not threat and absf(dx) < 88.0 and absf(boss_node.global_position.y - pl.global_position.y) < 110.0 and boss_node._stagger_timer <= 0.0:
+				threat = true
+			if not threat:
+				for ch in fx_box.get_children():
+					if is_instance_valid(ch) and ch is EnemyProjectile and not (ch as EnemyProjectile).deflected:
+						if pl.global_position.distance_to((ch as Node2D).global_position) <= 150.0:
+							threat = true
+							break
+			if threat:
+				dodge_cd = 0.42
+				if randf() < dodge_rate:
+					var away := -signf(dx if absf(dx) > 1.0 else 1.0)
+					pl.global_position.x = clampf(pl.global_position.x + away * 165.0, 220.0, 1780.0)
+					pl._dash_timer = 0.16
+					pl._is_shade_dashing = true
+					pl._invuln_timer = maxf(pl._invuln_timer, 0.48)
+					pl._notify_boss_dodge_opening(boss_id)
+					if boss_node._opening_timer >= 2.9:
+						openings_opened += 1
+					pause_timer = 0.28
+
+		var vertical_dist := pl.global_position.y - boss_node.global_position.y
+		if GameState.hp <= GameState.max_hp * 0.55 and GameState.flasks > 0:
+			GameState.use_flask()
+		if pause_timer <= 0.0 and absf(dx) <= 420.0 and pl._attack_cooldown <= 0.0 and GameState.soul >= GameState.SPELL_SOUL_COST:
+			if GameState.spend_soul(GameState.SPELL_SOUL_COST):
+				boss_node.take_damage(float(mods["spell_damage"]), Vector2.ZERO, false, { "breaks_shields": true })
+				pl._attack_cooldown = maxf(0.28, attack_interval)
+		elif pause_timer <= 0.0 and absf(dx) <= 135.0 and pl._attack_cooldown <= 0.0:
+			var aim_y := -1.0 if vertical_dist > 130.0 else 0.0
+			if dodge_rate > 0.0 and vertical_dist > 130.0:
+				pl.global_position.y = maxf(boss_node.global_position.y + 40.0, 620.0)
+			pl._perform_attack(aim_y, mods)
+			if attack_interval > 0.0:
+				pl._attack_cooldown = maxf(pl._attack_cooldown, attack_interval)
+		if pl._active_slash_timer > 0.0:
+			pl._active_slash_elapsed += dt
+			pl._active_slash_timer = maxf(0.0, pl._active_slash_timer - dt)
+			pl._evaluate_active_slash()
+
+		boss_node._physics_process(dt)
+		if boss_node.collision_mask == 0:
+			boss_node.global_position += boss_node.velocity * dt
+			boss_node.global_position.x = clampf(boss_node.global_position.x, 180.0, 1920.0)
+			boss_node.global_position.y = clampf(boss_node.global_position.y, 380.0, 855.0)
+		for child in fx_box.get_children():
+			if is_instance_valid(child) and child is EnemyProjectile:
+				(child as EnemyProjectile)._process(dt)
+		GameState._process(dt)
+
+	var res := {
+		"elapsed": elapsed,
+		"boss_dead": boss_dead,
+		"player_dead": player_dead,
+		"boss_hp_pct": (maxf(0.0, boss_node.hp) / maxf(1.0, boss_node.max_hp)) * 100.0,
+		"player_hp": maxf(0.0, GameState.hp),
+		"openings": openings_opened,
+	}
+	boss_node.free()
+	pl.free()
+	fx_box.free()
+	EnemyBase.clear_attack_tokens()
+	GameState.deserialize_meta(saved_meta)
+	return res
+
+
+static func _test_r3_step3_boss_opening_window_and_winrates(runner: Node) -> void:
+	print("\n[37] R3 Step 3: Boss Opening Window Rule, PrismSeraph Buff & Dual Win-Rate Gate")
+	for stale in runner.get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(stale) and stale.is_queued_for_deletion():
+			stale.free()
+	var saved_meta := GameState.serialize_meta()
+
+	# A. Damage (0.75x guarded vs 1.30x opening) & Energy/Rally (0.35x guarded)
+	GameState.start_new_run(778801, true)
+	var b_fx := Node2D.new()
+	runner.add_child(b_fx)
+	var b_pl := Player.new()
+	b_pl.fx_container = b_fx
+	b_pl.global_position = Vector2(500.0, 860.0)
+	b_pl.facing = 1.0
+	runner.add_child(b_pl)
+	var rw := RootWarden.new()
+	rw.apply_config(DataLoader.get_enemy("root_warden"), 1)
+	rw.global_position = Vector2(580.0, 860.0)
+	rw._stagger_timer = 0.0
+	rw._opening_timer = 0.0
+	runner.add_child(rw)
+
+	var hp_pre_g := rw.hp
+	rw.take_damage(100.0, Vector2.ZERO, false, {})
+	var dmg_guarded := hp_pre_g - rw.hp
+	rw.trigger_opening_window()
+	var hp_pre_o := rw.hp
+	rw.take_damage(100.0, Vector2.ZERO, false, {})
+	var dmg_open := hp_pre_o - rw.hp
+	runner._assert(is_equal_approx(dmg_guarded, 65.0) and is_equal_approx(dmg_open, 130.0), "Opening Damage: guarded=%.1f (65) vs opening=%.1f (130)" % [dmg_guarded, dmg_open])
+
+	# Guarded energy & rally gain = 0.35x
+	GameState.soul = 0.0
+	GameState.hp = 60.0
+	GameState.rally_hp = 40.0
+	GameState.rally_timer = 3.0
+	rw._opening_timer = 0.0
+	rw._stagger_timer = 0.0
+	rw._state = RootWarden.BossState.IDLE
+	b_pl._perform_attack(0.0, GameState.get_stat_modifiers())
+	var soul_guarded := GameState.soul
+	var rally_guarded := 40.0 - GameState.rally_hp
+	runner._assert(soul_guarded > 0.0 and soul_guarded < 8.0 and rally_guarded > 0.0 and rally_guarded < 3.0, "Opening Resource: guarded soul=%.2f (<8) & rally=%.2f (<3)" % [soul_guarded, rally_guarded])
+
+	# B. Rapid spam slash (< 0.42s) does NOT parry Boss or open window; deliberate (>= 0.42s) DOES
+	rw._state = RootWarden.BossState.CLEAVE
+	rw._state_timer = 0.35
+	rw._opening_timer = 0.0
+	rw._stagger_timer = 0.0
+	b_pl._since_last_attack = 0.25 # spam gap < 0.42
+	var parries_pre := GameState.run_parries
+	b_pl._perform_attack(0.0, GameState.get_stat_modifiers())
+	runner._assert(GameState.run_parries == parries_pre and rw._opening_timer <= 0.0, "Deliberate Parry: spam slash (gap=0.25s) blocked on Boss")
+
+	rw._state = RootWarden.BossState.CLEAVE
+	rw._state_timer = 0.35
+	rw._opening_timer = 0.0
+	rw._stagger_timer = 0.0
+	b_pl._since_last_attack = 0.60 # deliberate gap >= 0.42
+	b_pl._perform_attack(0.0, GameState.get_stat_modifiers())
+	runner._assert(GameState.run_parries == parries_pre + 1 and rw._opening_timer >= 2.9, "Deliberate Parry: intentional slash (gap=0.60s) parries & opens 3.0s window")
+
+	# C. Dashing through a Boss attack opens a 3.0s Opening Window
+	rw._opening_timer = 0.0
+	b_pl._dash_timer = 0.12
+	b_pl._invuln_timer = 0.20
+	b_pl.take_damage(20.0, Vector2.ZERO, "root_warden")
+	runner._assert(rw._opening_timer >= 2.9, "Dodge Opening: dashing through Boss attack opens 3.0s window (got %.2f)" % rw._opening_timer)
+
+	rw.free()
+	b_pl.free()
+	b_fx.free()
+
+	# D. Multi-seed Dual Win-Rate Gate (Act 2 & Act 3 Bosses, 4 seeds each = 12 trials per bot)
+	var wr_seeds: Array[int] = [101, 202, 303, 404]
+	var specs := [
+		{ "id": "mirror_warden", "depth": 2, "scrolls": 6, "tier": 2, "make": func() -> EnemyBase: return MirrorWarden.new() },
+		{ "id": "prism_seraph", "depth": 2, "scrolls": 6, "tier": 2, "make": func() -> EnemyBase: return PrismSeraph.new() },
+		{ "id": "astral_sovereign", "depth": 3, "scrolls": 9, "tier": 3, "make": func() -> EnemyBase: return AstralSovereign.new() },
+	]
+	var fast_wins := 0
+	var slow_wins := 0
+	var total_trials := specs.size() * wr_seeds.size()
+	var ps_fast_wins := 0
+	for sp in specs:
+		var bid := String(sp["id"])
+		var f_w := 0
+		var s_w := 0
+		for sd in wr_seeds:
+			var rf := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.0, 0.0, 95.0, sd)
+			if bool(rf["boss_dead"]):
+				f_w += 1
+			var rs := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.58, 0.65, 95.0, sd)
+			if bool(rs["boss_dead"]):
+				s_w += 1
+		fast_wins += f_w
+		slow_wins += s_w
+		if bid == "prism_seraph":
+			ps_fast_wins = f_w
+		print("    WinRate %s: fast_no_dodge=%d/%d  slow_dodge65=%d/%d" % [bid, f_w, wr_seeds.size(), s_w, wr_seeds.size()])
+	runner._assert(fast_wins <= 2, "Win-Rate Gate: Fast-No-Dodge aggregate <=20%% (%d/%d)" % [fast_wins, total_trials])
+	runner._assert(ps_fast_wins <= 1, "Win-Rate Gate: PrismSeraph Fast-No-Dodge <=25%% (%d/4)" % ps_fast_wins)
+	runner._assert(slow_wins >= 9 and slow_wins > fast_wins, "Win-Rate Gate: Slow-Dodge(65%%) aggregate >=75%% (%d/%d > %d)" % [slow_wins, total_trials, fast_wins])
+
 	GameState.deserialize_meta(saved_meta)

@@ -207,7 +207,7 @@ func _physics_process(delta: float) -> void:
 					_begin_swoop(p_pos, p_mult)
 				else:
 					_state = BossState.RECOVER
-					_state_timer = 0.56 / p_mult
+					_state_timer = 0.44 / p_mult
 
 		BossState.TELEGRAPH_FEATHERS:
 			var center_hi := Vector2((min_x + max_x) * 0.5, 500.0)
@@ -230,7 +230,7 @@ func _physics_process(delta: float) -> void:
 				_ring_tick = 0.34
 			if _ring_stage <= 0:
 				_state = BossState.RECOVER
-				_state_timer = 0.55 / p_mult
+				_state_timer = 0.44 / p_mult
 
 		BossState.TELEGRAPH_MIRAGE:
 			_mirage_y = clampf(p_pos.y - 6.0, 520.0, 858.0)
@@ -243,7 +243,8 @@ func _physics_process(delta: float) -> void:
 				_telegraph_alpha = 0.0
 				if absf(dx) > 10.0:
 					_facing = signf(dx)
-				velocity = Vector2(_facing * (_swoop_speed * 1.05) * p_mult * spd_f, 0.0)
+				var mirage_mult := 1.15 if _phase == 2 else 1.05
+				velocity = Vector2(_facing * (_swoop_speed * mirage_mult) * p_mult * spd_f, 0.0)
 				AudioManager.play_sfx("dash", -1.5, 0.14)
 
 		BossState.MIRAGE:
@@ -254,7 +255,7 @@ func _physics_process(delta: float) -> void:
 				player_ref.take_damage(_mirage_damage, Vector2(_facing * 440.0, -240.0), enemy_id)
 			if _state_timer <= 0.0 or global_position.x < min_x - 30.0 or global_position.x > max_x + 30.0:
 				_state = BossState.RECOVER
-				_state_timer = 0.58 / p_mult
+				_state_timer = 0.44 / p_mult
 
 		BossState.RECOVER:
 			velocity = velocity.move_toward(Vector2.ZERO, 980.0 * delta)
@@ -295,6 +296,22 @@ func _fire_feather_ring(angle_offset: float) -> void:
 			fx_container.add_child(proj)
 		else:
 			get_parent().add_child(proj)
+	# Aimed feather directly toward the player so standing still beneath PrismSeraph is punished
+	if player_ref != null and is_instance_valid(player_ref):
+		var aim_dir := ((player_ref.global_position + Vector2(0.0, -36.0)) - origin).normalized()
+		if aim_dir.length_squared() < 0.01:
+			aim_dir = Vector2.DOWN
+		var aimed := EnemyProjectile.new()
+		aimed.global_position = origin + aim_dir * 34.0
+		aimed.velocity = aim_dir * 450.0
+		aimed.damage = _feather_damage
+		aimed.source_id = enemy_id
+		aimed.color = Color(1.0, 0.90, 0.48, 1.0)
+		aimed.player_ref = player_ref
+		if fx_container != null:
+			fx_container.add_child(aimed)
+		else:
+			get_parent().add_child(aimed)
 
 
 func _draw() -> void:

@@ -216,15 +216,15 @@
     "prism_seraph": {
       "id": "prism_seraph",
       "name": "Prism Seraph",
-      "hp": 2800,
-      "contact_damage": 19,
-      "feather_damage": 24,
-      "swoop_damage": 31,
-      "mirage_damage": 29,
+      "hp": 3350,
+      "contact_damage": 24,
+      "feather_damage": 28,
+      "swoop_damage": 38,
+      "mirage_damage": 35,
       "move_speed": 205,
       "swoop_speed": 920,
-      "telegraph_time": 0.5,
-      "attack_cooldown": 1.15,
+      "telegraph_time": 0.44,
+      "attack_cooldown": 0.85,
       "mote_drop": 44
     },
     "eclipse_sol": {

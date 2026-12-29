@@ -56,6 +56,11 @@ static func get_boss_phase_threshold(boss_id: String) -> float:
 		return 0.55
 	return 0.50
 
+const BOSS_OPENING_DURATION := 3.0
+const BOSS_OPENING_DMG_MULT := 1.30
+const BOSS_GUARDED_DMG_MULT := 0.65
+const BOSS_GUARDED_RESOURCE_MULT := 0.35
+
 var enemy_id: String = "enemy"
 var _wall_slam_cd: float = 0.0
 var _prev_vx: float = 0.0
@@ -68,6 +73,7 @@ var hit_radius: float = 36.0
 var body_height: float = 72.0
 var boss_parries_required: int = 1
 var _parry_hits_taken: int = 0
+var _opening_timer: float = 0.0
 var blocks_front: bool = false
 var elite_affix: String = ""
 var _elite_shield: float = 0.0
@@ -154,6 +160,24 @@ func is_parryable_attack() -> bool:
 
 func can_be_parried() -> bool:
 	return not _dead and _stagger_timer <= 0.0 and is_parryable_attack()
+
+
+func is_boss() -> bool:
+	return boss_parries_required > 1
+
+
+func has_opening_window() -> bool:
+	return (not is_boss()) or _opening_timer > 0.0 or _stagger_timer > 0.0
+
+
+func trigger_opening_window(duration: float = BOSS_OPENING_DURATION) -> void:
+	if not is_boss() or _dead:
+		return
+	var was_closed := _opening_timer <= 0.0
+	_opening_timer = maxf(_opening_timer, duration)
+	if was_closed:
+		_spawn_damage_number(0.0, false, LocaleManager.t("ui.combat.opening", "OPENING!"), Color(1.0, 0.88, 0.36))
+		_spawn_hit_sparks(global_position + Vector2(0.0, -72.0), Color(1.0, 0.88, 0.36))
 
 
 func _on_staggered() -> void:
@@ -270,6 +294,8 @@ func _process_base_timers(delta: float) -> void:
 			_apply_dot_damage(_bleed_dps * 0.5, Color(1.0, 0.36, 0.44))
 	if _stagger_timer > 0.0:
 		_stagger_timer = maxf(0.0, _stagger_timer - delta)
+	if _opening_timer > 0.0:
+		_opening_timer = maxf(0.0, _opening_timer - delta)
 	if _hitstun_timer > 0.0:
 		_hitstun_timer = maxf(0.0, _hitstun_timer - delta)
 	if _damage_cooldown > 0.0:
@@ -358,6 +384,11 @@ func apply_hit_visuals(sprite: Sprite2D, base_scale: Vector2, base_pos: Vector2 
 	sprite.scale = Vector2(base_scale.x * _hit_scale.x, base_scale.y * _hit_scale.y)
 	sprite.rotation = _hit_tilt
 	sprite.position = base_pos + jiggle + Vector2(_backstab_lurch_x, 0.0)
+	if is_boss() and sprite.material is ShaderMaterial:
+		var sm := sprite.material as ShaderMaterial
+		if _opening_timer > 0.0:
+			sm.set_shader_parameter("rim_strength", 0.85)
+			sm.set_shader_parameter("rim_color", Color(1.0, 0.88, 0.38, 1.0))
 
 
 func _apply_dot_damage(amt: float, col: Color) -> void:
@@ -407,6 +438,11 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 		final_dmg *= (1.0 + float(hit_info.get("execute_bonus_mult", 0.0)))
 	if _stagger_timer > 0.0:
 		final_dmg *= 1.35
+	if is_boss() and _stagger_timer <= 0.0:
+		if _opening_timer > 0.0:
+			final_dmg *= BOSS_OPENING_DMG_MULT
+		else:
+			final_dmg *= BOSS_GUARDED_DMG_MULT
 
 	var chill_dur := float(hit_info.get("chill_duration", 0.0))
 	if chill_dur > 0.0 and shatter_bonus <= 0.0:

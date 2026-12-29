@@ -523,6 +523,7 @@ static func _test_phase4_packaging(runner: Node) -> void:
 	runner._assert(sov.is_parryable_attack(), "AstralSovereign COMBO is parryable")
 	sov._state = AstralSovereign.BossState.THRUST
 	runner._assert(sov.is_parryable_attack(), "AstralSovereign THRUST is parryable")
+	sov.trigger_opening_window()
 	sov.take_damage(sov.max_hp * 0.50, Vector2.ZERO, false, {})
 	runner._assert(sov._phase == 2, "AstralSovereign transitions to Phase 2 below 55% HP")
 	sov.queue_free()
@@ -792,6 +793,7 @@ static func _test_phase4_packaging(runner: Node) -> void:
 	runner._assert(mm.hp >= 650.0 and mm._knockback_resistance() <= 0.12, "MyceliumMatriarch configures cleanly")
 	mm._state = MyceliumMatriarch.BossState.SWEEP
 	runner._assert(mm.is_parryable_attack(), "MyceliumMatriarch SWEEP is parryable")
+	mm.trigger_opening_window()
 	mm.take_damage(mm.max_hp * 0.50, Vector2.ZERO, false, {})
 	runner._assert(mm._phase == 2, "MyceliumMatriarch enters Phase 2 below 55% HP")
 	mm.queue_free()
@@ -800,6 +802,7 @@ static func _test_phase4_packaging(runner: Node) -> void:
 	runner._assert(ps.hp >= 700.0 and ps._knockback_resistance() <= 0.12, "PrismSeraph configures cleanly")
 	ps._state = PrismSeraph.BossState.SWOOP
 	runner._assert(ps.is_parryable_attack(), "PrismSeraph SWOOP is parryable")
+	ps.trigger_opening_window()
 	ps.take_damage(ps.max_hp * 0.50, Vector2.ZERO, false, {})
 	runner._assert(ps._phase == 2, "PrismSeraph enters Phase 2 below 55% HP")
 	ps.queue_free()

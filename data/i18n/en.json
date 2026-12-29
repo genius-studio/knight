@@ -2,7 +2,8 @@
   "ui": {
     "combat": {
       "backstab": "BACKSTAB!",
-      "wall_slam": "WALL SLAM!"
+      "wall_slam": "WALL SLAM!",
+      "opening": "OPENING!"
     },
     "map": {
       "title": "ROUTE MAP",

@@ -2,7 +2,8 @@
   "ui": {
     "combat": {
       "backstab": "背击！",
-      "wall_slam": "撞墙重击！"
+      "wall_slam": "撞墙重击！",
+      "opening": "破绽！"
     },
     "map": {
       "title": "全局路线图",
