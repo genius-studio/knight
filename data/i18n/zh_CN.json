@@ -254,7 +254,8 @@
       "source_crystal_hazard": "晶体尖刺",
       "source_flame_vent": "烈焰喷口",
       "source_enemy_projectile": "敌方弹幕",
-      "source_unknown": "未知"
+      "source_unknown": "未知",
+      "return_hub": "返回庇护所"
     },
     "pause_confirm": {
       "title_restart": "确认重新开始？",
@@ -291,7 +292,12 @@
       "portal_descend_fmt": "深入第 %d 层",
       "gamble_shrine": "献血祭坛（-25% 生命 → 史诗遗物 / 微光）",
       "coin_trail": "敲响音叉（限时微光币链）",
-      "parkour_chest": "开启高空秘宝宝箱"
+      "parkour_chest": "开启高空秘宝宝箱",
+      "hub_bench": "在长椅小憩",
+      "hub_wardrobe": "更衣镜",
+      "hub_keeper": "与守灯人交谈",
+      "hub_codex": "图鉴石碑",
+      "hub_expedition": "出征之门"
     },
     "signposts": {
       "combat_basics": "%s 攻击 / 长按蓄力斩\n%s 下劈  •  %s 冲刺",
@@ -335,6 +341,26 @@
       "trail_started": "限时收齐所有微光币！",
       "trail_complete": "✦ 挑战完成！+40 微光 • +1 卷轴",
       "chest_reward": "✦ +55 微光 • +1 卷轴 • 回复 25% 生命"
+    },
+    "hub": {
+      "bench_rested": "✦ 在提灯旁小憩 — 生命与能量已回满",
+      "keeper_welcome": "守灯人：欢迎回家，旅人。先试手兵器、在长椅歇脚，准备就绪就从东侧出征之门启程吧。",
+      "keeper_return": "守灯人：从荒野归来了？圣所祭坛会铭记你带回的每一缕灵尘。",
+      "keeper_victory": "守灯人：尖塔已在你剑下折戟，但门扉之外仍有更深邃的回响在苏醒。",
+      "keeper_ascension": "守灯人：升格之焰回应了你的意志——可在出征之门自由调节试炼阶数。",
+      "keeper_pets": "守灯人：你的小家伙们似乎很喜欢庇护所温暖的灯火。",
+      "keeper_gate_hint": "守灯人：标准冒险、星历试炼与 Boss 连战，皆可从东侧出征之门启程。"
+    },
+    "expedition": {
+      "title": "出征之门",
+      "subtitle": "选择离开微光庇护所后的征途",
+      "standard": "标准冒险",
+      "standard_fmt": "标准冒险（升格 %d 阶）",
+      "asc_fmt": "升格阶数：%d / %d",
+      "asc_locked": "升格阶数：0（通关第三幕解锁）",
+      "daily_fmt": "星历试炼（%s）",
+      "boss_rush": "Boss 连战（6 大首领）",
+      "cancel": "留在庇护所"
     }
   },
   "skins": {
@@ -702,7 +728,8 @@
     "basalt_belfry": "玄武钟楼",
     "ember_crucible": "余烬熔炉",
     "gilded_chasm": "鎏金裂隙",
-    "astral_citadel": "星穹堡垒"
+    "astral_citadel": "星穹堡垒",
+    "hub_haven": "微光庇护所"
   },
   "enemies": {
     "bramble_stalker": {

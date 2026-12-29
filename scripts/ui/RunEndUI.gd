@@ -2,6 +2,7 @@ class_name RunEndUI
 extends CanvasLayer
 
 signal new_run_requested
+signal return_to_hub_requested
 signal return_to_title_requested
 
 const OPEN_GUARD_MS := 1500
@@ -9,6 +10,7 @@ const HOLD_RETRY_DUR := 0.45
 
 var _title_lbl: Label
 var _stats_lbl: Label
+var _hub_btn: Button
 var _retry_btn: Button
 var _title_btn: Button
 var _hint_lbl: Label
@@ -77,9 +79,22 @@ func _build_ui() -> void:
 	_stats_lbl.add_theme_color_override("font_color", Color(0.86, 0.96, 0.96))
 	vb.add_child(_stats_lbl)
 
+	_hub_btn = Button.new()
+	_hub_btn.text = LocaleManager.t("ui.run_end.return_hub", "Return to Haven")
+	_hub_btn.custom_minimum_size = Vector2(280, 48)
+	_hub_btn.pressed.connect(func():
+		if Time.get_ticks_msec() - _open_ms < OPEN_GUARD_MS:
+			return
+		AudioManager.play_sfx("ui_confirm", -2.5, 0.04)
+		DebugLogger.log_event("ui_modal", { "modal": "run_end", "action": "return_hub" })
+		visible = false
+		return_to_hub_requested.emit()
+	)
+	vb.add_child(_hub_btn)
+
 	_retry_btn = Button.new()
 	_retry_btn.text = LocaleManager.t("ui.run_end.retry", "Reborn — New Run")
-	_retry_btn.custom_minimum_size = Vector2(280, 48)
+	_retry_btn.custom_minimum_size = Vector2(280, 46)
 	_retry_btn.pressed.connect(func():
 		if Time.get_ticks_msec() - _open_ms < OPEN_GUARD_MS:
 			return
@@ -103,6 +118,8 @@ func _build_ui() -> void:
 	)
 	vb.add_child(_title_btn)
 
+	_hub_btn.focus_neighbor_bottom = _retry_btn.get_path()
+	_retry_btn.focus_neighbor_top = _hub_btn.get_path()
 	_retry_btn.focus_neighbor_bottom = _title_btn.get_path()
 	_title_btn.focus_neighbor_top = _retry_btn.get_path()
 
@@ -157,6 +174,7 @@ func _render() -> void:
 			src_name = LocaleManager.t("ui.run_end.source_unknown", "Unknown")
 		var cause_line := LocaleManager.tf("ui.run_end.defeated_by_fmt", [src_name], "Defeated by: %s")
 		_stats_lbl.text = "%s\n%s\n\n%s\n%s" % [mode_tag, base_stats, cause_line, details]
+	_hub_btn.text = LocaleManager.t("ui.run_end.return_hub", "Return to Haven")
 	_retry_btn.text = LocaleManager.t("ui.run_end.retry", "Reborn — New Run")
 	_title_btn.text = LocaleManager.t("ui.run_end.return_title", "Return to Title")
 	_hint_lbl.text = InputDeviceTracker.get_modal_hint()
@@ -170,7 +188,7 @@ func open_summary(victory: bool, summary: Dictionary) -> void:
 	_render()
 	visible = true
 	DebugLogger.log_event("ui_modal", { "modal": "run_end", "action": "open", "item_id": "victory" if victory else "defeat" })
-	_retry_btn.grab_focus()
+	_hub_btn.grab_focus()
 
 
 func _process(delta: float) -> void:
@@ -217,5 +235,5 @@ func _input(event: InputEvent) -> void:
 		var focused := get_viewport().gui_get_focus_owner()
 		if focused == null or not is_instance_valid(focused) or not is_ancestor_of(focused):
 			DebugLogger.log_event("ui_modal", { "modal": "run_end", "action": "focus_rescue" })
-			_retry_btn.grab_focus()
+			_hub_btn.grab_focus()
 			get_viewport().set_input_as_handled()

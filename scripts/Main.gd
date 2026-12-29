@@ -18,6 +18,8 @@ var _merchant_ui: MerchantUI
 var _upgrade_ui: UpgradeUI
 var _pause_ui: PauseUI
 var _codex_ui: CodexUI
+var _expedition_ui: ExpeditionUI
+var _codex_opened_from_hub: bool = false
 var _confirm_ui: ConfirmChoiceUI
 var _run_end_ui: RunEndUI
 var _story_curtain: StoryCurtainUI
@@ -163,13 +165,27 @@ func _ready() -> void:
 			AudioManager.set_bgm_paused_filter(false)
 			if _title_layer != null:
 				_title_layer.focus_codex()
+		elif _codex_opened_from_hub:
+			_codex_opened_from_hub = false
+			get_tree().paused = false
+			_hud.set_prompt_suppressed(false)
+			if _player != null:
+				_player.notify_modal_closed()
 		else:
 			_pause_ui.open_pause()
 	)
 	add_child(_codex_ui)
 
+	_expedition_ui = ExpeditionUI.new()
+	_expedition_ui.standard_requested.connect(_start_fresh_run)
+	_expedition_ui.daily_requested.connect(_start_daily_run)
+	_expedition_ui.boss_rush_requested.connect(_start_boss_rush)
+	_expedition_ui.closed.connect(_on_overlay_closed)
+	add_child(_expedition_ui)
+
 	_run_end_ui = RunEndUI.new()
 	_run_end_ui.new_run_requested.connect(_start_fresh_run)
+	_run_end_ui.return_to_hub_requested.connect(func(): _enter_hub(false))
 	_run_end_ui.return_to_title_requested.connect(_return_to_title)
 	add_child(_run_end_ui)
 
@@ -208,9 +224,10 @@ func _ready() -> void:
 	_build_title_overlay()
 	_build_fade_overlay()
 
-	# Boot into shimmering Sanctuary for live animated title backdrop (preview_only keeps total_runs untouched!)
+	# Boot into Lantern Haven Home Hub as live animated title backdrop (preview_only keeps total_runs untouched!)
 	GameState.start_new_run(0, true)
-	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
+	var hub_rooms: Array[String] = ["hub_haven"]
+	GameState.run_rooms = hub_rooms
 	_load_room_index(0, false)
 	_player.controls_enabled = false
 	_hud.set_hud_visible(false)
@@ -254,7 +271,7 @@ func _auto_pause_if_playing() -> void:
 		return
 	if _player != null and _player._dead:
 		return
-	if _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _confirm_ui.visible or _codex_ui.visible or _run_end_ui.visible:
+	if _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _confirm_ui.visible or _codex_ui.visible or _expedition_ui.visible or _run_end_ui.visible:
 		return
 	get_tree().paused = true
 	AudioManager.set_bgm_paused_filter(true)
@@ -289,7 +306,7 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	if _map_overlay == null:
 		return
-	var modal_open := _in_title or get_tree().paused or _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _confirm_ui.visible or _codex_ui.visible or _run_end_ui.visible
+	var modal_open := _in_title or get_tree().paused or _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _confirm_ui.visible or _codex_ui.visible or _expedition_ui.visible or _run_end_ui.visible
 	if DisplayServer.get_name() != "headless":
 		var desired_mouse := Input.MOUSE_MODE_VISIBLE if modal_open else Input.MOUSE_MODE_HIDDEN
 		if Input.get_mouse_mode() != desired_mouse:
@@ -312,9 +329,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if _codex_ui.visible:
 			_codex_ui.visible = false
-			_pause_ui.open_pause()
+			if _codex_opened_from_hub:
+				_codex_opened_from_hub = false
+				get_tree().paused = false
+				_hud.set_prompt_suppressed(false)
+				if _player != null:
+					_player.notify_modal_closed()
+			else:
+				_pause_ui.open_pause()
 			return
-		if _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _confirm_ui.visible or _run_end_ui.visible:
+		if _relic_ui.visible or _upgrade_ui.visible or _scroll_ui.visible or _merchant_ui.visible or _confirm_ui.visible or _expedition_ui.visible or _run_end_ui.visible:
 			return
 		if get_tree().paused:
 			_on_pause_resumed()
@@ -328,14 +352,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _build_title_overlay() -> void:
 	_title_layer = TitleScreenUI.new()
 	_title_layer.begin_requested.connect(func():
-		GameState.activate_preview_run()
 		_in_title = false
 		_title_layer.visible = false
 		_hud.set_hud_visible(true)
 		_touch_ui.set_gameplay_active(true)
 		_set_signposts_title_hidden(false)
 		_player.controls_enabled = true
-		if GameState.total_runs <= 1 and _story_curtain != null and not _has_capture_flag() and DisplayServer.get_name() != "headless":
+		if GameState.total_runs == 0 and _story_curtain != null and not _has_capture_flag() and DisplayServer.get_name() != "headless":
 			_pending_run_end_summary.clear()
 			_hud.set_hud_visible(false)
 			get_tree().paused = true
@@ -354,7 +377,8 @@ func _on_title_slot_changed(_slot: int) -> void:
 	if not _in_title:
 		return
 	GameState.start_new_run(0, true)
-	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
+	var hub_rooms: Array[String] = ["hub_haven"]
+	GameState.run_rooms = hub_rooms
 	_load_room_index(0, false)
 	_player.controls_enabled = false
 	_set_signposts_title_hidden(true)
@@ -375,7 +399,7 @@ func _build_fade_overlay() -> void:
 
 
 func _request_pause_leave(action: String) -> void:
-	if not GameState.in_run or _in_title:
+	if not GameState.in_run or _in_title or GameState.current_room_id == "hub_haven":
 		_execute_pause_leave(action)
 		return
 	_pending_pause_action = action
@@ -403,14 +427,49 @@ func _execute_pause_leave(action: String) -> void:
 			quit_game_cleanly(0)
 
 
-func _start_fresh_run() -> void:
+func _enter_hub(with_fade: bool = false) -> void:
 	_death_pending = false
 	_death_seq_id += 1
 	_pending_pause_action = ""
+	_codex_opened_from_hub = false
 	get_tree().paused = false
 	_camera.clear_hitstop()
 	_pause_ui.visible = false
 	_codex_ui.visible = false
+	_expedition_ui.visible = false
+	AudioManager.set_bgm_paused_filter(false)
+	_run_end_ui.visible = false
+	_relic_ui.visible = false
+	_upgrade_ui.visible = false
+	_scroll_ui.visible = false
+	_merchant_ui.visible = false
+	_confirm_ui.visible = false
+	_pending_curse_chest = null
+	_pending_gamble_shrine = null
+	_merchant_ui.reset_stock()
+	_hud.set_prompt_suppressed(false)
+	_in_title = false
+	_title_layer.visible = false
+	_hud.set_hud_visible(true)
+	_touch_ui.set_gameplay_active(true)
+	GameState.start_new_run(0, true)
+	var hub_rooms: Array[String] = ["hub_haven"]
+	GameState.run_rooms = hub_rooms
+	_load_room_index(0, with_fade)
+	_player.controls_enabled = true
+
+
+func _start_fresh_run() -> void:
+	var hub_weapon := GameState.current_weapon_id if GameState.current_room_id == "hub_haven" else ""
+	_death_pending = false
+	_death_seq_id += 1
+	_pending_pause_action = ""
+	_codex_opened_from_hub = false
+	get_tree().paused = false
+	_camera.clear_hitstop()
+	_pause_ui.visible = false
+	_codex_ui.visible = false
+	_expedition_ui.visible = false
 	AudioManager.set_bgm_paused_filter(false)
 	_run_end_ui.visible = false
 	_relic_ui.visible = false
@@ -427,6 +486,8 @@ func _start_fresh_run() -> void:
 	_hud.set_hud_visible(true)
 	_touch_ui.set_gameplay_active(true)
 	GameState.start_new_run(0)
+	if hub_weapon != "" and hub_weapon != GameState.current_weapon_id:
+		GameState.equip_weapon(hub_weapon, "", 0)
 	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
 	_load_room_index(0, false)
 	_player.controls_enabled = true
@@ -447,14 +508,17 @@ func _start_boss_rush() -> void:
 
 
 func _start_daily_run() -> void:
+	var hub_weapon := GameState.current_weapon_id if GameState.current_room_id == "hub_haven" else ""
 	var info := GameState.get_daily_seed_info()
 	_death_pending = false
 	_death_seq_id += 1
 	_pending_pause_action = ""
+	_codex_opened_from_hub = false
 	get_tree().paused = false
 	_camera.clear_hitstop()
 	_pause_ui.visible = false
 	_codex_ui.visible = false
+	_expedition_ui.visible = false
 	AudioManager.set_bgm_paused_filter(false)
 	_run_end_ui.visible = false
 	_relic_ui.visible = false
@@ -471,6 +535,8 @@ func _start_daily_run() -> void:
 	_hud.set_hud_visible(true)
 	_touch_ui.set_gameplay_active(true)
 	GameState.start_new_run(int(info["seed"]))
+	if hub_weapon != "" and hub_weapon != GameState.current_weapon_id:
+		GameState.equip_weapon(hub_weapon, "", 0)
 	GameState.is_daily_run = true
 	GameState.daily_date_str = String(info["date"])
 	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
@@ -549,6 +615,22 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 		"on_altar_opened": _on_altar_opened,
 		"on_gamble_prompt_requested": _on_gamble_prompt_requested,
 		"on_lore_read": func(lore_id: String): _hud.show_lore(lore_id),
+		"on_hub_bench_rested": func(): _hud.show_alert(LocaleManager.t("ui.hub.bench_rested", "✦ Rested by the Lantern — Vitality & Energy Restored")),
+		"on_hub_wardrobe": func():
+			_codex_opened_from_hub = true
+			get_tree().paused = true
+			_hud.set_prompt_suppressed(true)
+			_codex_ui.open_codex(1),
+		"on_hub_codex": func():
+			_codex_opened_from_hub = true
+			get_tree().paused = true
+			_hud.set_prompt_suppressed(true)
+			_codex_ui.open_codex(0),
+		"on_hub_npc_spoke": func(line: String): _hud.show_alert(line),
+		"on_hub_expedition": func():
+			get_tree().paused = true
+			_hud.set_prompt_suppressed(true)
+			_expedition_ui.open_expedition(),
 	})
 	_current_encounter_mode = String(built.get("encounter_mode", enc_mode))
 	_current_room_data = room_data
@@ -562,7 +644,7 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 		AudioManager.play_bgm("conservatory", 1.2)
 	else:
 		match room_type:
-			"sanctuary", "relic":
+			"sanctuary", "relic", "hub":
 				AudioManager.play_bgm("sanctuary", 1.2)
 			"boss":
 				AudioManager.play_bgm("boss", 1.0)
@@ -576,7 +658,7 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 			_exit_portals.append(p as ExitPortal)
 	_enemies_remaining = int(built["enemies_remaining"])
 	_room_cleared = (_enemies_remaining == 0)
-	var is_hostile := _enemies_remaining > 0 and room_type != "sanctuary" and room_type != "relic"
+	var is_hostile := _enemies_remaining > 0 and room_type != "sanctuary" and room_type != "relic" and room_type != "hub"
 	GameState.set_room_combat_state(is_hostile)
 	GameState.room_shield_active = is_hostile and int(GameState.get_stat_modifiers().get("room_shield_charges", 0)) > 0
 	AudioManager.set_combat_intensity(_enemies_remaining > 0 and room_type == "combat", 0.9)
@@ -885,6 +967,8 @@ func _return_to_title() -> void:
 	_camera.clear_hitstop()
 	_pause_ui.visible = false
 	_codex_ui.visible = false
+	_expedition_ui.visible = false
+	_codex_opened_from_hub = false
 	_run_end_ui.visible = false
 	_relic_ui.visible = false
 	_upgrade_ui.visible = false
@@ -900,7 +984,8 @@ func _return_to_title() -> void:
 	AudioManager.set_bgm_paused_filter(false)
 	_in_title = true
 	GameState.start_new_run(0, true)
-	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
+	var hub_rooms: Array[String] = ["hub_haven"]
+	GameState.run_rooms = hub_rooms
 	_load_room_index(0, false)
 	_player.controls_enabled = false
 	_set_signposts_title_hidden(true)

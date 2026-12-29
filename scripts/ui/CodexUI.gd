@@ -311,7 +311,8 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-func open_codex() -> void:
+func open_codex(initial_tab: int = 0) -> void:
+	_active_tab = clampi(initial_tab, 0, 2)
 	_selected_row_key = ""
 	_selected_row_idx = 0
 	_refresh()

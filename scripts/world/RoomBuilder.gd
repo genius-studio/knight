@@ -165,12 +165,44 @@ static func build_room(
 		sign_node.z_index = 3
 		world_root.add_child(sign_node)
 
-	# Weapon Rack (Sanctuary)
+	# Weapon Rack (Sanctuary / Home Hub)
 	if room_data.has("weapon_rack"):
 		var wrp: Array = room_data["weapon_rack"]
 		var rack := WeaponRack.new()
+		rack.free_tryout = (String(room_data.get("type", "")) == "hub")
 		rack.position = Vector2(float(wrp[0]), float(wrp[1]))
 		world_root.add_child(rack)
+
+	# Home Hub interactive stations (Lantern Haven)
+	for hs_def in room_data.get("hub_stations", []):
+		if not (hs_def is Dictionary):
+			continue
+		var hd := hs_def as Dictionary
+		var kind_str := String(hd.get("kind", "bench"))
+		var station := HubStation.new()
+		match kind_str:
+			"wardrobe":
+				station.station_kind = HubStation.StationKind.WARDROBE
+			"keeper_npc":
+				station.station_kind = HubStation.StationKind.KEEPER_NPC
+			"codex":
+				station.station_kind = HubStation.StationKind.CODEX
+			"expedition_gate":
+				station.station_kind = HubStation.StationKind.EXPEDITION_GATE
+			_:
+				station.station_kind = HubStation.StationKind.BENCH
+		station.position = Vector2(float(hd["x"]), float(hd["y"]))
+		if callbacks.has("on_hub_bench_rested"):
+			station.bench_rested.connect(callbacks["on_hub_bench_rested"])
+		if callbacks.has("on_hub_wardrobe"):
+			station.wardrobe_requested.connect(callbacks["on_hub_wardrobe"])
+		if callbacks.has("on_hub_codex"):
+			station.codex_requested.connect(callbacks["on_hub_codex"])
+		if callbacks.has("on_hub_npc_spoke"):
+			station.npc_spoke.connect(callbacks["on_hub_npc_spoke"])
+		if callbacks.has("on_hub_expedition"):
+			station.expedition_requested.connect(callbacks["on_hub_expedition"])
+		world_root.add_child(station)
 
 	# Spirit Merchant (Twilight Shrine)
 	if room_data.has("merchant"):
@@ -430,37 +462,39 @@ static func build_room(
 					base_def["elite_affix"] = ELITE_AFFIXES[absi(rng.randi() + wi * 5) % ELITE_AFFIXES.size()]
 				wave2_defs.append(base_def)
 
-	# Exit Portal(s) — supports optional branching route choice
+	# Exit Portal(s) — supports optional branching route choice (skipped in Home Hub)
 	var portals_arr: Array[ExitPortal] = []
 	var branch_options: Array = callbacks.get("branch_options", [])
 	var p_pos: Array = room_data.get("portal", [room_w - 220.0, 860.0])
-	var is_boss_room := String(room_data.get("type", "")) == "boss"
+	var is_boss_room := r_type_str == "boss"
+	var portal: ExitPortal = null
 
-	var portal := ExitPortal.new()
-	portal.position = Vector2(float(p_pos[0]), float(p_pos[1]))
-	if is_boss_room:
-		portal.portal_is_boss_descend = true
-		portal.next_depth = depth + 1
-	elif branch_options.size() >= 1:
-		portal.target_room_id = String(branch_options[0])
-		portal.route_tag = _detect_route_tag(portal.target_room_id)
-	portal.set_unlocked(enemy_nodes.is_empty())
-	if callbacks.has("on_portal_entered"):
-		portal.portal_entered.connect(callbacks["on_portal_entered"])
-	world_root.add_child(portal)
-	portals_arr.append(portal)
-
-	if not is_boss_room and branch_options.size() >= 2:
-		var alt_portal := ExitPortal.new()
-		alt_portal.position = Vector2(float(p_pos[0]) - 195.0, float(p_pos[1]))
-		alt_portal.target_room_id = String(branch_options[1])
-		alt_portal.route_tag = _detect_route_tag(alt_portal.target_room_id)
-		alt_portal.is_alt_branch = true
-		alt_portal.set_unlocked(enemy_nodes.is_empty())
+	if r_type_str != "hub":
+		portal = ExitPortal.new()
+		portal.position = Vector2(float(p_pos[0]), float(p_pos[1]))
+		if is_boss_room:
+			portal.portal_is_boss_descend = true
+			portal.next_depth = depth + 1
+		elif branch_options.size() >= 1:
+			portal.target_room_id = String(branch_options[0])
+			portal.route_tag = _detect_route_tag(portal.target_room_id)
+		portal.set_unlocked(enemy_nodes.is_empty())
 		if callbacks.has("on_portal_entered"):
-			alt_portal.portal_entered.connect(callbacks["on_portal_entered"])
-		world_root.add_child(alt_portal)
-		portals_arr.append(alt_portal)
+			portal.portal_entered.connect(callbacks["on_portal_entered"])
+		world_root.add_child(portal)
+		portals_arr.append(portal)
+
+		if not is_boss_room and branch_options.size() >= 2:
+			var alt_portal := ExitPortal.new()
+			alt_portal.position = Vector2(float(p_pos[0]) - 195.0, float(p_pos[1]))
+			alt_portal.target_room_id = String(branch_options[1])
+			alt_portal.route_tag = _detect_route_tag(alt_portal.target_room_id)
+			alt_portal.is_alt_branch = true
+			alt_portal.set_unlocked(enemy_nodes.is_empty())
+			if callbacks.has("on_portal_entered"):
+				alt_portal.portal_entered.connect(callbacks["on_portal_entered"])
+			world_root.add_child(alt_portal)
+			portals_arr.append(alt_portal)
 
 	var spawn_arr: Array = room_data.get("spawn", [240.0, 810.0])
 	return {

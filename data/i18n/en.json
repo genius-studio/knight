@@ -254,7 +254,8 @@
       "source_crystal_hazard": "Crystal Spikes",
       "source_flame_vent": "Flame Vent",
       "source_enemy_projectile": "Enemy Projectile",
-      "source_unknown": "Unknown"
+      "source_unknown": "Unknown",
+      "return_hub": "Return to Haven"
     },
     "pause_confirm": {
       "title_restart": "Restart Run?",
@@ -291,7 +292,12 @@
       "portal_descend_fmt": "Descend to Depth %d",
       "gamble_shrine": "Blood Altar (-25% HP → Epic Relic / Motes)",
       "coin_trail": "Ring Chime (Timed Coin Trail)",
-      "parkour_chest": "Open Secret Vault"
+      "parkour_chest": "Open Secret Vault",
+      "hub_bench": "Rest at Bench",
+      "hub_wardrobe": "Wardrobe Mirror",
+      "hub_keeper": "Speak to Lantern Keeper",
+      "hub_codex": "Chronicle Stele",
+      "hub_expedition": "Expedition Gate"
     },
     "signposts": {
       "combat_basics": "%s Attack / Hold for Charge Attack\n%s Down Strike  •  %s Dash",
@@ -335,6 +341,26 @@
       "trail_started": "Collect all motes!",
       "trail_complete": "✦ TRAIL COMPLETE! +40 Motes • +1 Scroll",
       "chest_reward": "✦ +55 Motes • +1 Scroll • +25% HP"
+    },
+    "hub": {
+      "bench_rested": "✦ Rested by the Lantern — Vitality & Energy Restored",
+      "keeper_welcome": "Lantern Keeper: Welcome home, traveler. Try the weapons, rest by the bench, and step through the eastern gate when ready.",
+      "keeper_return": "Lantern Keeper: Back from the wilds? The Sanctuary Altar remembers every Spirit Mote you carried home.",
+      "keeper_victory": "Lantern Keeper: The Spire fell before your blade, yet deeper echoes stir beyond the gate.",
+      "keeper_ascension": "Lantern Keeper: The Ascension flame answers your resolve — tune the trial at the Expedition Gate.",
+      "keeper_pets": "Lantern Keeper: Your little companions seem fond of the Haven's warm lantern light.",
+      "keeper_gate_hint": "Lantern Keeper: Standard Adventure, Astral Trial, and Boss Rush all depart from the eastern gate."
+    },
+    "expedition": {
+      "title": "EXPEDITION GATE",
+      "subtitle": "Choose your path beyond Lantern Haven",
+      "standard": "Standard Adventure",
+      "standard_fmt": "Standard Adventure (Ascension %d)",
+      "asc_fmt": "Ascension Tier: %d / %d",
+      "asc_locked": "Ascension Tier: 0 (Clear Act 3 to Unlock)",
+      "daily_fmt": "Astral Trial (%s)",
+      "boss_rush": "Boss Rush (6-Boss Gauntlet)",
+      "cancel": "Stay in Haven"
     }
   },
   "skins": {
@@ -702,7 +728,8 @@
     "basalt_belfry": "Basalt Belfry",
     "ember_crucible": "Ember Crucible",
     "gilded_chasm": "Gilded Chasm",
-    "astral_citadel": "Astral Citadel"
+    "astral_citadel": "Astral Citadel",
+    "hub_haven": "Lantern Haven"
   },
   "enemies": {
     "bramble_stalker": {

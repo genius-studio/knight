@@ -599,12 +599,13 @@ static func _test_phase4_packaging(runner: Node) -> void:
 		varied_portals[int(rm["portal"][1])] = true
 		if float(rm.get("height", 1080.0)) >= 1350.0:
 			tall_cnt += 1
-		if String(rm.get("type", "")) != "boss":
+		var rm_type := String(rm.get("type", ""))
+		if rm_type != "boss" and rm_type != "hub":
 			non_boss_cnt += 1
 			if (rm.get("solids", []) as Array).size() < 6 and float(rm.get("height", 1080.0)) < 1350.0:
 				sculpted_ok = false
 				printerr("    Flat room missing interior solids: %s" % String(rm.get("id", "?")))
-	runner._assert(sculpted_ok and non_boss_cnt == 36, "All 36 non-boss rooms contain sculpted HK solid architecture (%d)" % non_boss_cnt)
+	runner._assert(sculpted_ok and non_boss_cnt == 36, "All 36 non-boss run rooms contain sculpted HK solid architecture (%d)" % non_boss_cnt)
 
 	print("[14] Terrain Alignment, 3 New Enemies, 6-Scroll Pool & UI Focus Robustness")
 	runner._assert(tall_cnt >= 5, "At least 5 high-verticality rooms (height >= 1350) defined (%d)" % tall_cnt)

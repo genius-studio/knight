@@ -3,7 +3,7 @@ extends RefCounted
 
 static func _test_milestone_a_and_b(runner: Node) -> void:
 	print("[17] Milestone A/B: 30 Rooms, Build Depth, Boss Rush, Attack Tokens, Display & Props")
-	runner._assert(DataLoader.rooms.size() == 42, "Exactly 42 rooms defined across 3 biomes (%d)" % DataLoader.rooms.size())
+	runner._assert(DataLoader.rooms.size() == 43, "Exactly 43 rooms defined (42 run rooms + hub_haven) (%d)" % DataLoader.rooms.size())
 	runner._assert(DataLoader.weapons.size() == 12, "Exactly 12 weapons defined (%d)" % DataLoader.weapons.size())
 	runner._assert(DataLoader.relics.size() == 40, "Exactly 40 relics defined (%d)" % DataLoader.relics.size())
 	runner._assert(DataLoader.upgrades.size() == 12, "Exactly 12 Sanctuary upgrades defined (%d)" % DataLoader.upgrades.size())
@@ -2146,3 +2146,86 @@ static func _test_wave2_terrace_spawns_and_updraft_isolation(runner: Node) -> vo
 	runner.add_child(wu_node)
 	runner._assert((wu_node.collision_mask & 8) == 0, "WindUpdraft: excludes Enemy layer (8), lifts Player only")
 	wu_node.free()
+
+
+static func _test_home_hub_phase1(runner: Node) -> void:
+	print("\n[44] Home Hub Phase 1 (hub_haven, HubStation, ExpeditionUI, RunEndUI)")
+	var hub := DataLoader.get_room("hub_haven")
+	runner._assert(not hub.is_empty(), "hub_haven exists in DataLoader.rooms")
+	runner._assert(String(hub.get("type", "")) == "hub", "hub_haven type is 'hub'")
+	runner._assert((hub.get("enemies", []) as Array).is_empty(), "hub_haven has 0 enemies")
+	runner._assert((hub.get("hub_stations", []) as Array).size() == 5, "hub_haven defines 5 hub_stations")
+	runner._assert(hub.has("altar") and hub.has("weapon_rack") and hub.has("training_dummy"), "hub_haven includes altar, weapon_rack, and training_dummy")
+
+	# RoomBuilder spawns 0 ExitPortals and 5 HubStations for hub_haven
+	var wroot := Node2D.new()
+	var fx := Node2D.new()
+	var dummy_p := Player.new()
+	runner.add_child(wroot)
+	runner.add_child(fx)
+	runner.add_child(dummy_p)
+	var built := RoomBuilder.build_room(hub, 1, wroot, fx, dummy_p, {})
+	var hub_station_count := 0
+	var exit_portal_count := 0
+	var rack_free_ok := false
+	for ch in wroot.get_children():
+		if ch is HubStation:
+			hub_station_count += 1
+		elif ch is ExitPortal:
+			exit_portal_count += 1
+		elif ch is WeaponRack:
+			rack_free_ok = (ch as WeaponRack).free_tryout
+	runner._assert(exit_portal_count == 0 and (built.get("portals", []) as Array).is_empty(), "hub_haven spawns 0 ExitPortals")
+	runner._assert(hub_station_count == 5, "hub_haven spawns 5 HubStations (%d)" % hub_station_count)
+	runner._assert(rack_free_ok, "hub_haven WeaponRack uses free_tryout mode")
+	wroot.free()
+	fx.free()
+	dummy_p.free()
+
+	# HubStation dynamic Lantern Keeper dialogue across progress states
+	var saved_meta := GameState.serialize_meta()
+	GameState.deserialize_meta({ "total_runs": 0, "boss_kills": 0, "max_ascension_unlocked": 0 })
+	var d_first := HubStation.pick_keeper_dialogue(0)
+	var d_gate := HubStation.pick_keeper_dialogue(1)
+	runner._assert(d_first != "" and d_gate != "" and d_first != d_gate, "Keeper dialogue cycles non-empty localized lines for new players")
+	GameState.deserialize_meta({ "total_runs": 3, "boss_kills": 2, "special_victories": 1, "max_ascension_unlocked": 2, "defeated_bosses": { "astral_sovereign": true } })
+	var seen_prog: Dictionary = {}
+	for ci in range(6):
+		seen_prog[HubStation.pick_keeper_dialogue(ci)] = true
+	runner._assert(seen_prog.size() >= 4, "Keeper dialogue unlocks progress-aware lines (%d unique)" % seen_prog.size())
+	GameState.deserialize_meta(saved_meta)
+
+	# ExpeditionUI opens cleanly and emits signals
+	var exp_ui := ExpeditionUI.new()
+	runner.add_child(exp_ui)
+	var exp_events: Array[String] = []
+	exp_ui.standard_requested.connect(func(): exp_events.append("standard"))
+	exp_ui.daily_requested.connect(func(): exp_events.append("daily"))
+	exp_ui.boss_rush_requested.connect(func(): exp_events.append("boss_rush"))
+	exp_ui.closed.connect(func(): exp_events.append("closed"))
+	exp_ui.open_expedition()
+	runner._assert(exp_ui.visible, "ExpeditionUI opens visibly")
+	exp_ui._standard_btn.pressed.emit()
+	exp_ui._daily_btn.pressed.emit()
+	exp_ui._boss_rush_btn.pressed.emit()
+	exp_ui._cancel_btn.pressed.emit()
+	runner._assert(exp_events == ["standard", "daily", "boss_rush", "closed"], "ExpeditionUI emits all 4 expected signals (%s)" % str(exp_events))
+	exp_ui.free()
+
+	# RunEndUI exposes Return to Haven button & signal
+	var end_ui := RunEndUI.new()
+	runner.add_child(end_ui)
+	var hub_clicked := [false]
+	end_ui.return_to_hub_requested.connect(func(): hub_clicked[0] = true)
+	end_ui.open_summary(false, { "depth": 1, "rooms_cleared": 2, "kills": 5, "motes_earned": 20, "bank_motes": 20, "relics": [] })
+	end_ui._open_ms = Time.get_ticks_msec() - 2000
+	end_ui._hub_btn.pressed.emit()
+	runner._assert(end_ui._hub_btn != null and hub_clicked[0], "RunEndUI emits return_to_hub_requested from Return to Haven button")
+	end_ui.free()
+
+	# CodexUI.open_codex(1) opens directly to Wardrobe tab
+	var codex := CodexUI.new()
+	runner.add_child(codex)
+	codex.open_codex(1)
+	runner._assert(codex._active_tab == 1 and codex.visible, "CodexUI.open_codex(1) opens Wardrobe tab directly")
+	codex.free()

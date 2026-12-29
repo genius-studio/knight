@@ -1,6 +1,147 @@
 {
   "rooms": [
     {
+      "id": "hub_haven",
+      "name": "Lantern Haven",
+      "biome": "glimmerwood",
+      "type": "hub",
+      "width": 2720,
+      "height": 1140,
+      "floor_y": 940,
+      "spawn": [
+        1120,
+        940
+      ],
+      "portal": [
+        2480,
+        940
+      ],
+      "solids": [
+        {
+          "x": -100,
+          "y": 940,
+          "w": 2920,
+          "h": 240
+        },
+        {
+          "x": -100,
+          "y": -60,
+          "w": 160,
+          "h": 1240
+        },
+        {
+          "x": 2660,
+          "y": -60,
+          "w": 160,
+          "h": 1240
+        },
+        {
+          "x": -100,
+          "y": -60,
+          "w": 2920,
+          "h": 120
+        }
+      ],
+      "one_way": [],
+      "enemies": [],
+      "hub_stations": [
+        {
+          "kind": "bench",
+          "x": 340,
+          "y": 940
+        },
+        {
+          "kind": "wardrobe",
+          "x": 640,
+          "y": 940
+        },
+        {
+          "kind": "keeper_npc",
+          "x": 1120,
+          "y": 940
+        },
+        {
+          "kind": "codex",
+          "x": 1680,
+          "y": 940
+        },
+        {
+          "kind": "expedition_gate",
+          "x": 2480,
+          "y": 940
+        }
+      ],
+      "altar": [
+        1440,
+        940
+      ],
+      "weapon_rack": [
+        1920,
+        940
+      ],
+      "training_dummy": [
+        2160,
+        940
+      ],
+      "water_pools": [
+        {
+          "x": 760,
+          "w": 240
+        }
+      ],
+      "lights": [
+        {
+          "x": 340,
+          "y": 760,
+          "color": "#ffd684",
+          "energy": 1.45,
+          "scale": 3.8
+        },
+        {
+          "x": 640,
+          "y": 780,
+          "color": "#bceeff",
+          "energy": 1.25,
+          "scale": 3.2
+        },
+        {
+          "x": 1120,
+          "y": 760,
+          "color": "#ffe296",
+          "energy": 1.5,
+          "scale": 3.8
+        },
+        {
+          "x": 1440,
+          "y": 770,
+          "color": "#7dffe4",
+          "energy": 1.45,
+          "scale": 3.6
+        },
+        {
+          "x": 1680,
+          "y": 780,
+          "color": "#cfe0ff",
+          "energy": 1.25,
+          "scale": 3.2
+        },
+        {
+          "x": 2160,
+          "y": 790,
+          "color": "#ffd2a8",
+          "energy": 1.2,
+          "scale": 3.0
+        },
+        {
+          "x": 2480,
+          "y": 760,
+          "color": "#73ffdf",
+          "energy": 1.65,
+          "scale": 4.2
+        }
+      ]
+    },
+    {
       "id": "sanctuary_start",
       "name": "Glimmerwood Sanctuary",
       "biome": "glimmerwood",
