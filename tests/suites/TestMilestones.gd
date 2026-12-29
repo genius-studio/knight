@@ -1221,7 +1221,7 @@ static func _test_r2_anti_regression_gates(runner: Node) -> void:
 				buried_count += 1
 	runner._assert(checked_count == 60 and buried_count == 0, "Gate 2: 60/60 combat room drop positions land cleanly on walkable surfaces (buried=%d)" % buried_count)
 
-	# Gate 3: ALL 30 combat rooms across ALL 3 Acts use 100% hand-painted sprites (auto-checks disk assets)
+	# Gate 3: ALL 30 combat rooms + ALL 3 biome ChallengeChest trial pools use 100% hand-painted sprites
 	var ph_hits: Array[String] = []
 	var combat_rooms_checked := 0
 	for r in DataLoader.rooms:
@@ -1231,7 +1231,11 @@ static func _test_r2_anti_regression_gates(runner: Node) -> void:
 				var et := String((e as Dictionary).get("type", ""))
 				if not ResourceLoader.exists("res://assets/art/char_%s.png" % et):
 					ph_hits.append("%s:%s" % [String(r["id"]), et])
-	runner._assert(combat_rooms_checked == 30 and ph_hits.is_empty(), "Gate 3: All %d combat rooms across all 3 Acts are 100%% hand-painted (missing sprites: %s)" % [combat_rooms_checked, str(ph_hits)])
+	for b_name in ["glimmerwood", "conservatory", "ashen_spire"]:
+		for et in ChallengeChest.get_trial_enemy_types(b_name):
+			if not ResourceLoader.exists("res://assets/art/char_%s.png" % et):
+				ph_hits.append("challenge_chest_%s:%s" % [b_name, et])
+	runner._assert(combat_rooms_checked == 30 and ph_hits.is_empty(), "Gate 3: All %d combat rooms & 3 ChallengeChest trial pools are 100%% hand-painted (missing sprites: %s)" % [combat_rooms_checked, str(ph_hits)])
 
 	# Gate 4: Economy ratio (total meta cost / estimated 3-Act run yield) in [4.5, 7.5] + onboarding order
 	var total_meta := 0

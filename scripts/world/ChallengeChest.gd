@@ -7,6 +7,13 @@ signal challenge_failed(chest: ChallengeChest)
 
 enum State { IDLE, ACTIVE, CLAIMED, FAILED }
 
+static func get_trial_enemy_types(biome_name: String) -> Array[String]:
+	if biome_name == "ashen_spire":
+		return ["shade_assassin", "crystal_weaver"]
+	if biome_name == "conservatory":
+		return ["frost_lancer", "crystal_weaver"]
+	return ["thorn_sentinel", "gale_harpy"]
+
 var state: State = State.IDLE
 var world_root: Node2D = null
 var fx_container: Node2D = null
@@ -111,13 +118,7 @@ func interact(player: Player) -> void:
 
 	_spawned_enemies.clear()
 	if world_root != null:
-		var enemy_types: Array[String] = []
-		if biome == "ashen_spire":
-			enemy_types = ["ember_juggernaut", "rune_sentinel"]
-		elif biome == "conservatory":
-			enemy_types = ["frost_lancer", "aether_jelly"]
-		else:
-			enemy_types = ["plague_bomber", "gale_harpy"]
+		var enemy_types: Array[String] = ChallengeChest.get_trial_enemy_types(biome)
 		var offsets: Array[Vector2] = [Vector2(-170.0, 0.0), Vector2(170.0, -60.0)]
 		for i in range(enemy_types.size()):
 			var e_type := enemy_types[i]
