@@ -112,6 +112,8 @@ var _hp_bar_alpha: float = 0.0
 var _damage_cooldown: float = 0.0
 var _unstuck_check_timer: float = 0.0
 var _last_safe_pos: Vector2 = Vector2.ZERO
+var _pit_trap_timer: float = 0.0
+var _pit_hop_cd: float = 0.0
 
 
 func _process(_delta: float) -> void:
@@ -370,6 +372,8 @@ func _process_base_timers(delta: float) -> void:
 		if _unstuck_check_timer >= 0.45:
 			_unstuck_check_timer = 0.0
 			_check_and_recover_stuck()
+		if not is_boss() and _stagger_timer <= 0.0 and _hitstun_timer <= 0.0:
+			_update_pit_escape(delta)
 
 
 func apply_hit_visuals(sprite: Sprite2D, base_scale: Vector2, base_pos: Vector2 = Vector2.ZERO) -> void:
@@ -581,6 +585,62 @@ func find_safe_teleport_position(candidates: Array[Vector2], col_radius: float =
 			blocked += 1
 
 	return { "ok": false, "pos": global_position, "blocked_count": blocked }
+
+
+func _is_trapped_in_concave_recess() -> bool:
+	var w2d := get_world_2d()
+	if w2d == null:
+		return false
+	var space := w2d.direct_space_state
+	if space == null:
+		return false
+	var origin := global_position + Vector2(0.0, -34.0)
+	var q_left := PhysicsRayQueryParameters2D.create(origin, origin + Vector2(-145.0, 0.0), 1)
+	var q_right := PhysicsRayQueryParameters2D.create(origin, origin + Vector2(145.0, 0.0), 1)
+	return (not space.intersect_ray(q_left).is_empty()) and (not space.intersect_ray(q_right).is_empty())
+
+
+func _update_pit_escape(delta: float) -> void:
+	if _pit_hop_cd > 0.0:
+		_pit_hop_cd = maxf(0.0, _pit_hop_cd - delta)
+	if not is_on_floor() or player_ref == null or not is_instance_valid(player_ref):
+		return
+	var player_above := player_ref.global_position.y < global_position.y - 32.0
+	var trapped := false
+	if player_above:
+		if _is_trapped_in_concave_recess():
+			trapped = true
+		elif is_on_wall():
+			var dx_p := player_ref.global_position.x - global_position.x
+			var cur_facing := float(get("_facing")) if "_facing" in self else signf(dx_p)
+			if absf(dx_p) > 8.0 and signf(dx_p) * cur_facing >= 0.0:
+				trapped = true
+	if not trapped:
+		_pit_trap_timer = maxf(0.0, _pit_trap_timer - delta * 2.0)
+		return
+	_pit_trap_timer += delta
+	var dx_dir := signf(player_ref.global_position.x - global_position.x)
+	if dx_dir == 0.0:
+		dx_dir = 1.0
+	if _pit_trap_timer >= 2.20:
+		var cands: Array[Vector2] = [
+			global_position + Vector2(dx_dir * 160.0, -240.0),
+			global_position + Vector2(dx_dir * 220.0, -360.0),
+			global_position + Vector2(-dx_dir * 160.0, -240.0),
+			global_position + Vector2(0.0, -260.0),
+		]
+		var res := find_safe_teleport_position(cands, 18.0, 56.0, -38.0)
+		if bool(res["ok"]):
+			global_position = res["pos"]
+			velocity = Vector2.ZERO
+			_pit_trap_timer = 0.0
+			_pit_hop_cd = 1.2
+			_spawn_hit_sparks(global_position + Vector2(0.0, -36.0), Color(0.55, 0.92, 1.0))
+			return
+	if _pit_trap_timer >= 0.65 and _pit_hop_cd <= 0.0:
+		velocity.y = -680.0
+		velocity.x = dx_dir * 240.0
+		_pit_hop_cd = 1.15
 
 
 func _check_and_recover_stuck() -> void:

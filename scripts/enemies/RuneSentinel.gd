@@ -22,7 +22,7 @@ var _mat: ShaderMaterial = null
 
 func _ready() -> void:
 	super._ready()
-	collision_mask = 0 # Hovering carved rune turret obelisk
+	collision_mask = 1 # World collision prevents drifting beneath floors or into walls
 	hit_radius = 40.0
 	var col := CollisionShape2D.new()
 	var shape := CircleShape2D.new()

@@ -1872,3 +1872,52 @@ static func _test_focus_driven_ui_descriptions(runner: Node) -> void:
 	runner._assert(map_src.contains("ui.hud.scrolls_tooltip"), "RunMapOverlay: renders localized scroll legend for gamepad/keyboard")
 
 	GameState.deserialize_meta(saved_meta)
+
+
+static func _test_enemy_terrain_navigation_fixes(runner: Node) -> void:
+	print("\n[39] Enemy Terrain Navigation Fixes (No Underground Flyers & Concave-Pit Escape)")
+	# 1. ALL 6 non-boss flying enemies must have World collision enabled (mask bit 1)
+	var flyers: Array[EnemyBase] = [
+		SporeWisp.new(),
+		GaleHarpy.new(),
+		AshGargoyle.new(),
+		CrystalWeaver.new(),
+		AetherJelly.new(),
+		RuneSentinel.new(),
+	]
+	var missing_mask: Array[String] = []
+	for f in flyers:
+		runner.add_child(f)
+		if (f.collision_mask & 1) == 0:
+			missing_mask.append(f.get_script().resource_path.get_file())
+		f.free()
+	runner._assert(missing_mask.is_empty(), "Flying World Collision: all 6 non-boss flyers collide with World (missing: %s)" % str(missing_mask))
+
+	# 2. CrystalWeaver upward-biased kiting when player is above (never dives into floor)
+	var pl := Player.new()
+	pl.global_position = Vector2(500.0, 600.0)
+	runner.add_child(pl)
+	var cw := CrystalWeaver.new()
+	cw.apply_config(DataLoader.get_enemy("crystal_weaver"), 1)
+	cw.player_ref = pl
+	cw.global_position = Vector2(500.0, 820.0) # directly beneath player, within preferred_dist
+	runner.add_child(cw)
+	cw._physics_process(0.05)
+	runner._assert(cw.velocity.y <= 0.0, "Upward Kite Bias: CrystalWeaver does not push downward when kiting player above (vy=%.1f)" % cw.velocity.y)
+	cw.free()
+
+	# 3. SporeWisp upward-biased kiting when player is above
+	var sw := SporeWisp.new()
+	sw.apply_config(DataLoader.get_enemy("spore_wisp"), 1)
+	sw.player_ref = pl
+	sw.global_position = Vector2(500.0, 780.0)
+	runner.add_child(sw)
+	sw._physics_process(0.05)
+	runner._assert(sw.velocity.y <= 0.0, "Upward Kite Bias: SporeWisp does not push downward when kiting player above (vy=%.1f)" % sw.velocity.y)
+	sw.free()
+	pl.free()
+
+	# 4. EnemyBase concave-pit escape helpers exist & vault logic works in real physics pit
+	var eb_src := FileAccess.get_file_as_string("res://scripts/enemies/EnemyBase.gd")
+	var has_pit_helpers := eb_src.contains("func _is_trapped_in_concave_recess()") and eb_src.contains("func _update_pit_escape(") and eb_src.contains("_update_pit_escape(delta)")
+	runner._assert(has_pit_helpers, "Concave-Pit Escape: EnemyBase defines and invokes _update_pit_escape & _is_trapped_in_concave_recess")

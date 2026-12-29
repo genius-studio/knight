@@ -23,7 +23,8 @@
 > **R3 步骤 3（Boss「破绽窗口」战斗规则、`PrismSeraph` 强化与双胜率门禁）已完成（2026-12-29）**：`EnemyBase` 新增 `3.0s` 破绽窗口（闪避 Boss 攻击或停手 `>=0.42s` 主动弹反触发；破绽内 `1.30×` 伤害，破绽外 `0.65×` 伤害与 `0.35×` 能量/橙血，金边 rim 高亮与双语 `破绽！`/`OPENING!` 浮字）；`PrismSeraph` 强化至 `3350 HP`、增发瞄准羽箭并收紧冷却；新增 `[37]` 多种子双胜率门禁（`Fast-No-Dodge` **1/12 (8.3%)** vs `Slow-Dodge(65%)` **11/12 (91.7%)**；`MirrorWarden` 1/4 vs 4/4、`PrismSeraph` 0/4 vs 4/4、`AstralSovereign` 0/4 vs 3/4；`960 passed, 0 failed`，2/2 零抖动、0 泄漏）。  
 > **R3 步骤 4（全 3 章战斗房去占位化）已完成（2026-12-29）**：在 Nano Banana 美术配额恢复前，按空中→空中、地面→地面职责将第二/三章（琉璃温室 18 处 + 烬光圣殿 21 处，共 **39 处**）占位怪临时替换为已手绘敌人（6 个待生图敌人脚本与 `data/enemies.json` 保留待配额恢复后回归）；`[34]` Gate 3 升级为自动扫描全 3 章 **30/30** 战斗房磁盘立绘（`missing sprites: []`）；经济 Gate 4 实测 **`5.25` 局买满**（`meta=5225`, `est_run=995`）；`960 passed, 0 failed`，2/2 零抖动、0 泄漏。  
 > **焦点驱动 UI 说明补齐已完成（2026-12-29）**：`CodexUI` Tab 0 已解锁徽章改为可聚焦按钮并新增底部详情栏（`focus_entered` / `mouse_entered` 双驱动，零鼠标可查全部遗物/武器/敌人说明）；`GameHUD` 遗物徽章补齐 `FOCUS_ALL` + `focus_entered`/`focus_exited` 提示；`RunMapOverlay` 底部新增双语卷轴图例（手柄按住地图即可看懂 6 项卷轴缩写）；新增 `[38]` 回归测试（`966 passed, 0 failed`，2/2 零抖动、0 泄漏）。  
-> **首份真人试玩漏网修复已完成（2026-12-29）**：根据 `.playtest_logs/latest.jsonl` 发现的 `plague_bomber` 漏网来源，抽离 `ChallengeChest.get_trial_enemy_types()` 将 3 生态区试炼宝箱刷怪池全部替换为 100% 手绘怪（`glimmerwood: thorn_sentinel/gale_harpy`、`conservatory: frost_lancer/crystal_weaver`、`ashen_spire: shade_assassin/crystal_weaver`），并扩展 `[34]` Gate 3 同步扫描 30 个战斗房 + 3 个试炼宝箱池（`966 passed, 0 failed`，2/2 零抖动、0 泄漏）。**下一步**：继续真人试玩（`.playtest_logs/latest.jsonl`）与音频实机试听。
+> **首份真人试玩漏网修复已完成（2026-12-29）**：根据 `.playtest_logs/latest.jsonl` 发现的 `plague_bomber` 漏网来源，抽离 `ChallengeChest.get_trial_enemy_types()` 将 3 生态区试炼宝箱刷怪池全部替换为 100% 手绘怪（`glimmerwood: thorn_sentinel/gale_harpy`、`conservatory: frost_lancer/crystal_weaver`、`ashen_spire: shade_assassin/crystal_weaver`），并扩展 `[34]` Gate 3 同步扫描 30 个战斗房 + 3 个试炼宝箱池（`966 passed, 0 failed`，2/2 零抖动、0 泄漏）。  
+> **首份真人试玩地形导航修复已完成（2026-12-29）**：将全部 6 种非 Boss 飞行怪统一启用 `World` 碰撞（补齐 `CrystalWeaver`/`AetherJelly`/`RuneSentinel` 之前缺失的 `collision_mask = 1`），并为 `CrystalWeaver`/`SporeWisp` 增加向上偏置拉扯防钻地；在 `EnemyBase` 统一新增凹陷地形检测（左右 `145px` 双墙射线）与跃起/安全台面脱困机制（`0.65s` 尝试跃起、`2.20s` 安全上移）；新增 `[39]` 回归测试（`970 passed, 0 failed`，2/2 零抖动、0 泄漏）。**下一步**：继续真人试玩（`.playtest_logs/latest.jsonl`）与音频实机试听。
 
 | 阶段 | 核心目标 | AI 可独立推进 | 依赖人类 / 外部资源 |
 |---|---|---|---|
@@ -39,7 +40,7 @@
 | 维度 | 当前数据 |
 |---|---|
 | 代码规模 | `72` 个 GDScript 文件、`19,259` 行代码、`12` 个 Shader |
-| 自动化验证 | `966 passed, 0 failed`（`tests/TestRunner.tscn`，2/2 连续运行零抖动、含 `[35]`/`[36]` 真实行为门禁、`[37]` 破绽窗口双胜率门禁与 `[38]` 焦点驱动 UI 说明门禁，0 泄漏）、9 张实机预览截图、三平台 CI 导出 |
+| 自动化验证 | `970 passed, 0 failed`（`tests/TestRunner.tscn`，2/2 连续运行零抖动、含 `[35]`/`[36]` 真实行为门禁、`[37]` 破绽窗口双胜率门禁、`[38]` 焦点驱动 UI 说明门禁与 `[39]` 飞行/凹陷脱困门禁，0 泄漏）、9 张实机预览截图、三平台 CI 导出 |
 | 音频资产 | `59` 个程序合成 WAV（4 首 16 秒立体声 BGM + 战斗叠加轨 + 3 条生态区环境底噪 + 3 条材质脚步声 + 火焰喷口嘶声 + Boss 登场/胜利音 + HK 风格 SFX 与 4 类预警音） |
 | 关卡与流程 | `42` 个房间（3 大生态区、**全 42 房零浮岛 & 零 `<160px` 窄缝**、**6 座 Boss 竞技场 / 双 Boss 池**、**30 个高纵深战斗房**、Boss Rush + 星历试炼（按日轮换固定种子） + 3 独立存档槽） |
 | 敌人矩阵 | `24` 个敌人条目（6 位正式 Boss、3 位中 Boss、15 种常规怪） |

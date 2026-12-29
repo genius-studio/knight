@@ -19,7 +19,7 @@ var _core_light: PointLight2D
 
 func _ready() -> void:
 	super._ready()
-	collision_mask = 0 # Floating crystalline monolith
+	collision_mask = 1 # World collision prevents drifting beneath floors or into walls
 	hit_radius = 40.0
 	var col := CollisionShape2D.new()
 	var shape := CircleShape2D.new()
@@ -91,6 +91,8 @@ func _physics_process(delta: float) -> void:
 		if not _charging:
 			if dist < _preferred_dist - 80.0:
 				desired = -to_p.normalized() * _move_speed
+				if global_position.y > player_ref.global_position.y - 48.0:
+					desired.y = minf(desired.y, -24.0)
 			elif dist > _preferred_dist + 90.0 and dist < 820.0:
 				desired = to_p.normalized() * _move_speed
 			desired.y += sin(_bob_time * 2.6) * 58.0

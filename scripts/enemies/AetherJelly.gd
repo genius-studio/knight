@@ -20,7 +20,7 @@ var _core_light: PointLight2D
 
 func _ready() -> void:
 	super._ready()
-	collision_mask = 0 # Translucent drifting sky-jellyfish (great for aerial pogo!)
+	collision_mask = 1 # World collision prevents drifting beneath floors or into walls
 	hit_radius = 44.0
 	var col := CollisionShape2D.new()
 	var shape := CircleShape2D.new()

@@ -86,6 +86,8 @@ func _physics_process(delta: float) -> void:
 		if not _charging:
 			if dist < _preferred_dist - 60.0:
 				desired = -to_p.normalized() * _move_speed
+				if global_position.y > player_ref.global_position.y - 48.0:
+					desired.y = minf(desired.y, -24.0)
 			elif dist > _preferred_dist + 90.0 and dist < 760.0:
 				desired = to_p.normalized() * _move_speed
 			desired.y += sin(_bob_time * 3.1) * 65.0
