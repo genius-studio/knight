@@ -279,15 +279,22 @@ func _update_interact_prompt() -> void:
 
 
 func _get_nearest_interactable() -> Node:
-	var best: Node = null
-	var best_d := 999999.0
+	var best_priority: Node = null
+	var best_prio_d := 99999999.0
+	var best_portal: Node = null
+	var best_portal_d := 99999999.0
 	for n in _interactables:
 		if is_instance_valid(n) and n is Node2D:
 			var d := global_position.distance_squared_to((n as Node2D).global_position)
-			if d < best_d:
-				best_d = d
-				best = n
-	return best
+			if n is ExitPortal:
+				if d < best_portal_d:
+					best_portal_d = d
+					best_portal = n
+			else:
+				if d < best_prio_d:
+					best_prio_d = d
+					best_priority = n
+	return best_priority if best_priority != null else best_portal
 
 
 func _physics_process(delta: float) -> void:

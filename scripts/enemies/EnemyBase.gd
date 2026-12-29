@@ -35,6 +35,27 @@ static func release_attack_token(node: Node) -> void:
 static func clear_attack_tokens() -> void:
 	_attack_tokens.clear()
 
+const BOSS_PHASE_THRESHOLDS := {
+	"root_warden": 0.50,
+	"mycelium_matriarch": 0.55,
+	"mirror_warden": 0.50,
+	"prism_seraph": 0.55,
+	"astral_sovereign": 0.55,
+	"eclipse_twins": -1.0,
+	"eclipse_sol": -1.0,
+	"eclipse_umbra": -1.0,
+}
+
+static func get_boss_phase_threshold(boss_id: String) -> float:
+	var bid := boss_id.to_lower()
+	if BOSS_PHASE_THRESHOLDS.has(bid):
+		return float(BOSS_PHASE_THRESHOLDS[bid])
+	if bid.contains("eclipse"):
+		return -1.0
+	if bid.contains("astral_sovereign") or bid.contains("mycelium") or bid.contains("prism_seraph"):
+		return 0.55
+	return 0.50
+
 var enemy_id: String = "enemy"
 var _wall_slam_cd: float = 0.0
 var _prev_vx: float = 0.0

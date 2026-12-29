@@ -20,7 +20,7 @@ func _ready() -> void:
 
 	_bg = ColorRect.new()
 	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bg.color = Color(0.012, 0.024, 0.048, 0.96)
+	_bg.color = Color(0.012, 0.024, 0.048, 1.0)
 	add_child(_bg)
 
 	_backdrop = TextureRect.new()
@@ -58,9 +58,20 @@ func _ready() -> void:
 	add_child(_skip_lbl)
 
 
+func _make_cropped_backdrop(path: String) -> Texture2D:
+	var base_tex := GlowTextureFactory.load_tex(path)
+	if base_tex == null:
+		return null
+	var sz := base_tex.get_size()
+	var atlas := AtlasTexture.new()
+	atlas.atlas = base_tex
+	atlas.region = Rect2(0.0, 0.0, sz.x * 0.62, sz.y)
+	return atlas
+
+
 func play_opening() -> void:
 	if _backdrop != null:
-		_backdrop.texture = GlowTextureFactory.load_tex("res://assets/art/bg_glimmerwood_far.png")
+		_backdrop.texture = _make_cropped_backdrop("res://assets/art/bg_glimmerwood_far.png")
 	var seq: Array[String] = [
 		LocaleManager.t("ui.story.open_1", "When the canopy sank into twilight, every lantern forgot its flame."),
 		LocaleManager.t("ui.story.open_2", "Only one pale spark endured — clinging to the roots beneath the sanctuary."),
@@ -71,7 +82,7 @@ func play_opening() -> void:
 
 func play_victory_epilogue() -> void:
 	if _backdrop != null:
-		_backdrop.texture = GlowTextureFactory.load_tex("res://assets/art/bg_ashen_spire_far.png")
+		_backdrop.texture = _make_cropped_backdrop("res://assets/art/bg_ashen_spire_far.png")
 	var seq: Array[String] = [
 		LocaleManager.t("ui.story.end_1", "The Sovereign's crown shattered into silent silver dust."),
 		LocaleManager.t("ui.story.end_2", "Across the Glass Conservatory and Glimmerwood, the ancient lanterns stirred awake."),

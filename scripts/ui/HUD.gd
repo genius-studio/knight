@@ -843,12 +843,11 @@ func _on_boss_updated(active: bool, boss_name: String, cur: float, maximum: floa
 		_boss_name_label.text = display_name
 		_boss_fill_panel.size.x = maxf(6.0, BOSS_MAX_W * clampf(cur / maxf(maximum, 1.0), 0.0, 1.0))
 		if _boss_phase_notch != null:
-			var bid := boss_name.to_lower()
-			if bid.contains("eclipse"):
+			var phase_frac := EnemyBase.get_boss_phase_threshold(boss_name)
+			if phase_frac <= 0.0:
 				_boss_phase_notch.visible = false
 			else:
 				_boss_phase_notch.visible = true
-				var phase_frac := 0.55 if (bid.contains("astral_sovereign") or bid.contains("mycelium") or bid.contains("prism_seraph")) else 0.50
 				_boss_phase_notch.position.x = 4.0 + BOSS_MAX_W * phase_frac - 1.0
 	_refresh_onboarding_pill()
 

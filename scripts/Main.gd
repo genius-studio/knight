@@ -181,6 +181,7 @@ func _ready() -> void:
 			_pending_run_end_summary.clear()
 			_run_end_ui.open_summary(v, s)
 		else:
+			_hud.set_hud_visible(true)
 			get_tree().paused = false
 			if _player != null:
 				_player.notify_modal_closed()
@@ -323,6 +324,7 @@ func _build_title_overlay() -> void:
 		_player.controls_enabled = true
 		if GameState.total_runs <= 1 and _story_curtain != null and not _has_capture_flag() and DisplayServer.get_name() != "headless":
 			_pending_run_end_summary.clear()
+			_hud.set_hud_visible(false)
 			get_tree().paused = true
 			_story_curtain.play_opening()
 	)
@@ -565,6 +567,11 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 	GameState.set_room_combat_state(is_hostile)
 	GameState.room_shield_active = is_hostile and int(GameState.get_stat_modifiers().get("room_shield_charges", 0)) > 0
 	AudioManager.set_combat_intensity(_enemies_remaining > 0 and room_type == "combat", 0.9)
+	if room_type == "boss" and GameState.curse_remaining > 0:
+		GameState.curse_remaining = 0
+		GameState.curse_changed.emit(0)
+		if not _in_title and _hud != null:
+			_hud.show_alert(LocaleManager.t("ui.hud.boss_curse_lifted", "✦ BOSS PRESENCE LIFTED THE CURSE!"))
 	if room_type == "boss" and not _in_title and not _has_capture_flag():
 		var b_enemies: Array = room_data.get("enemies", [])
 		var intro_id := "eclipse_twins" if room_id == "eclipse_altar" else (String((b_enemies[0] as Dictionary).get("type", "")) if not b_enemies.is_empty() else "")
@@ -659,7 +666,16 @@ func _on_enemy_defeated(enemy: EnemyBase) -> void:
 			AudioManager.play_sfx("relic_select", -3.5, 0.05)
 		if _current_encounter_mode == "elite" and rtype == "combat":
 			var sped := ScrollPedestal.new()
-			sped.position = RoomBuilder.snap_to_walkable_floor(_player.global_position, _current_room_data)
+			var spawn_pos := _player.global_position
+			var room_center_x := _current_room_width * 0.5
+			for ep in _exit_portals:
+				if ep != null and is_instance_valid(ep):
+					var dx := spawn_pos.x - ep.global_position.x
+					if absf(dx) < 130.0:
+						var push_dir := 1.0 if room_center_x >= ep.global_position.x else -1.0
+						spawn_pos.x = ep.global_position.x + push_dir * 130.0
+			spawn_pos.x = clampf(spawn_pos.x, 160.0, maxf(160.0, _current_room_width - 160.0))
+			sped.position = RoomBuilder.snap_to_walkable_floor(spawn_pos, _current_room_data)
 			sped.scroll_opened.connect(_on_scroll_opened)
 			_world_root.add_child(sped)
 			_hud.show_alert(LocaleManager.t("ui.hud.elite_cleared", "✦ ELITE CLEARED — BONUS SCROLL!"))

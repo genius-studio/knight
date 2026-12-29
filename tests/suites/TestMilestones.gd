@@ -1420,3 +1420,162 @@ static func _test_real_behavior_mutation_gates(runner: Node) -> void:
 
 	GameState.run_rooms = saved_rooms
 	GameState.deserialize_meta(saved_meta)
+
+
+static func _test_r3_step2_bugs_and_single_source(runner: Node) -> void:
+	print("\n[36] R3 Step 2: Bugs & Single-Source Polish")
+	var saved_meta := GameState.serialize_meta()
+	var saved_rooms: Array[String] = []
+	saved_rooms.assign(GameState.run_rooms)
+
+	# 1. Player._get_nearest_interactable() prefers ScrollPedestal over ExitPortal at identical position
+	var pl := Player.new()
+	pl.global_position = Vector2(400.0, 860.0)
+	runner.add_child(pl)
+	var portal := ExitPortal.new()
+	portal.global_position = Vector2(400.0, 860.0)
+	var sped := ScrollPedestal.new()
+	sped.global_position = Vector2(412.0, 860.0) # slightly farther than portal!
+	runner.add_child(portal)
+	runner.add_child(sped)
+	pl.register_interactable(portal)
+	pl.register_interactable(sped)
+	runner._assert(pl._get_nearest_interactable() == sped, "Interactable Priority: ScrollPedestal strictly beats ExitPortal even when farther")
+	pl.unregister_interactable(sped)
+	runner._assert(pl._get_nearest_interactable() == portal, "Interactable Priority: ExitPortal selected once pedestal is removed")
+	sped.free()
+	portal.free()
+	pl.free()
+
+	# 2. Real Main.tscn: entering Boss room lifts remaining curse immediately
+	GameState.start_new_run(556001, true)
+	var main_scene := load("res://scenes/Main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	runner.add_child(main)
+	main._transitioning = false
+	main._in_title = false
+	GameState.apply_curse(5)
+	runner._assert(GameState.curse_remaining == 5, "Boss Curse Lift setup: curse_remaining starts at 5")
+	var boss_rooms: Array[String] = ["warden_glade"]
+	GameState.run_rooms = boss_rooms
+	main._load_room_index(0, false)
+	runner._assert(GameState.curse_remaining == 0, "Real Main: entering Boss room lifts curse immediately (got %d)" % GameState.curse_remaining)
+
+	# Also verify elite ScrollPedestal nudges >= 130px away from ExitPortal
+	var mc_rooms: Array[String] = ["mossy_canopy"]
+	GameState.run_rooms = mc_rooms
+	main._load_room_index(0, false)
+	if not main._exit_portals.is_empty():
+		var ep0: ExitPortal = main._exit_portals[0]
+		main._current_encounter_mode = "elite"
+		main._pending_wave2_defs.clear()
+		main._enemies_remaining = 1
+		main._room_cleared = false
+		main._player.global_position = ep0.global_position
+		main._on_enemy_defeated(null)
+		var nudged_ped: ScrollPedestal = null
+		for ch in main._world_root.get_children():
+			if ch is ScrollPedestal:
+				nudged_ped = ch as ScrollPedestal
+		var sep := absf(nudged_ped.position.x - ep0.global_position.x) if nudged_ped != null else 0.0
+		runner._assert(nudged_ped != null and sep >= 129.0, "Real Main: Elite ScrollPedestal nudged away from ExitPortal (dx=%.0f >= 130)" % sep)
+	main._wave2_seq_id += 1
+	main._death_seq_id += 1
+	main.free()
+
+	# 3. StoryCurtainUI: opaque background & non-mirrored AtlasTexture backdrop
+	var curtain := StoryCurtainUI.new()
+	runner.add_child(curtain)
+	curtain.play_opening()
+	var bg_alpha := curtain._bg.color.a if curtain._bg != null else 0.0
+	var btex := curtain._backdrop.texture if curtain._backdrop != null else null
+	var is_cropped := false
+	if btex is AtlasTexture:
+		var at := btex as AtlasTexture
+		if at.atlas != null:
+			is_cropped = at.region.size.x < at.atlas.get_size().x
+	runner._assert(is_equal_approx(bg_alpha, 1.0) and is_cropped, "StoryCurtainUI: opaque bg (a=%.2f) and cropped AtlasTexture backdrop=%s" % [bg_alpha, str(is_cropped)])
+	if curtain._phase_tween != null and curtain._phase_tween.is_valid():
+		curtain._phase_tween.kill()
+	curtain.free()
+
+	# 4. Mini-boss projectile source_id attribution (MossColossus x2, HollowedStag x1, VoidReaver x1)
+	var mb_fx := Node2D.new()
+	runner.add_child(mb_fx)
+	var mc := MossColossus.new()
+	mc.apply_config(DataLoader.get_enemy("moss_colossus"), 1)
+	mc.fx_container = mb_fx
+	runner.add_child(mc)
+	mc._spawn_quake_waves()
+	mc._throw_boulder()
+	var mc_ok := mb_fx.get_child_count() == 3
+	for ch in mb_fx.get_children():
+		if not (ch is EnemyProjectile) or (ch as EnemyProjectile).source_id != mc.enemy_id:
+			mc_ok = false
+	runner._assert(mc_ok, "Mini-boss source_id: MossColossus quake + boulder set source_id='%s'" % mc.enemy_id)
+	mc.free()
+	for ch in mb_fx.get_children():
+		ch.free()
+
+	var vr := VoidReaver.new()
+	vr.apply_config(DataLoader.get_enemy("void_reaver"), 1)
+	vr.fx_container = mb_fx
+	runner.add_child(vr)
+	vr._throw_boomerang_scythe()
+	var vr_ok := mb_fx.get_child_count() == 1 and (mb_fx.get_child(0) as EnemyProjectile).source_id == vr.enemy_id
+	runner._assert(vr_ok, "Mini-boss source_id: VoidReaver scythe sets source_id='%s'" % vr.enemy_id)
+	vr.free()
+	for ch in mb_fx.get_children():
+		ch.free()
+
+	var hs_src := FileAccess.get_file_as_string("res://scripts/enemies/HollowedStag.gd")
+	runner._assert(hs_src.contains("p.source_id = enemy_id"), "Mini-boss source_id: HollowedStag stomp sets source_id = enemy_id")
+	mb_fx.free()
+
+	# 5. Single-source Boss phase threshold matches HUD notch across all 6 Bosses
+	var hud := GameHUD.new()
+	runner.add_child(hud)
+	var expected_phases := {
+		"root_warden": 0.50,
+		"mirror_warden": 0.50,
+		"mycelium_matriarch": 0.55,
+		"prism_seraph": 0.55,
+		"astral_sovereign": 0.55,
+		"eclipse_twins": -1.0,
+	}
+	var all_phase_ok := true
+	for bid in expected_phases.keys():
+		var want := float(expected_phases[bid])
+		var got := EnemyBase.get_boss_phase_threshold(String(bid))
+		if not is_equal_approx(got, want):
+			all_phase_ok = false
+		hud._on_boss_updated(true, String(bid), 100.0, 100.0)
+		if want <= 0.0:
+			if hud._boss_phase_notch.visible:
+				all_phase_ok = false
+		else:
+			var want_x := 4.0 + GameHUD.BOSS_MAX_W * want - 1.0
+			if not hud._boss_phase_notch.visible or absf(hud._boss_phase_notch.position.x - want_x) > 0.5:
+				all_phase_ok = false
+	runner._assert(all_phase_ok, "Single-Source Boss Phase: EnemyBase thresholds & HUD notch agree for all 6 Bosses")
+	hud.free()
+
+	# 6. All 12 weapons describe their crit condition in both en.json & zh_CN.json
+	var en_raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/i18n/en.json"))
+	var zh_raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/i18n/zh_CN.json"))
+	var en_w: Dictionary = en_raw.get("weapons", {})
+	var zh_w: Dictionary = zh_raw.get("weapons", {})
+	var crit_en_ok := 0
+	var crit_zh_ok := 0
+	for w in DataLoader.weapons:
+		var wid := String((w as Dictionary).get("id", ""))
+		var ed := String((en_w.get(wid, {}) as Dictionary).get("desc", "")).to_lower()
+		var zd := String((zh_w.get(wid, {}) as Dictionary).get("desc", ""))
+		if ed.contains("crit"):
+			crit_en_ok += 1
+		if zd.contains("暴击"):
+			crit_zh_ok += 1
+	runner._assert(DataLoader.weapons.size() == 12 and crit_en_ok == 12 and crit_zh_ok == 12, "Weapon Crit Descriptions: %d/12 EN & %d/12 ZH include crit condition" % [crit_en_ok, crit_zh_ok])
+
+	GameState.run_rooms = saved_rooms
+	GameState.deserialize_meta(saved_meta)

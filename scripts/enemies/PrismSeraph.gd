@@ -105,7 +105,7 @@ func _knockback_resistance() -> float:
 func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool = false, hit_info: Dictionary = {}) -> void:
 	super.take_damage(amount, knockback, is_crit, hit_info)
 	if not _dead:
-		if _phase == 1 and hp <= max_hp * 0.55:
+		if _phase == 1 and hp <= max_hp * EnemyBase.get_boss_phase_threshold(enemy_id):
 			_phase = 2
 			AudioManager.play_sfx("boss_roar", -0.8, 0.20)
 			if _core_light != null:

@@ -154,6 +154,7 @@ func _physics_process(delta: float) -> void:
 					AudioManager.play_sfx("slam_impact", -2.0, 0.06)
 					for dir in [-1.0, 1.0]:
 						var p := EnemyProjectile.new()
+						p.source_id = enemy_id
 						p.damage = _stomp_damage
 						p.player_ref = player_ref
 						p.velocity = Vector2(dir * 420.0, -30.0)

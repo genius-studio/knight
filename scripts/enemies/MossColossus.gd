@@ -159,6 +159,7 @@ func _spawn_quake_waves() -> void:
 	var dirs: Array[float] = [-1.0, 1.0]
 	for d in dirs:
 		var p := EnemyProjectile.new()
+		p.source_id = enemy_id
 		p.global_position = global_position + Vector2(d * 50.0, -24.0)
 		p.velocity = Vector2(d * 420.0, 0.0)
 		p.damage = _quake_damage
@@ -176,6 +177,7 @@ func _throw_boulder() -> void:
 	if player_ref != null and is_instance_valid(player_ref):
 		dx = clampf(player_ref.global_position.x - global_position.x, -560.0, 560.0)
 	var b := EnemyProjectile.new()
+	b.source_id = enemy_id
 	b.global_position = global_position + Vector2(_facing * 32.0, -108.0)
 	b.velocity = Vector2(dx * 0.95, -420.0)
 	b.gravity_y = 680.0

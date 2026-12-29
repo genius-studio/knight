@@ -66,6 +66,7 @@
       "pet_unlocked_fmt": "✦ Companion Unlocked: %s",
       "wave2_alert": "✦ WAVE 2 — REINFORCEMENTS!",
       "elite_cleared": "✦ ELITE CLEARED — BONUS SCROLL!",
+      "boss_curse_lifted": "✦ BOSS PRESENCE LIFTED THE CURSE!",
       "scrolls_tooltip": "Brutality (+15% Melee)  •  Tactics (+15% Spell)  •  Survival (+12% HP & Rally)"
     },
     "pause": {
@@ -547,62 +548,62 @@
     "luminous_nail": {
       "name": "Light Blade",
       "style": "Balanced • Charge Attack",
-      "desc": "Graceful light blade built for Down Strikes, parries, and Charge Attacks."
+      "desc": "Graceful light blade built for Down Strikes, parries, and Charge Attacks. Crits on 3rd-hit finishers or Charge Attacks."
     },
     "crescent_twins": {
       "name": "Crescent Twins",
       "style": "Agile • Shadow Crit",
-      "desc": "Blistering twin moonlight blades. Deals critical strikes after Dash or behind foes."
+      "desc": "Blistering twin moonlight blades. Crits after a Dash or from behind foes."
     },
     "moonlight_blade": {
       "name": "Moonlight Blade",
       "style": "Heavy • Shieldbreaker",
-      "desc": "Wide crescent greatsword that cleaves crowds and shatters frontal shields cleanly."
+      "desc": "Wide crescent greatsword that cleaves crowds and shatters frontal shields cleanly. Crits on 3rd-hit finishers or Charge Attacks."
     },
     "thorn_halberd": {
       "name": "Thorn Halberd",
       "style": "Reach • Air Combat",
-      "desc": "Long-reach briar polearm built for soaring aerial combos and crushing Down Strikes."
+      "desc": "Long-reach briar polearm built for soaring aerial combos and crushing Down Strikes. Crits on airborne strikes or Down Strikes."
     },
     "sylph_whip": {
       "name": "Sylph Whip",
       "style": "Sweeping • Bleed",
-      "desc": "Fluid thorny ribbon that lashes past shields and inflicts Bleed."
+      "desc": "Fluid thorny ribbon that lashes past shields and inflicts Bleed. Crits against bleeding or low-HP foes."
     },
     "starfall_lantern": {
       "name": "Starfall Lantern",
       "style": "Arcane • Energy Gain",
-      "desc": "Radiant lantern whose swift strikes restore extra Energy for frequent spells."
+      "desc": "Radiant lantern whose swift strikes restore extra Energy for frequent spells. Crits at high Energy (≥60%) or on finishers."
     },
     "eclipse_scythe": {
       "name": "Eclipse Scythe",
       "style": "Wide • Execute Bleed",
-      "desc": "Broad crescent war-scythe with bleeding edges and sweeping reach."
+      "desc": "Broad crescent war-scythe with bleeding edges and sweeping reach. Crits against bleeding or low-HP foes."
     },
     "tempest_twinblades": {
       "name": "Tempest Twinblades",
       "style": "Fury • Rapid Air",
-      "desc": "Ultra-fast gale daggers built for airborne shred combos and Energy bursts."
+      "desc": "Ultra-fast gale daggers built for airborne shred combos and Energy bursts. Crits while airborne or right after a Dash."
     },
     "obsidian_hammer": {
       "name": "Obsidian Hammer",
       "style": "Crushing • Shieldbreak",
-      "desc": "Colossal basalt maul that shatters shields and slams foes into walls."
+      "desc": "Colossal basalt maul that shatters shields and slams foes into walls. Crits on 3rd-hit finishers or Charge Attacks."
     },
     "astral_spear": {
       "name": "Astral Spear",
       "style": "Piercing • Air Crit",
-      "desc": "Star-forged lance built for towering reach, precise crits, and effortless down-strike chains."
+      "desc": "Star-forged lance built for towering reach, precise crits, and effortless down-strike chains. Crits on airborne strikes or Down Strikes."
     },
     "sun_chakram": {
       "name": "Sun Chakram",
       "style": "Rapid • Shield Pierce",
-      "desc": "Blazing golden ring that whips through guards and builds rapid Energy bursts."
+      "desc": "Blazing golden ring that whips through guards and builds rapid Energy bursts. Crits at high Energy (≥60%) or on finishers."
     },
     "void_sawblade": {
       "name": "Void Sawblade",
       "style": "Shred • Heavy Bleed",
-      "desc": "Serrated abyssal blade that carves armor apart and leaves grievous bleeding wounds."
+      "desc": "Serrated abyssal blade that carves armor apart and leaves grievous bleeding wounds. Crits against bleeding or low-HP foes."
     }
   },
   "upgrades": {

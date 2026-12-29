@@ -192,6 +192,7 @@ func _physics_process(delta: float) -> void:
 
 func _throw_boomerang_scythe() -> void:
 	var scythe := EnemyProjectile.new()
+	scythe.source_id = enemy_id
 	scythe.global_position = global_position + Vector2(_facing * 36.0, -54.0)
 	scythe.velocity = Vector2(_facing * 590.0, 0.0)
 	scythe.boomerang_owner = self
