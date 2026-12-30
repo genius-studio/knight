@@ -35,7 +35,8 @@
 > **高房苔藓镶边、宽隔断岩壁立面与实心块重叠修复已完成（2026-12-30）**：`RoomBuilder._build_solid_block()` 动态传入 `room_w`/`room_h`，修复 `whispering_hollow`/`cinder_vault`/`refracted_well` 底层 `y > 1400` 缺失苔藓镶边/边缘光/植被及 `cinder_vault` 中央 `2200px` 隔断缺失有机岩壁立面的问题；收窄 `sunken_ruins`、`prism_vault` 各 `20px` 消除内部实心块重叠；`[41]` 新增 3 项防复发断言（`1013 passed, 0 failed`，2/2 零抖动、0 泄漏）。  
 > **R4 复评全面整改已完成（2026-12-30，提交 `1e6f54a` + `b9aee08`）**：① 收紧 Boss「破绽」触发（必须暗影无敌冲刺 + `>=1.0s` 间隔 + 避开非接触攻击/弹幕），升级 `[37]` 为真实 `1.5s` 冷却全 6 Boss 三策略胜率门禁；② 新增破绽金边脉冲、血条 `破绽已开` 横幅、破绽外灰字伤害、进 Boss 房规则提示及基地内隐藏战斗引导；③ 修复 `astral_spire`/`cinder_vault` 埋墙弹跳菌、新增传送门未领奖励与残血 `<30%` 进 Boss 房二次提醒、`HubStation` 预埋 `hub_*.png` 自动加载钩子；④ 新增 `[45]` 全 43 房防埋墙、端到端 `hub_haven → ExpeditionGate → sanctuary_start` 及 4 项突变门禁，同步修正 README/GDD 旧“5 房”口径并沉淀 4 条防复发铁律至 `docs/LESSONS.md`。  
 > **局内成长曲线收紧与真人配装 4 档门禁已完成（2026-12-30，提交 `96715b1`）**：基于 `ASSESSMENT_PLAYER_SKILL.md` 真人记录校准——① `MerchantUI` 每章武器最多强化 1 次（上限随幕递增 `+1/+2/+3`），武器品级倍率收紧为 `[1.0, 1.14, 1.28, 1.44]`；② 卷轴复利收紧（近战/法术 `1.09`、生存生命 `1.07`、副生命 `1.03`）；③ `EnemyBase.BOSS_GUARDED_DMG_MULT` 收紧为 `0.48`，修复 `MyceliumMatriarch` 悬停高度与反制机制；④ 新增 `player_dash`/`player_dodge` 遥测并在 `tools/analyze_playtest_log.py` 输出真实躲避率；⑤ `[37]` 升级为**真人配装（含 1/2/4 件遗物）全 6 Boss 四档胜率门禁**。  
-> **R6 五视角评审团纯代码 P0/P1 修复已完成（2026-12-30）**：① **HK 战斗手感**：修复凝神长按 `>=0.35s` 松开误烧药瓶、冲刺破绽门限调整为 `>=0.68s`、主动弹幕弹反（`>=0.70s` 间隔开 `1.5s` 短破绽）/招式期下劈/下砸无敌均奖励破绽、双子破绽信号防误关 & `BLINK_SIDE` 关接触伤害、`WindUpdraft` 跳跃优先并补风声；② **肉鸽循环**：`MerchantUI` 卷轴改为 `60` 微光三选一单卷轴、`preferred_starter_weapon_id` 跨「立刻再战」保留基地武器；③ **新手与文案**：`ONBOARDING_STEPS` 调为 `dash → pogo`、基地房间名简化为「微光庇护所」、Boss 破绽提示延后至标题卡结束并去掉 `"Shade-Dash"`、同步卷轴提示 `+9%/+9%/+7%` 与统一双语术语（`飞升`/`微光`/`Astral Trial`）；④ **画面与音频快赢**：出征大门复用 `portal_arch.png`、`OriAtmosphere` 新增 `hub` 暖黄氛围、破绽开启/结束/护甲闷响/传送门警告音效分流、基地弹窗补齐低通滤波及 `play_sfx_at` headless 保护；新增 `[46]` 回归测试（**`1043 passed, 0 failed`**，2/2 零抖动、0 泄漏）。**下一步**：**暂停新系统**，组织真人打通第二/三章并采集新躲避率日志（重点复核菌母、日蚀双子与商店取舍），待 Nano Banana 配额恢复补齐基地 5 站点与剩余 6 张敌人立绘。
+> **R6 五视角评审团纯代码 P0/P1 修复已完成（2026-12-30，提交 `180a216`）**：① **HK 战斗手感**：修复凝神长按 `>=0.35s` 松开误烧药瓶、冲刺破绽门限调整为 `>=0.68s`、主动弹幕弹反（`>=0.70s` 间隔开 `1.5s` 短破绽）/招式期下劈/下砸无敌均奖励破绽、双子破绽信号防误关 & `BLINK_SIDE` 关接触伤害、`WindUpdraft` 跳跃优先并补风声；② **肉鸽循环**：`MerchantUI` 卷轴改为 `60` 微光三选一单卷轴、`preferred_starter_weapon_id` 跨「立刻再战」保留基地武器；③ **新手与文案**：`ONBOARDING_STEPS` 调为 `dash → pogo`、基地房间名简化为「微光庇护所」、Boss 破绽提示延后至标题卡结束并去掉 `"Shade-Dash"`、同步卷轴提示 `+9%/+9%/+7%` 与统一双语术语（`飞升`/`微光`/`Astral Trial`）；④ **画面与音频快赢**：出征大门复用 `portal_arch.png`、`OriAtmosphere` 新增 `hub` 暖黄氛围、破绽开启/结束/护甲闷响/传送门警告音效分流、基地弹窗补齐低通滤波及 `play_sfx_at` headless 保护；新增 `[46]` 回归测试（**`1043 passed, 0 failed`**，2/2 零抖动、0 泄漏）。  
+> **美术 Wave 1–3 全量收官（2026-12-31，定时唤醒自动完成）**：① 基地 4 大站点全部手绘完成并带 Sobel 法线图与 mipmap（`hub_keeper`、`hub_bench`、`hub_wardrobe`、`hub_codex`，出征大门复用 `portal_arch.png`，**基地 5/5 零几何占位**）；② 最后 **6 个敌人立绘全部补齐**（`ember_juggernaut`、`aether_jelly`、`ash_gargoyle`、`plague_bomber`、`rune_sentinel`、`thorn_crawler`，全部 `rem_key_px=0` + Sobel `_n.png` + mipmap，**24/24 全敌人独立手绘完成，零占位、零换皮**）。**下一步**：独立提交将这 6 位新敌人恢复回第二/三章战斗房与 `ChallengeChest` 刷怪池，随后进行真人试玩打通第二/三章。
 
 | 阶段 | 核心目标 | AI 可独立推进 | 依赖人类 / 外部资源 |
 |---|---|---|---|
@@ -56,12 +57,10 @@
 | 关卡与流程 | `43` 个房间（`1` 间独立家园基地 `hub_haven` + `42` 间闯关房，3 大生态区、**全 43 房零 `<160px` 窄缝**、**6 座 Boss 竞技场 / 双 Boss 池**、**30 个高纵深战斗房**、Boss Rush + 星历试炼（按日轮换固定种子） + 3 独立存档槽） |
 | 敌人矩阵 | `24` 个敌人条目（6 位正式 Boss、3 位中 Boss、15 种常规怪） |
 | 肉鸽构筑 | `12` 把武器、`40` 件遗物、`6` 条词缀、`6` 种力量卷轴、`12` 项圣所永久升级、`0–3` 飞升难度 |
-| **敌人美术现状** | **手绘立绘 `18` 个** / **着色换皮 `1` 个** / **纯矢量占位 `5` 个** |
+| **敌人美术现状** | **手绘立绘 `24` 个（100%）** / **着色换皮 `0` 个** / **纯矢量占位 `0` 个** |
 
 **敌人美术明细**：
-- **已有独立手绘立绘 (`18`)**：`bramble_stalker`, `spore_wisp`, `thorn_sentinel`, `vine_hopper`, `root_warden`, `mirror_warden`, `astral_sovereign`, `mycelium_matriarch`, `prism_seraph`, `eclipse_sol`, `eclipse_umbra`, `moss_colossus`, `void_reaver`, `hollowed_stag`, `shade_assassin`, `gale_harpy`, `crystal_weaver`, `frost_lancer`
-- **着色换皮复用 (`1`)**：`ember_juggernaut`
-- **纯矢量占位 (`5`)**：`aether_jelly`, `ash_gargoyle`, `thorn_crawler`, `plague_bomber`, `rune_sentinel`
+- **全部 24/24 已有独立手绘立绘与 Sobel 法线图**：`bramble_stalker`, `spore_wisp`, `thorn_sentinel`, `vine_hopper`, `root_warden`, `mirror_warden`, `astral_sovereign`, `mycelium_matriarch`, `prism_seraph`, `eclipse_sol`, `eclipse_umbra`, `moss_colossus`, `void_reaver`, `hollowed_stag`, `shade_assassin`, `gale_harpy`, `crystal_weaver`, `frost_lancer`, `ember_juggernaut`, `aether_jelly`, `ash_gargoyle`, `thorn_crawler`, `plague_bomber`, `rune_sentinel`
 
 ### 1.2 六大维度商业就绪度评分
 
@@ -93,11 +92,11 @@ flowchart LR
 **目标**：消除所有影响第一印象的「占位感」与体验硬伤，让陌生玩家能爽快、完整、零槽点地玩完 20–30 分钟并愿意加入愿望单。
 
 ### 3.1 美术统一（最高优先级）
-- [ ] **清零全部 17 个待生图敌人立绘（+ Sobel `_n.png` 法线图）**，已完成 **11 张**（含 Wave 1+2 全 8 张及 `gale_harpy`/`crystal_weaver`/`frost_lancer`），剩余 **6 张**：
+- [x] **清零全部 17 个待生图敌人立绘（+ Sobel `_n.png` 法线图）**，已完成 **17/17（24/24 全敌人独立手绘，零占位、零换皮！）**：
   - [x] **Wave 1（新 Boss · 最影响观感）**：`char_mycelium_matriarch`, `char_prism_seraph`, `char_eclipse_sol`, `char_eclipse_umbra`（全部带 `_n.png`）
   - [x] **Wave 2（中 Boss & 常用换皮怪）**：`char_moss_colossus`, `char_void_reaver`, `char_hollowed_stag`, `char_shade_assassin`（全部带 `_n.png`）
-  - [ ] **Wave 3（高频战斗怪，已完成 2/4）**：`char_gale_harpy` ✅、`char_crystal_weaver` ✅；待生成：`char_ember_juggernaut`, `char_aether_jelly`
-  - [ ] **Wave 4（补齐剩余怪，已完成 1/5）**：`char_frost_lancer` ✅；待生成：`char_ash_gargoyle`, `char_thorn_crawler`, `char_plague_bomber`, `char_rune_sentinel`
+  - [x] **Wave 3（高频战斗怪，4/4）**：`char_gale_harpy`、`char_crystal_weaver`、`char_ember_juggernaut`、`char_aether_jelly`（全部带 `_n.png` + mipmap）
+  - [x] **Wave 4（补齐剩余怪，5/5）**：`char_frost_lancer`、`char_ash_gargoyle`、`char_thorn_crawler`、`char_plague_bomber`、`char_rune_sentinel`（全部带 `_n.png` + mipmap）
 - [x] **第 2、3 生态区专属环境色调与建筑装饰**（`RoomBuilder.gd` 着色器调色板 + 垂直彩窗石柱 / 鎏金饰边）：
   - 琉璃温室（`conservatory`）：`ori_terrain.gdshader` 蓝紫冷色调 + 垂直彩窗石柱（专属贴图可后期替换）。
   - 烬光圣殿（`ashen_spire`）：`ori_terrain.gdshader` 黑曜石鎏金暖色调 + 鎏金装饰边框（专属贴图可后期替换）。
