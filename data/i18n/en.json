@@ -5,7 +5,8 @@
       "wall_slam": "WALL SLAM!",
       "opening": "OPENING!",
       "spike_impale": "SPIKE IMPALE!",
-      "flame_scorch": "SCORCHED!"
+      "flame_scorch": "SCORCHED!",
+      "opening_banner": "✦ OPENING — BONUS DAMAGE! ✦"
     },
     "map": {
       "title": "ROUTE MAP",
@@ -70,7 +71,8 @@
       "wave2_alert": "✦ WAVE 2 — REINFORCEMENTS!",
       "elite_cleared": "✦ ELITE CLEARED — BONUS SCROLL!",
       "boss_curse_lifted": "✦ BOSS PRESENCE LIFTED THE CURSE!",
-      "scrolls_tooltip": "Brutality (+15% Melee)  •  Tactics (+15% Spell)  •  Survival (+12% HP & Rally)"
+      "scrolls_tooltip": "Brutality (+15% Melee)  •  Tactics (+15% Spell)  •  Survival (+12% HP & Rally)",
+      "boss_opening_tip": "✦ Shade-Dash through attacks or Parry to create a 3s OPENING!"
     },
     "pause": {
       "title": "PAUSED",
@@ -297,7 +299,9 @@
       "hub_wardrobe": "Wardrobe Mirror",
       "hub_keeper": "Speak to Lantern Keeper",
       "hub_codex": "Chronicle Stele",
-      "hub_expedition": "Expedition Gate"
+      "hub_expedition": "Expedition Gate",
+      "warn_unclaimed_reward": "Unclaimed reward remains in this room — interact again to leave",
+      "warn_low_hp_boss": "HP below 30% before Boss! Interact again to enter anyway"
     },
     "signposts": {
       "combat_basics": "%s Attack / Hold for Charge Attack\n%s Down Strike  •  %s Dash",

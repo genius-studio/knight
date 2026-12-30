@@ -178,6 +178,7 @@ func trigger_opening_window(duration: float = BOSS_OPENING_DURATION) -> void:
 	var was_closed := _opening_timer <= 0.0
 	_opening_timer = maxf(_opening_timer, duration)
 	if was_closed:
+		GameState.boss_opening_changed.emit(true)
 		_spawn_damage_number(0.0, false, LocaleManager.t("ui.combat.opening", "OPENING!"), Color(1.0, 0.88, 0.36))
 		_spawn_hit_sparks(global_position + Vector2(0.0, -72.0), Color(1.0, 0.88, 0.36))
 
@@ -298,6 +299,8 @@ func _process_base_timers(delta: float) -> void:
 		_stagger_timer = maxf(0.0, _stagger_timer - delta)
 	if _opening_timer > 0.0:
 		_opening_timer = maxf(0.0, _opening_timer - delta)
+		if _opening_timer <= 0.0 and is_boss():
+			GameState.boss_opening_changed.emit(false)
 	if _hitstun_timer > 0.0:
 		_hitstun_timer = maxf(0.0, _hitstun_timer - delta)
 	if _damage_cooldown > 0.0:
@@ -391,8 +394,14 @@ func apply_hit_visuals(sprite: Sprite2D, base_scale: Vector2, base_pos: Vector2 
 	if is_boss() and sprite.material is ShaderMaterial:
 		var sm := sprite.material as ShaderMaterial
 		if _opening_timer > 0.0:
-			sm.set_shader_parameter("rim_strength", 0.85)
-			sm.set_shader_parameter("rim_color", Color(1.0, 0.88, 0.38, 1.0))
+			var op_pulse := 0.85 + 0.15 * sin(float(Time.get_ticks_msec()) * 0.016)
+			sm.set_shader_parameter("rim_strength", 1.15 * op_pulse)
+			sm.set_shader_parameter("rim_color", Color(1.0, 0.90, 0.34, 1.0))
+			sprite.modulate = Color(1.16, 1.08, 0.84, 1.0)
+		elif _flash_timer <= 0.0:
+			sm.set_shader_parameter("rim_strength", 0.35)
+			sm.set_shader_parameter("rim_color", Color(0.75, 0.90, 1.0, 1.0))
+			sprite.modulate = Color.WHITE
 
 
 func _apply_dot_damage(amt: float, col: Color) -> void:
@@ -537,7 +546,10 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, is_crit: bool
 	_hit_jiggle_frames = 6 if is_heavy_hit else 4
 	_last_hit_heavy = is_heavy_hit
 
-	_spawn_damage_number(final_dmg, is_crit or shatter_bonus > 0.0 or is_backstab, LocaleManager.t("ui.combat.backstab", "BACKSTAB!") if is_backstab else "")
+	var dmg_col := Color(0.0, 0.0, 0.0, 0.0)
+	if is_boss() and _stagger_timer <= 0.0:
+		dmg_col = Color(1.0, 0.92, 0.44) if _opening_timer > 0.0 else Color(0.64, 0.68, 0.74)
+	_spawn_damage_number(final_dmg, is_crit or shatter_bonus > 0.0 or is_backstab, LocaleManager.t("ui.combat.backstab", "BACKSTAB!") if is_backstab else "", dmg_col)
 	_spawn_directional_hit_fx(global_position + Vector2(0, -36), hit_dir, hit_power, is_crit or shatter_bonus > 0.0)
 
 	if hp <= 0.0:
@@ -738,7 +750,7 @@ func _check_contact_damage(range_px: float) -> void:
 		var dir := (p_center - my_center).normalized()
 		if dir.length_squared() < 0.01:
 			dir = Vector2.RIGHT
-		player_ref.take_damage(contact_damage, Vector2((1.0 if dir.x >= 0.0 else -1.0) * 280.0, -240.0), enemy_id)
+		player_ref.take_damage(contact_damage, Vector2((1.0 if dir.x >= 0.0 else -1.0) * 280.0, -240.0), enemy_id, true)
 		if elite_affix == "vampiric":
 			hp = minf(max_hp, hp + max_hp * 0.12)
 
@@ -815,6 +827,9 @@ func _die() -> void:
 	_volt_charge_timer = 0.0
 	EnemyBase.release_attack_token(self)
 	_dead = true
+	if is_boss():
+		_opening_timer = 0.0
+		GameState.boss_opening_changed.emit(false)
 	AudioManager.play_sfx("enemy_death", -2.0, 0.08)
 	if player_ref != null and player_ref.camera_rig != null:
 		var is_boss_or_elite := _knockback_resistance() <= 0.18

@@ -5,7 +5,8 @@
       "wall_slam": "撞墙重击！",
       "opening": "破绽！",
       "spike_impale": "地形穿刺！",
-      "flame_scorch": "烈焰处决！"
+      "flame_scorch": "烈焰处决！",
+      "opening_banner": "✦ 破绽已开 — 额外伤害！✦"
     },
     "map": {
       "title": "全局路线图",
@@ -70,7 +71,8 @@
       "wave2_alert": "✦ 第 2 波援军来袭！",
       "elite_cleared": "✦ 精英房通关 — 获得额外卷轴！",
       "boss_curse_lifted": "✦ 首领威压驱散了诅咒！",
-      "scrolls_tooltip": "暴（暴虐：近战+15%） • 战（战术：法术+15%） • 生（生存：生命+12%/弹反）"
+      "scrolls_tooltip": "暴（暴虐：近战+15%） • 战（战术：法术+15%） • 生（生存：生命+12%/弹反）",
+      "boss_opening_tip": "✦ 无敌冲刺穿过攻击或弹反，可制造 3 秒「破绽」！"
     },
     "pause": {
       "title": "已暂停",
@@ -297,7 +299,9 @@
       "hub_wardrobe": "更衣镜",
       "hub_keeper": "与守灯人交谈",
       "hub_codex": "图鉴石碑",
-      "hub_expedition": "出征之门"
+      "hub_expedition": "出征之门",
+      "warn_unclaimed_reward": "本房仍有未领取奖励——再次按交互键确认离开",
+      "warn_low_hp_boss": "血量不足 30%，前方是 Boss 房！再次按交互键仍要进入"
     },
     "signposts": {
       "combat_basics": "%s 攻击 / 长按蓄力斩\n%s 下劈  •  %s 冲刺",

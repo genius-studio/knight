@@ -26,8 +26,10 @@ var _onboarding_hide_tween: Tween = null
 var _room_label: Label
 var _boss_panel: VBoxContainer
 var _boss_name_label: Label
+var _boss_bg_style: StyleBoxFlat
 var _boss_fill_panel: Panel
 var _boss_phase_notch: ColorRect
+var _boss_opening_lbl: Label
 var _relics_box: HBoxContainer
 var _relic_tooltip_panel: PanelContainer
 var _enemy_edge_indicator: EnemyEdgeIndicator
@@ -82,6 +84,7 @@ func _ready() -> void:
 	GameState.shade_cloak_changed.connect(_on_shade_changed)
 	GameState.room_changed.connect(_on_room_changed)
 	GameState.boss_updated.connect(_on_boss_updated)
+	GameState.boss_opening_changed.connect(_on_boss_opening_changed)
 	GameState.ascension_changed.connect(func(_a): _refresh_all())
 	GameState.pet_unlocked.connect(func(pid: String):
 		show_alert(LocaleManager.tf("ui.hud.pet_unlocked_fmt", [LocaleManager.t("pets." + pid, pid)], "✦ Companion Unlocked: %s"))
@@ -414,7 +417,8 @@ func _build_ui() -> void:
 	_boss_panel.add_child(boss_wrap)
 	var boss_bg := Panel.new()
 	boss_bg.custom_minimum_size = Vector2(564, 20)
-	boss_bg.add_theme_stylebox_override("panel", _make_glass_style(Color(0.05, 0.03, 0.06, 0.92), Color(0.84, 0.64, 0.34, 0.90), 3, 2))
+	_boss_bg_style = _make_glass_style(Color(0.05, 0.03, 0.06, 0.92), Color(0.84, 0.64, 0.34, 0.90), 3, 2)
+	boss_bg.add_theme_stylebox_override("panel", _boss_bg_style)
 	boss_wrap.add_child(boss_bg)
 	_boss_fill_panel = Panel.new()
 	_boss_fill_panel.size = Vector2(BOSS_MAX_W, 12)
@@ -432,6 +436,16 @@ func _build_ui() -> void:
 	_boss_phase_notch.position = Vector2(4.0 + BOSS_MAX_W * 0.50 - 1.0, 2.0)
 	_boss_phase_notch.size = Vector2(2.0, 16.0)
 	boss_bg.add_child(_boss_phase_notch)
+
+	_boss_opening_lbl = Label.new()
+	_boss_opening_lbl.visible = false
+	_boss_opening_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_opening_lbl.add_theme_font_override("font", boss_serif)
+	_boss_opening_lbl.add_theme_font_size_override("font_size", 18)
+	_boss_opening_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36))
+	_boss_opening_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.95))
+	_boss_opening_lbl.add_theme_constant_override("outline_size", 3)
+	_boss_panel.add_child(_boss_opening_lbl)
 
 	# Bottom-center dynamic interact prompt pill
 	var prompt_wrap := CenterContainer.new()
@@ -599,6 +613,9 @@ func _refresh_onboarding_pill() -> void:
 	var is_preview := OS.get_cmdline_user_args().has("--capture-preview")
 	var next_step := GameState.get_next_onboarding_step()
 	if is_preview or _last_boss_active or next_step == "":
+		_onboarding_pill.visible = false
+		return
+	if GameState.current_room_id == "hub_haven" and ["pogo", "parry", "spell", "heal"].has(next_step):
 		_onboarding_pill.visible = false
 		return
 	var t := InputDeviceTracker
@@ -863,7 +880,17 @@ func _on_boss_updated(active: bool, boss_name: String, cur: float, maximum: floa
 			else:
 				_boss_phase_notch.visible = true
 				_boss_phase_notch.position.x = 4.0 + BOSS_MAX_W * phase_frac - 1.0
+	if not active and _boss_opening_lbl != null:
+		_on_boss_opening_changed(false)
 	_refresh_onboarding_pill()
+
+
+func _on_boss_opening_changed(active: bool) -> void:
+	if _boss_opening_lbl != null:
+		_boss_opening_lbl.text = LocaleManager.t("ui.combat.opening_banner", "✦ OPENING — BONUS DAMAGE! ✦")
+		_boss_opening_lbl.visible = active and _last_boss_active
+	if _boss_bg_style != null:
+		_boss_bg_style.border_color = Color(1.0, 0.90, 0.34, 1.0) if active else Color(0.84, 0.64, 0.34, 0.90)
 
 
 func show_boss_intro(boss_id: String) -> void:

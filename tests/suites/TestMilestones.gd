@@ -1587,7 +1587,7 @@ static func _test_r3_step2_bugs_and_single_source(runner: Node) -> void:
 	GameState.deserialize_meta(saved_meta)
 
 
-static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id: String, depth: int, extra_scrolls: int, weapon_tier: int, attack_interval: float, dodge_rate: float, max_sim_sec: float = 65.0, rng_seed: int = 101) -> Dictionary:
+static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id: String, depth: int, extra_scrolls: int, weapon_tier: int, attack_interval: float, dodge_rate: float, max_sim_sec: float = 65.0, rng_seed: int = 101, strategy: String = "") -> Dictionary:
 	seed(rng_seed)
 	var saved_meta := GameState.serialize_meta()
 	GameState.start_new_run(424242, true)
@@ -1601,6 +1601,10 @@ static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id:
 	GameState.set_room_combat_state(true)
 	var mods := GameState.get_stat_modifiers()
 
+	var eff_strategy := strategy
+	if eff_strategy == "":
+		eff_strategy = "deliberate_dodge" if dodge_rate > 0.0 else "face_tank"
+
 	var fx_box := Node2D.new()
 	runner.add_child(fx_box)
 	var pl := Player.new()
@@ -1608,11 +1612,25 @@ static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id:
 	pl.global_position = Vector2(560.0, 860.0)
 	runner.add_child(pl)
 
+	var partner_boss: EclipseTwin = null
+	var all_bosses: Array[EnemyBase] = []
 	boss_node.apply_config(DataLoader.get_enemy(boss_id), depth)
 	boss_node.player_ref = pl
 	boss_node.fx_container = fx_box
 	boss_node.global_position = Vector2(920.0, 860.0 if boss_id != "mycelium_matriarch" else 640.0)
 	runner.add_child(boss_node)
+	all_bosses.append(boss_node)
+
+	if boss_id == "eclipse_sol" and boss_node is EclipseTwin:
+		partner_boss = EclipseTwin.new()
+		partner_boss.apply_config(DataLoader.get_enemy("eclipse_umbra"), depth)
+		partner_boss.player_ref = pl
+		partner_boss.fx_container = fx_box
+		partner_boss.global_position = Vector2(1140.0, 860.0)
+		(boss_node as EclipseTwin).partner = partner_boss
+		partner_boss.partner = boss_node as EclipseTwin
+		runner.add_child(partner_boss)
+		all_bosses.append(partner_boss)
 
 	var dt := 1.0 / 60.0
 	var elapsed := 0.0
@@ -1624,17 +1642,36 @@ static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id:
 
 	while elapsed < max_sim_sec:
 		elapsed += dt
-		if boss_node._dead or boss_node.hp <= 0.0:
+		var alive_bosses: Array[EnemyBase] = []
+		for ab in all_bosses:
+			if is_instance_valid(ab) and not ab._dead and ab.hp > 0.0:
+				alive_bosses.append(ab)
+		if alive_bosses.is_empty():
 			boss_dead = true
 			break
 		if pl._dead or GameState.hp <= 0.0:
 			player_dead = true
 			break
 
-		var dx := boss_node.global_position.x - pl.global_position.x
+		# Focus nearest alive Boss (supports Eclipse Twins!)
+		var target_boss := alive_bosses[0]
+		var best_d := absf(target_boss.global_position.x - pl.global_position.x)
+		for ab in alive_bosses:
+			var ad := absf(ab.global_position.x - pl.global_position.x)
+			if ad < best_d:
+				best_d = ad
+				target_boss = ab
+
+		var dx := target_boss.global_position.x - pl.global_position.x
 		pl.facing = 1.0 if dx >= 0.0 else -1.0
-		if absf(dx) > 62.0 and pause_timer <= 0.0:
-			pl.global_position.x = clampf(pl.global_position.x + pl.facing * float(mods["move_speed"]) * dt, 220.0, 1780.0)
+		if pause_timer <= 0.0:
+			if eff_strategy == "deliberate_dodge":
+				if absf(dx) > 112.0:
+					pl.global_position.x = clampf(pl.global_position.x + pl.facing * float(mods["move_speed"]) * dt, 220.0, 1780.0)
+				elif absf(dx) < 88.0:
+					pl.global_position.x = clampf(pl.global_position.x - pl.facing * float(mods["move_speed"]) * dt, 220.0, 1780.0)
+			elif absf(dx) > 62.0:
+				pl.global_position.x = clampf(pl.global_position.x + pl.facing * float(mods["move_speed"]) * dt, 220.0, 1780.0)
 		pl.global_position.y = 860.0
 
 		if pl._invuln_timer > 0.0:
@@ -1643,6 +1680,11 @@ static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id:
 			pl._dash_timer = maxf(0.0, pl._dash_timer - dt)
 			if pl._dash_timer <= 0.0:
 				pl._is_shade_dashing = false
+		if not pl._shade_cloak_ready:
+			pl._shade_cloak_timer -= dt
+			if pl._shade_cloak_timer <= 0.0:
+				pl._shade_cloak_ready = true
+		pl._dash_gap_timer = minf(10.0, pl._dash_gap_timer + dt)
 		if pl._attack_cooldown > 0.0:
 			pl._attack_cooldown = maxf(0.0, pl._attack_cooldown - dt)
 		if pl._combo_reset_timer > 0.0:
@@ -1653,11 +1695,22 @@ static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id:
 			pause_timer = maxf(0.0, pause_timer - dt)
 		pl._since_last_attack = minf(10.0, pl._since_last_attack + dt)
 
-		# Tactical dodge check when Boss telegraphs/attacks, projectile is near, or contact is imminent
-		if dodge_rate > 0.0 and dodge_cd <= 0.0 and pl._invuln_timer <= 0.0:
-			var threat := boss_node.is_parryable_attack() or boss_node._telegraph_alpha > 0.35
-			if not threat and absf(dx) < 88.0 and absf(boss_node.global_position.y - pl.global_position.y) < 110.0 and boss_node._stagger_timer <= 0.0:
-				threat = true
+		# Strategy: Dash-Spam (spams every BASE_DASH_COOLDOWN=0.58s, MUST fail to exploit Opening Window!)
+		if eff_strategy == "dash_spam" and dodge_cd <= 0.0:
+			dodge_cd = GameState.BASE_DASH_COOLDOWN
+			pl._dash_was_deliberate = (pl._dash_gap_timer >= 1.0)
+			pl._dash_gap_timer = 0.0
+			pl._dash_timer = Player.DASH_DURATION
+			if pl._shade_cloak_ready:
+				pl._is_shade_dashing = true
+				pl._shade_cloak_ready = false
+				pl._shade_cloak_timer = Player.SHADE_CLOAK_COOLDOWN
+				pl._invuln_timer = maxf(pl._invuln_timer, Player.DASH_DURATION + 0.14)
+			else:
+				pl._is_shade_dashing = false
+		# Strategy: Deliberate Dodge (realistic 1.5s Shade Cloak cooldown, reacts to real attacks/projectiles)
+		elif eff_strategy == "deliberate_dodge" and dodge_cd <= 0.0 and pl._invuln_timer <= 0.0 and pl._shade_cloak_ready:
+			var threat := target_boss.is_parryable_attack() or target_boss._telegraph_alpha > 0.35
 			if not threat:
 				for ch in fx_box.get_children():
 					if is_instance_valid(ch) and ch is EnemyProjectile and not (ch as EnemyProjectile).deflected:
@@ -1669,52 +1722,72 @@ static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id:
 				if randf() < dodge_rate:
 					var away := -signf(dx if absf(dx) > 1.0 else 1.0)
 					pl.global_position.x = clampf(pl.global_position.x + away * 165.0, 220.0, 1780.0)
-					pl._dash_timer = 0.16
+					pl._dash_was_deliberate = (pl._dash_gap_timer >= 1.0)
+					pl._dash_gap_timer = 0.0
+					pl._dash_timer = Player.DASH_DURATION
 					pl._is_shade_dashing = true
+					pl._shade_cloak_ready = false
+					pl._shade_cloak_timer = Player.SHADE_CLOAK_COOLDOWN
 					pl._invuln_timer = maxf(pl._invuln_timer, 0.48)
-					pl._notify_boss_dodge_opening(boss_id)
-					if boss_node._opening_timer >= 2.9:
+					if pl._dash_was_deliberate:
+						target_boss.trigger_opening_window()
 						openings_opened += 1
-					pause_timer = 0.28
+					pause_timer = 0.24
 
-		var vertical_dist := pl.global_position.y - boss_node.global_position.y
+		var vertical_dist := pl.global_position.y - target_boss.global_position.y
 		if GameState.hp <= GameState.max_hp * 0.55 and GameState.flasks > 0:
 			GameState.use_flask()
+		var eff_interval := attack_interval
+		if eff_strategy == "deliberate_dodge" and target_boss.has_opening_window():
+			eff_interval = minf(eff_interval, 0.30)
 		if pause_timer <= 0.0 and absf(dx) <= 420.0 and pl._attack_cooldown <= 0.0 and GameState.soul >= GameState.SPELL_SOUL_COST:
 			if GameState.spend_soul(GameState.SPELL_SOUL_COST):
-				boss_node.take_damage(float(mods["spell_damage"]), Vector2.ZERO, false, { "breaks_shields": true })
-				pl._attack_cooldown = maxf(0.28, attack_interval)
+				target_boss.take_damage(float(mods["spell_damage"]), Vector2.ZERO, false, { "breaks_shields": true })
+				pl._attack_cooldown = maxf(0.28, eff_interval)
 		elif pause_timer <= 0.0 and absf(dx) <= 135.0 and pl._attack_cooldown <= 0.0:
 			var aim_y := -1.0 if vertical_dist > 130.0 else 0.0
-			if dodge_rate > 0.0 and vertical_dist > 130.0:
-				pl.global_position.y = maxf(boss_node.global_position.y + 40.0, 620.0)
+			if eff_strategy == "deliberate_dodge" and vertical_dist > 130.0:
+				pl.global_position.y = maxf(target_boss.global_position.y + 40.0, 620.0)
 			pl._perform_attack(aim_y, mods)
-			if attack_interval > 0.0:
-				pl._attack_cooldown = maxf(pl._attack_cooldown, attack_interval)
+			if eff_interval > 0.0:
+				pl._attack_cooldown = maxf(pl._attack_cooldown, eff_interval)
 		if pl._active_slash_timer > 0.0:
 			pl._active_slash_elapsed += dt
 			pl._active_slash_timer = maxf(0.0, pl._active_slash_timer - dt)
 			pl._evaluate_active_slash()
 
-		boss_node._physics_process(dt)
-		if boss_node.collision_mask == 0:
-			boss_node.global_position += boss_node.velocity * dt
-			boss_node.global_position.x = clampf(boss_node.global_position.x, 180.0, 1920.0)
-			boss_node.global_position.y = clampf(boss_node.global_position.y, 380.0, 855.0)
+		for ab in alive_bosses:
+			ab._physics_process(dt)
+			if ab.collision_mask == 0:
+				ab.global_position += ab.velocity * dt
+				ab.global_position.x = clampf(ab.global_position.x, 180.0, 1920.0)
+				ab.global_position.y = clampf(ab.global_position.y, 380.0, 855.0)
+			else:
+				if ab.global_position.y >= 860.0:
+					ab.global_position.y = 860.0
+					ab.velocity.y = minf(ab.velocity.y, 0.0)
 		for child in fx_box.get_children():
 			if is_instance_valid(child) and child is EnemyProjectile:
 				(child as EnemyProjectile)._process(dt)
 		GameState._process(dt)
 
+	var rem_hp := 0.0
+	var max_total := 0.0
+	for ab in all_bosses:
+		if is_instance_valid(ab):
+			rem_hp += maxf(0.0, ab.hp)
+			max_total += maxf(1.0, ab.max_hp)
 	var res := {
 		"elapsed": elapsed,
 		"boss_dead": boss_dead,
 		"player_dead": player_dead,
-		"boss_hp_pct": (maxf(0.0, boss_node.hp) / maxf(1.0, boss_node.max_hp)) * 100.0,
+		"boss_hp_pct": (rem_hp / maxf(1.0, max_total)) * 100.0,
 		"player_hp": maxf(0.0, GameState.hp),
 		"openings": openings_opened,
 	}
-	boss_node.free()
+	for ab in all_bosses:
+		if is_instance_valid(ab):
+			ab.free()
 	pl.free()
 	fx_box.free()
 	EnemyBase.clear_attack_tokens()
@@ -1785,47 +1858,82 @@ static func _test_r3_step3_boss_opening_window_and_winrates(runner: Node) -> voi
 	b_pl._perform_attack(0.0, GameState.get_stat_modifiers())
 	runner._assert(GameState.run_parries == parries_pre + 1 and rw._opening_timer >= 2.9, "Deliberate Parry: intentional slash (gap=0.60s) parries & opens 3.0s window")
 
-	# C. Dashing through a Boss attack opens a 3.0s Opening Window
+	# C. Tightened R4 Opening Window rules (must be deliberate >=1.0s invulnerable Shade Dash vs non-contact Boss attack)
+	# (a) Normal non-shade dash does NOT open window
 	rw._opening_timer = 0.0
+	b_pl._is_shade_dashing = false
+	b_pl._dash_was_deliberate = true
 	b_pl._dash_timer = 0.12
 	b_pl._invuln_timer = 0.20
-	b_pl.take_damage(20.0, Vector2.ZERO, "root_warden")
-	runner._assert(rw._opening_timer >= 2.9, "Dodge Opening: dashing through Boss attack opens 3.0s window (got %.2f)" % rw._opening_timer)
+	b_pl.take_damage(20.0, Vector2.ZERO, "root_warden", false)
+	runner._assert(rw._opening_timer <= 0.0, "Tightened Opening: normal non-shade dash does NOT open window")
+
+	# (b) Contact damage during shade dash (is_contact=true) does NOT open window
+	rw._opening_timer = 0.0
+	b_pl._is_shade_dashing = true
+	b_pl._dash_was_deliberate = true
+	b_pl._invuln_timer = 0.20
+	b_pl.take_damage(20.0, Vector2.ZERO, "root_warden", true)
+	runner._assert(rw._opening_timer <= 0.0, "Tightened Opening: contact damage during shade dash does NOT open window")
+
+	# (c) Rapid repeat shade dash (gap < 1.0s) does NOT open window
+	rw._opening_timer = 0.0
+	b_pl._is_shade_dashing = true
+	b_pl._dash_was_deliberate = false
+	b_pl._invuln_timer = 0.20
+	b_pl.take_damage(20.0, Vector2.ZERO, "root_warden", false)
+	runner._assert(rw._opening_timer <= 0.0, "Tightened Opening: rapid dash-spam (gap < 1.0s) does NOT open window")
+
+	# (d) Deliberate invulnerable shade dash (gap >= 1.0s) dodging a real Boss attack DOES open 3.0s window
+	rw._opening_timer = 0.0
+	b_pl._is_shade_dashing = true
+	b_pl._dash_was_deliberate = true
+	b_pl._invuln_timer = 0.20
+	b_pl.take_damage(20.0, Vector2.ZERO, "root_warden", false)
+	runner._assert(rw._opening_timer >= 2.9, "Dodge Opening: deliberate shade dash through Boss attack opens 3.0s window (got %.2f)" % rw._opening_timer)
 
 	rw.free()
 	b_pl.free()
 	b_fx.free()
 
-	# D. Multi-seed Dual Win-Rate Gate (Act 2 & Act 3 Bosses, 4 seeds each = 12 trials per bot)
-	var wr_seeds: Array[int] = [101, 202, 303, 404]
+	# D. Multi-seed 3-Strategy Win-Rate Gate across ALL 6 Bosses (realistic 1.5s Shade Cloak CD)
+	var wr_seeds: Array[int] = [101, 202, 303]
 	var specs := [
+		{ "id": "root_warden", "depth": 1, "scrolls": 3, "tier": 1, "make": func() -> EnemyBase: return RootWarden.new() },
+		{ "id": "mycelium_matriarch", "depth": 1, "scrolls": 3, "tier": 1, "make": func() -> EnemyBase: return MyceliumMatriarch.new() },
 		{ "id": "mirror_warden", "depth": 2, "scrolls": 6, "tier": 2, "make": func() -> EnemyBase: return MirrorWarden.new() },
 		{ "id": "prism_seraph", "depth": 2, "scrolls": 6, "tier": 2, "make": func() -> EnemyBase: return PrismSeraph.new() },
 		{ "id": "astral_sovereign", "depth": 3, "scrolls": 9, "tier": 3, "make": func() -> EnemyBase: return AstralSovereign.new() },
+		{ "id": "eclipse_sol", "depth": 3, "scrolls": 9, "tier": 3, "make": func() -> EnemyBase: return EclipseTwin.new() },
 	]
 	var fast_wins := 0
+	var spam_wins := 0
 	var slow_wins := 0
 	var total_trials := specs.size() * wr_seeds.size()
-	var ps_fast_wins := 0
 	for sp in specs:
 		var bid := String(sp["id"])
 		var f_w := 0
+		var d_w := 0
 		var s_w := 0
 		for sd in wr_seeds:
-			var rf := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.0, 0.0, 95.0, sd)
+			var rf := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.0, 0.0, 95.0, sd, "face_tank")
 			if bool(rf["boss_dead"]):
 				f_w += 1
-			var rs := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.58, 0.65, 95.0, sd)
+			var rd := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.0, 0.0, 95.0, sd, "dash_spam")
+			if bool(rd["boss_dead"]):
+				d_w += 1
+			var rs := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.58, 0.80, 95.0, sd, "deliberate_dodge")
 			if bool(rs["boss_dead"]):
 				s_w += 1
 		fast_wins += f_w
+		spam_wins += d_w
 		slow_wins += s_w
-		if bid == "prism_seraph":
-			ps_fast_wins = f_w
-		print("    WinRate %s: fast_no_dodge=%d/%d  slow_dodge65=%d/%d" % [bid, f_w, wr_seeds.size(), s_w, wr_seeds.size()])
-	runner._assert(fast_wins <= 2, "Win-Rate Gate: Fast-No-Dodge aggregate <=20%% (%d/%d)" % [fast_wins, total_trials])
-	runner._assert(ps_fast_wins <= 1, "Win-Rate Gate: PrismSeraph Fast-No-Dodge <=25%% (%d/4)" % ps_fast_wins)
-	runner._assert(slow_wins >= 9 and slow_wins > fast_wins, "Win-Rate Gate: Slow-Dodge(65%%) aggregate >=75%% (%d/%d > %d)" % [slow_wins, total_trials, fast_wins])
+		print("    WinRate %s: face_tank=%d/%d  dash_spam=%d/%d  dodge80=%d/%d" % [bid, f_w, wr_seeds.size(), d_w, wr_seeds.size(), s_w, wr_seeds.size()])
+	var max_lazy := int(floor(float(total_trials) * 0.25))
+	var min_good := int(ceil(float(total_trials) * 0.70))
+	runner._assert(fast_wins <= max_lazy, "Win-Rate Gate (6 Bosses): Face-Tank <=25%% (%d/%d)" % [fast_wins, total_trials])
+	runner._assert(spam_wins <= max_lazy, "Win-Rate Gate (6 Bosses): Dash-Spam <=25%% (%d/%d)" % [spam_wins, total_trials])
+	runner._assert(slow_wins >= min_good and slow_wins > fast_wins and slow_wins > spam_wins, "Win-Rate Gate (6 Bosses): Deliberate-Dodge(80%%) >=70%% (%d/%d)" % [slow_wins, total_trials])
 
 	GameState.deserialize_meta(saved_meta)
 

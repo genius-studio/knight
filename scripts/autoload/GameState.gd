@@ -24,6 +24,7 @@ signal codex_updated
 signal onboarding_step_completed(step_id: String)
 signal room_changed(depth: int, room_index: int, total_rooms: int, room_name: String, room_type: String)
 signal boss_updated(active: bool, boss_name: String, current: float, maximum: float)
+signal boss_opening_changed(active: bool)
 signal run_ended(victory: bool, summary: Dictionary)
 
 const SAVE_PATH := "user://save_data.json"

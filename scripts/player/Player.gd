@@ -61,6 +61,8 @@ var _dash_dir: float = 1.0
 var _air_dash_available: bool = true
 var _afterimage_timer: float = 0.0
 var _last_dash_end_age: float = 9.0
+var _dash_gap_timer: float = 2.0
+var _dash_was_deliberate: bool = true
 
 var _shade_cloak_ready: bool = true
 var _shade_cloak_timer: float = 0.0
@@ -370,6 +372,7 @@ func _physics_process(delta: float) -> void:
 	if _dash_momentum_timer > 0.0:
 		_dash_momentum_timer = maxf(0.0, _dash_momentum_timer - delta)
 	_last_dash_end_age += delta
+	_dash_gap_timer = minf(10.0, _dash_gap_timer + delta)
 	if _drop_through_timer > 0.0:
 		_drop_through_timer -= delta
 		if _drop_through_timer <= 0.0:
@@ -786,7 +789,8 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 	if not is_on_floor():
 		_air_dash_available = false
 	_afterimage_timer = 0.0
-	_notify_boss_dodge_opening("")
+	_dash_was_deliberate = (_dash_gap_timer >= 1.0)
+	_dash_gap_timer = 0.0
 
 	if _shade_cloak_ready:
 		_is_shade_dashing = true
@@ -1410,7 +1414,7 @@ func _get_enemy_hit_padding(e: Node) -> float:
 
 
 func _notify_boss_dodge_opening(source: String = "") -> void:
-	if not is_inside_tree():
+	if source == "" or not is_inside_tree():
 		return
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(e) or not (e is EnemyBase):
@@ -1418,17 +1422,14 @@ func _notify_boss_dodge_opening(source: String = "") -> void:
 		var eb := e as EnemyBase
 		if not eb.is_boss() or eb._dead:
 			continue
-		if source != "":
-			if source == eb.enemy_id or source.begins_with(eb.enemy_id):
-				eb.trigger_opening_window()
-		elif global_position.distance_to(eb.global_position) <= 520.0 and (eb.is_parryable_attack() or eb._telegraph_alpha > 0.05):
+		if source == eb.enemy_id or source.begins_with(eb.enemy_id):
 			eb.trigger_opening_window()
 
 
-func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, source: String = "unknown") -> void:
-	if not _dead and (_dash_timer > 0.0 or _is_shade_dashing):
-		_notify_boss_dodge_opening(source)
+func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, source: String = "unknown", is_contact: bool = false) -> void:
 	if _dead or _invuln_timer > 0.0 or _is_diving:
+		if not _dead and _is_shade_dashing and _invuln_timer > 0.0 and _dash_was_deliberate and not is_contact:
+			_notify_boss_dodge_opening(source)
 		return
 	var is_heavy := amount >= 18.0 or knockback.length() >= 380.0
 	GameState.mark_combat_activity()

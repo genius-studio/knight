@@ -569,6 +569,7 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 	)
 
 	GameState.boss_updated.emit(false, "", 0.0, 1.0)
+	GameState.boss_opening_changed.emit(false)
 	var branch_options: Array[String] = []
 	if idx + 1 < GameState.run_rooms.size():
 		var next_id := String(GameState.run_rooms[idx + 1])
@@ -672,6 +673,7 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 		var intro_id := "eclipse_twins" if room_id == "eclipse_altar" else (String((b_enemies[0] as Dictionary).get("type", "")) if not b_enemies.is_empty() else "")
 		if intro_id != "":
 			_hud.show_boss_intro(intro_id)
+			_hud.show_alert(LocaleManager.t("ui.hud.boss_opening_tip", "✦ Shade-Dash through attacks or Parry to create a 3s OPENING!"))
 			AudioManager.play_sfx("boss_intro_sting", -2.5, 0.02)
 			AudioManager.duck_bgm(-6.5, 0.9)
 			_camera.add_zoom_kick(0.05)
