@@ -95,7 +95,7 @@ static func build_room(
 		_build_solid_block(
 			world_root,
 			float(s["x"]), float(s["y"]), float(s["w"]), float(s["h"]),
-			rng, earth_tex, moss_trim, terrain_shader, mush_tex, fern_tex, room_biome, all_solids, hazard_xs
+			rng, earth_tex, moss_trim, terrain_shader, mush_tex, fern_tex, room_biome, all_solids, hazard_xs, room_w, room_h
 		)
 
 	# One-way mossy canopy platforms with draped moss trim, ferns & glowing lantern vines
@@ -723,7 +723,9 @@ static func _build_solid_block(
 	fern_tex: Texture2D,
 	biome: String = "glimmerwood",
 	all_solids: Array = [],
-	hazard_xs: Array = []
+	hazard_xs: Array = [],
+	room_w: float = 2200.0,
+	room_h: float = 1080.0
 ) -> void:
 	var pal := _get_biome_terrain_palette(biome)
 	var body := StaticBody2D.new()
@@ -760,7 +762,7 @@ static func _build_solid_block(
 	parent.add_child(poly)
 
 	# Organic painterly rock-cliff side facades (replaces harsh straight black vertical lines!)
-	if y > -20.0 and h < 900.0 and w < 1800.0:
+	if y > -20.0 and h < 900.0 and not (x < 0.0 and w >= room_w):
 		var side_rng := RandomNumberGenerator.new()
 		side_rng.seed = hash("%d_%d_%d" % [int(x), int(y), int(w)]) & 0x7FFFFFFF
 		var cliff_tex := earth_tex
@@ -813,7 +815,7 @@ static func _build_solid_block(
 			cpoly.z_index = 0
 			parent.add_child(cpoly)
 
-	if y >= 200.0 and y <= 1400.0 and w >= 80.0 and h >= 32.0:
+	if y >= 200.0 and y <= room_h and w >= 80.0 and h >= 32.0:
 		# Strictly region-clipped glowing moss trim matching collider [x, x + w] pixel-for-pixel!
 		if moss_trim != null:
 			var ts := moss_trim.get_size()

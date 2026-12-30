@@ -2041,6 +2041,71 @@ static func _test_labyrinth_rooms_and_edge_arrows(runner: Node) -> void:
 	runner._assert(gate_ok, "Edge Arrows: GameHUD indicator mounts cleanly and activates strictly for 1-2 off-screen foes")
 	hud.free()
 
+	# Anti-regression: 0 overlapping interior solids across all 43 rooms
+	var overlap_hits: Array[String] = []
+	for rm in DataLoader.rooms:
+		var rm_w := float(rm["width"])
+		var rm_fy := float(rm["floor_y"])
+		var ints: Array[Dictionary] = []
+		for sd_v in rm.get("solids", []):
+			var sd := sd_v as Dictionary
+			var sx := float(sd["x"])
+			var sy := float(sd["y"])
+			var sw := float(sd["w"])
+			if sx < 0.0 or sx + sw > rm_w or sy < 0.0 or sy >= rm_fy:
+				continue
+			ints.append(sd)
+		for ia in range(ints.size()):
+			var sa := ints[ia]
+			for ib in range(ia + 1, ints.size()):
+				var sb := ints[ib]
+				var ox := minf(float(sa["x"]) + float(sa["w"]), float(sb["x"]) + float(sb["w"])) - maxf(float(sa["x"]), float(sb["x"]))
+				var oy := minf(float(sa["y"]) + float(sa["h"]), float(sb["y"]) + float(sb["h"])) - maxf(float(sa["y"]), float(sb["y"]))
+				if ox > 0.0 and oy > 0.0:
+					overlap_hits.append("%s(%.0fx%.0f)" % [String(rm["id"]), ox, oy])
+	runner._assert(overlap_hits.is_empty(), "No overlapping interior solids across all %d rooms (%s)" % [DataLoader.rooms.size(), str(overlap_hits)])
+
+	# Anti-regression: tall rooms render moss trim below y=1400
+	var rw_root := Node2D.new()
+	var rw_fx := Node2D.new()
+	var rw_pl := Player.new()
+	runner.add_child(rw_root)
+	runner.add_child(rw_fx)
+	runner.add_child(rw_pl)
+	RoomBuilder.build_room(rw, 2, rw_root, rw_fx, rw_pl, {})
+	var deep_moss_count := 0
+	for ch in rw_root.get_children():
+		if ch is Sprite2D and (ch as Sprite2D).z_index == 1 and (ch as Sprite2D).position.y > 1400.0:
+			deep_moss_count += 1
+	runner._assert(deep_moss_count > 0, "Tall room refracted_well renders moss trim below y=1400 (%d)" % deep_moss_count)
+	rw_root.free()
+	rw_fx.free()
+	rw_pl.free()
+
+	# Anti-regression: cinder_vault wide central divider (x=520, w=2200) gets organic side facades
+	var cv_root := Node2D.new()
+	var cv_fx := Node2D.new()
+	var cv_pl := Player.new()
+	runner.add_child(cv_root)
+	runner.add_child(cv_fx)
+	runner.add_child(cv_pl)
+	RoomBuilder.build_room(cv, 3, cv_root, cv_fx, cv_pl, {})
+	var has_left_facade := false
+	var has_right_facade := false
+	for ch in cv_root.get_children():
+		if ch is Polygon2D:
+			var poly := (ch as Polygon2D).polygon
+			if poly.size() > 4:
+				var p0 := poly[0]
+				if is_equal_approx(p0.x, 520.0) and p0.y >= 1140.0 and p0.y <= 1160.0:
+					has_left_facade = true
+				elif is_equal_approx(p0.x, 2720.0) and p0.y >= 1140.0 and p0.y <= 1160.0:
+					has_right_facade = true
+	runner._assert(has_left_facade and has_right_facade, "cinder_vault central 2200px divider renders organic rock facades on both ends (L=%s R=%s)" % [str(has_left_facade), str(has_right_facade)])
+	cv_root.free()
+	cv_fx.free()
+	cv_pl.free()
+
 
 static func _test_continuous_focus_altitude_leash_and_labyrinth_guarantee(runner: Node) -> void:
 	print("\n[42] Continuous Hold-to-Focus Heal, Flying Altitude Leash & Guaranteed Labyrinth Room")
