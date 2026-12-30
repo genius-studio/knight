@@ -2402,3 +2402,114 @@ static func _test_home_hub_phase1(runner: Node) -> void:
 	codex.open_codex(1)
 	runner._assert(codex._active_tab == 1 and codex.visible, "CodexUI.open_codex(1) opens Wardrobe tab directly")
 	codex.free()
+
+
+static func _test_r4_anti_regression_and_e2e_gates(runner: Node) -> void:
+	print("\n[45] R4 Anti-Regression, E2E Hub->Gate->Room & 4 Mutation Gates")
+	var saved_meta := GameState.serialize_meta()
+
+	# 1. Global No-Buried-Prop Gate across ALL 43 rooms
+	var buried_props: Array[String] = []
+	var list_keys: Array[String] = ["bounce_floras", "parkour_chests", "coin_trails", "flame_vents", "wind_updrafts"]
+	var single_keys: Array[String] = ["altar", "weapon_rack", "training_dummy", "merchant", "relic_pedestal", "scroll_pedestal", "cursed_chest", "challenge_chest", "gamble_shrine"]
+	for rm in DataLoader.rooms:
+		var rid := String(rm.get("id", "?"))
+		var solids: Array = rm.get("solids", [])
+		var entries: Array = []
+		for lk in list_keys:
+			var arr: Array = rm.get(lk, [])
+			for i in range(arr.size()):
+				entries.append({ "name": "%s[%d]" % [lk, i], "val": arr[i] })
+		for sk in single_keys:
+			if rm.has(sk):
+				entries.append({ "name": sk, "val": rm[sk] })
+		for ent in entries:
+			var pos := RoomBuilder.resolve_pos(ent["val"], rm)
+			for si in range(solids.size()):
+				var sd := solids[si] as Dictionary
+				var sx := float(sd["x"])
+				var sy := float(sd["y"])
+				var sw := float(sd["w"])
+				var sh := float(sd["h"])
+				if pos.x > sx + 2.0 and pos.x < sx + sw - 2.0 and pos.y > sy + 4.0 and pos.y < sy + sh - 2.0:
+					buried_props.append("%s:%s@(%.0f,%.0f)in[%d]" % [rid, String(ent["name"]), pos.x, pos.y, si])
+	runner._assert(buried_props.is_empty(), "No-Buried-Prop Gate: 0 props buried inside solids across %d rooms (%s)" % [DataLoader.rooms.size(), str(buried_props)])
+
+	# 2. E2E Hub -> ExpeditionGate -> ExpeditionUI -> sanctuary_start + Portal Warning Gate + Wave 2 Ring Mutation Gate
+	var main_scene := load("res://scenes/Main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	GameState.deserialize_meta({ "total_runs": 2 })
+	runner.add_child(main)
+	runner._assert(GameState.current_room_id == "hub_haven", "E2E Hub: Main.tscn boots into hub_haven (got '%s')" % GameState.current_room_id)
+	var gate_node: HubStation = null
+	for ch in main._world_root.get_children():
+		if ch is HubStation and (ch as HubStation).station_kind == HubStation.StationKind.EXPEDITION_GATE:
+			gate_node = ch as HubStation
+			break
+	runner._assert(gate_node != null, "E2E Hub: ExpeditionGate exists in hub_haven")
+	if gate_node != null:
+		gate_node.interact(main._player)
+		runner._assert(main._expedition_ui.visible, "E2E Hub: interacting with ExpeditionGate opens ExpeditionUI")
+		main._expedition_ui._standard_btn.pressed.emit()
+		runner._assert(GameState.in_run and GameState.current_room_id == "sanctuary_start", "E2E Hub: Standard Adventure departs into sanctuary_start (in_run=%s, room='%s')" % [str(GameState.in_run), GameState.current_room_id])
+
+	# Portal Warning Gate: unclaimed ScrollPedestal & low-HP Boss entry warning
+	var sp_warn := ScrollPedestal.new()
+	main._world_root.add_child(sp_warn)
+	var w_reward: String = main._get_portal_warning("briar_gauntlet")
+	runner._assert(w_reward != "", "Portal Warning: warns when unclaimed ScrollPedestal remains")
+	sp_warn.free()
+	GameState.hp = GameState.max_hp * 0.20
+	var w_boss: String = main._get_portal_warning("warden_glade")
+	runner._assert(w_boss != "", "Portal Warning: warns when HP < 30% before Boss room")
+	GameState.hp = GameState.max_hp
+
+	# Mutation Gate 1: Wave 2 reinforcement warning ring spawns in _fx_container
+	var prev_fx_cnt: int = main._fx_container.get_child_count()
+	main._wave2_seq_id += 1
+	main._enemies_remaining = 1
+	main._pending_wave2_defs = [{ "type": "bramble_stalker", "x": 800, "y": 860 }]
+	main._on_enemy_defeated(null)
+	runner._assert(main._fx_container.get_child_count() > prev_fx_cnt, "Mutation Gate (Wave 2): warning ring spawns in _fx_container before reinforcements")
+	main._wave2_seq_id += 1 # cancel delayed timer cleanly
+	main._pending_wave2_defs.clear()
+	main._enemies_remaining = 0
+
+	main.get_tree().paused = false
+	main.free()
+	EnemyBase.clear_attack_tokens()
+
+	# 3. Mutation Gate 2: mini-boss projectiles carry non-empty source_id
+	for pair in [
+		{ "path": "res://scripts/enemies/MossColossus.gd", "id": "moss_colossus" },
+		{ "path": "res://scripts/enemies/HollowedStag.gd", "id": "hollowed_stag" },
+		{ "path": "res://scripts/enemies/VoidReaver.gd", "id": "void_reaver" },
+	]:
+		var src := FileAccess.get_file_as_string(String(pair["path"]))
+		runner._assert(src.contains(".source_id = enemy_id"), "Mutation Gate (Source ID): %s sets projectile source_id" % String(pair["id"]))
+
+	# 4. Mutation Gate 3: pick_weighted_attack never repeats last_idx across 200 trials
+	var rep_hits := 0
+	var weights: Array[float] = [1.0, 1.0, 1.0]
+	for t_i in range(200):
+		var last_i := t_i % 3
+		if EnemyBase.pick_weighted_attack(weights, last_i) == last_i:
+			rep_hits += 1
+	runner._assert(rep_hits == 0, "Mutation Gate (Boss Variety): pick_weighted_attack never repeats across 200 trials (%d)" % rep_hits)
+
+	# 5. Mutation Gate 4: Player stays valid & visible on lethal hit (heroine_death pose)
+	GameState.start_new_run(991122, true)
+	GameState.hp = 1.0
+	var d_fx := Node2D.new()
+	var d_pl := Player.new()
+	d_pl.fx_container = d_fx
+	runner.add_child(d_fx)
+	runner.add_child(d_pl)
+	var died_flag := [false]
+	d_pl.player_died.connect(func(): died_flag[0] = true)
+	d_pl.take_damage(999.0, Vector2.ZERO, "root_warden")
+	runner._assert(died_flag[0] and not d_pl.is_queued_for_deletion() and d_pl.visible, "Mutation Gate (Death Pose): Player stays valid & visible on lethal hit")
+	d_pl.free()
+	d_fx.free()
+
+	GameState.deserialize_meta(saved_meta)

@@ -40,6 +40,7 @@ var _pending_wave2_defs: Array = []
 var _wave2_seq_id: int = 0
 var _current_encounter_mode: String = "normal"
 var _current_room_data: Dictionary = {}
+var _portal_warned_target: String = ""
 var _in_title: bool = true
 var _fade_rect: ColorRect
 var _transitioning: bool = false
@@ -635,6 +636,7 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 	})
 	_current_encounter_mode = String(built.get("encounter_mode", enc_mode))
 	_current_room_data = room_data
+	_portal_warned_target = ""
 	_wave2_seq_id += 1
 	_pending_wave2_defs = (built.get("wave2_defs", []) as Array).duplicate(true)
 
@@ -824,7 +826,32 @@ func _spawn_wave2_after_delay(seq_id: int, wave_defs: Array, ring_positions: Arr
 		_on_enemy_defeated(null)
 
 
+func _get_portal_warning(target_room_id: String) -> String:
+	for ch in _world_root.get_children():
+		if ch is RelicPedestal and not (ch as RelicPedestal).used:
+			return LocaleManager.t("ui.prompts.warn_unclaimed_reward", "Unclaimed reward remains in this room — interact again to leave")
+		if ch is ScrollPedestal and not (ch as ScrollPedestal).used:
+			return LocaleManager.t("ui.prompts.warn_unclaimed_reward", "Unclaimed reward remains in this room — interact again to leave")
+		if ch is ParkourChest and not (ch as ParkourChest).opened:
+			return LocaleManager.t("ui.prompts.warn_unclaimed_reward", "Unclaimed reward remains in this room — interact again to leave")
+	if target_room_id != "" and String(DataLoader.get_room(target_room_id).get("type", "")) == "boss":
+		if GameState.hp / maxf(GameState.max_hp, 1.0) < 0.30:
+			return LocaleManager.t("ui.prompts.warn_low_hp_boss", "HP below 30% before Boss! Interact again to enter anyway")
+	return ""
+
+
 func _on_portal_entered(target_room_id: String = "") -> void:
+	var warn := _get_portal_warning(target_room_id)
+	if warn != "" and _portal_warned_target != target_room_id:
+		_portal_warned_target = target_room_id
+		_hud.show_alert(warn)
+		AudioManager.play_sfx("ui_move", -2.5, 0.0)
+		if _player != null and is_instance_valid(_player):
+			for ep in _exit_portals:
+				if ep != null and is_instance_valid(ep) and (ep.target_room_id == target_room_id or target_room_id == ""):
+					_player.register_interactable(ep)
+		return
+	_portal_warned_target = ""
 	var next_idx := GameState.room_index + 1
 	if next_idx < GameState.run_rooms.size() and target_room_id != "":
 		GameState.run_rooms[next_idx] = target_room_id

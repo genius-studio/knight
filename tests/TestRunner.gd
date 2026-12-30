@@ -49,6 +49,7 @@ func _ready() -> void:
 	TestMilestones._test_continuous_focus_altitude_leash_and_labyrinth_guarantee(self)
 	TestMilestones._test_wave2_terrace_spawns_and_updraft_isolation(self)
 	TestMilestones._test_home_hub_phase1(self)
+	TestMilestones._test_r4_anti_regression_and_e2e_gates(self)
 
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	AudioManager.prepare_for_quit()

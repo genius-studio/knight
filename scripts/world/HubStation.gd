@@ -14,6 +14,7 @@ signal expedition_requested
 var _time: float = 0.0
 var _light: PointLight2D
 var _dialogue_cycle: int = 0
+var _has_custom_sprite: bool = false
 
 
 func _ready() -> void:
@@ -55,6 +56,36 @@ func _ready() -> void:
 			_light.texture_scale = 4.4
 			_light.position = Vector2(0, -112)
 	add_child(_light)
+
+	# Auto-load hand-painted sprite replacement when available (zero code edits needed!)
+	var stem := "hub_bench"
+	var target_h := 118.0
+	match station_kind:
+		StationKind.WARDROBE:
+			stem = "hub_wardrobe"
+			target_h = 158.0
+		StationKind.KEEPER_NPC:
+			stem = "hub_keeper"
+			target_h = 148.0
+		StationKind.CODEX:
+			stem = "hub_codex"
+			target_h = 152.0
+		StationKind.EXPEDITION_GATE:
+			stem = "hub_gate"
+			target_h = 216.0
+	var tex_path := "res://assets/art/%s.png" % stem
+	if FileAccess.file_exists(tex_path):
+		var norm_path := "res://assets/art/%s_n.png" % stem
+		var tex := GlowTextureFactory.make_lit_texture(tex_path, norm_path if FileAccess.file_exists(norm_path) else "")
+		if tex != null:
+			var sp := Sprite2D.new()
+			sp.texture = tex
+			var ts := tex.get_size()
+			var sc := target_h / maxf(ts.y, 1.0)
+			sp.scale = Vector2(sc, sc)
+			sp.offset = Vector2(0, -ts.y * 0.49)
+			add_child(sp)
+			_has_custom_sprite = true
 
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
@@ -153,6 +184,8 @@ static func pick_keeper_dialogue(cycle_idx: int = 0) -> String:
 
 
 func _draw() -> void:
+	if _has_custom_sprite:
+		return
 	match station_kind:
 		StationKind.BENCH:
 			_draw_bench()
