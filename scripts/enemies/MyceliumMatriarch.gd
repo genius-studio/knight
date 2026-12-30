@@ -154,7 +154,7 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if absf(dx) > 20.0:
 				_facing = signf(dx)
-			var hover_pos := Vector2(clampf(p_pos.x - _facing * 260.0, min_x, max_x), 640.0 + sin(_anim_time * 2.1) * 32.0)
+			var hover_pos := Vector2(clampf(p_pos.x - _facing * 190.0, min_x, max_x), 755.0 + sin(_anim_time * 2.1) * 28.0)
 			velocity = velocity.lerp((hover_pos - global_position).limit_length(1.0) * _move_speed * p_mult * spd_f, minf(1.0, delta * 3.2))
 			if _state_timer <= 0.0:
 				var dist := absf(dx)
@@ -217,7 +217,7 @@ func _physics_process(delta: float) -> void:
 				player_ref.take_damage(_sweep_damage, Vector2(_facing * 420.0, -240.0), enemy_id)
 			if _state_timer <= 0.0 or global_position.x < min_x - 40.0 or global_position.x > max_x + 40.0:
 				_state = BossState.RECOVER
-				_state_timer = 0.65 / p_mult
+				_state_timer = 0.38 / p_mult
 
 		BossState.TELEGRAPH_RAIN:
 			var top_pos := Vector2(clampf(p_pos.x, min_x + 120.0, max_x - 120.0), 430.0)
@@ -242,7 +242,7 @@ func _physics_process(delta: float) -> void:
 				_drop_lantern_bomb()
 			if _rain_drops_left <= 0:
 				_state = BossState.RECOVER
-				_state_timer = 0.62 / p_mult
+				_state_timer = 0.38 / p_mult
 
 		BossState.RECOVER:
 			velocity = velocity.move_toward(Vector2.ZERO, 960.0 * delta)
@@ -266,7 +266,7 @@ func _fire_spore_fan(p_pos: Vector2) -> void:
 		var ang := base_ang + off
 		var proj := EnemyProjectile.new()
 		proj.global_position = origin
-		proj.velocity = Vector2(cos(ang), sin(ang)) * 390.0
+		proj.velocity = Vector2(cos(ang), sin(ang)) * 470.0
 		proj.damage = _spore_damage
 		proj.source_id = enemy_id
 		proj.color = Color(0.46, 1.0, 0.72, 1.0) if _phase == 1 else Color(0.86, 0.48, 1.0, 1.0)
@@ -276,12 +276,12 @@ func _fire_spore_fan(p_pos: Vector2) -> void:
 		else:
 			get_parent().add_child(proj)
 	if absf(p_pos.x - global_position.x) < 260.0:
-		var down_offs: Array[float] = [-0.22, 0.22]
+		var down_offs: Array[float] = [-0.22, 0.0, 0.22]
 		for doff in down_offs:
 			var dang := (PI * 0.5) + doff
 			var dproj := EnemyProjectile.new()
 			dproj.global_position = origin
-			dproj.velocity = Vector2(cos(dang), sin(dang)) * 360.0
+			dproj.velocity = Vector2(cos(dang), sin(dang)) * 430.0
 			dproj.damage = _spore_damage
 			dproj.source_id = enemy_id
 			dproj.color = Color(0.56, 1.0, 0.78, 1.0)
@@ -311,7 +311,8 @@ func _fire_spore_fan(p_pos: Vector2) -> void:
 func _drop_lantern_bomb() -> void:
 	var bomb := EnemyProjectile.new()
 	bomb.global_position = global_position + Vector2(randf_range(-24.0, 24.0), -8.0)
-	bomb.velocity = Vector2(randf_range(-110.0, 110.0), -40.0)
+	var vx := clampf((player_ref.global_position.x - global_position.x) * 1.1, -240.0, 240.0) + randf_range(-35.0, 35.0) if (player_ref != null and is_instance_valid(player_ref)) else randf_range(-110.0, 110.0)
+	bomb.velocity = Vector2(vx, -40.0)
 	bomb.gravity_y = 640.0
 	bomb.damage = _bomb_damage
 	bomb.source_id = enemy_id

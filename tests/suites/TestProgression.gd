@@ -194,7 +194,7 @@ static func _test_phase2_and_3(runner: Node) -> void:
 	runner._assert(GameState.current_weapon_tier == 0 and GameState.get_weapon_tier_suffix(3) == " S", "Weapon tier starts at 0 and tier 3 suffix is ' S'")
 	var base_dmg_m := float(GameState.get_stat_modifiers()["damage_mult"])
 	runner._assert(GameState.upgrade_active_weapon_tier() and GameState.current_weapon_tier == 1, "upgrade_active_weapon_tier advances to +")
-	runner._assert(float(GameState.get_stat_modifiers()["damage_mult"]) > base_dmg_m * 1.15, "Upgraded weapon tier boosts damage_mult")
+	runner._assert(float(GameState.get_stat_modifiers()["damage_mult"]) > base_dmg_m * 1.12, "Upgraded weapon tier boosts damage_mult")
 	GameState.add_relic("glass_spark")
 	runner._assert(float(GameState.get_stat_modifiers()["damage_taken_mult"]) > 1.1, "Glass Spark downside increases damage_taken_mult")
 	for rid in ["gale_stride", "pogo_surge", "siphon_wisp", "venom_bloom", "crimson_thorn"]:

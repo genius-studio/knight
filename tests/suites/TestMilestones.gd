@@ -1587,7 +1587,7 @@ static func _test_r3_step2_bugs_and_single_source(runner: Node) -> void:
 	GameState.deserialize_meta(saved_meta)
 
 
-static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id: String, depth: int, extra_scrolls: int, weapon_tier: int, attack_interval: float, dodge_rate: float, max_sim_sec: float = 65.0, rng_seed: int = 101, strategy: String = "") -> Dictionary:
+static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id: String, depth: int, extra_scrolls: int, weapon_tier: int, attack_interval: float, dodge_rate: float, max_sim_sec: float = 65.0, rng_seed: int = 101, strategy: String = "", relic_ids: Array = []) -> Dictionary:
 	seed(rng_seed)
 	var saved_meta := GameState.serialize_meta()
 	GameState.start_new_run(424242, true)
@@ -1598,6 +1598,8 @@ static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id:
 	for i in range(extra_scrolls):
 		var s_key := "brutality" if i % 3 == 0 else ("tactics" if i % 3 == 1 else "survival")
 		GameState.add_scroll(s_key)
+	for rid_v in relic_ids:
+		GameState.add_relic(String(rid_v))
 	GameState.set_room_combat_state(true)
 	var mods := GameState.get_stat_modifiers()
 
@@ -1710,7 +1712,11 @@ static func _simulate_boss_tactical(runner: Node, boss_node: EnemyBase, boss_id:
 				pl._is_shade_dashing = false
 		# Strategy: Deliberate Dodge (realistic 1.5s Shade Cloak cooldown, reacts to real attacks/projectiles)
 		elif eff_strategy == "deliberate_dodge" and dodge_cd <= 0.0 and pl._invuln_timer <= 0.0 and pl._shade_cloak_ready:
-			var threat := target_boss.is_parryable_attack() or target_boss._telegraph_alpha > 0.35
+			var threat := false
+			for ab in alive_bosses:
+				if ab.is_parryable_attack() or ab._telegraph_alpha > 0.35:
+					threat = true
+					break
 			if not threat:
 				for ch in fx_box.get_children():
 					if is_instance_valid(ch) and ch is EnemyProjectile and not (ch as EnemyProjectile).deflected:
@@ -1825,7 +1831,7 @@ static func _test_r3_step3_boss_opening_window_and_winrates(runner: Node) -> voi
 	var hp_pre_o := rw.hp
 	rw.take_damage(100.0, Vector2.ZERO, false, {})
 	var dmg_open := hp_pre_o - rw.hp
-	runner._assert(is_equal_approx(dmg_guarded, 65.0) and is_equal_approx(dmg_open, 130.0), "Opening Damage: guarded=%.1f (65) vs opening=%.1f (130)" % [dmg_guarded, dmg_open])
+	runner._assert(is_equal_approx(dmg_guarded, 48.0) and is_equal_approx(dmg_open, 130.0), "Opening Damage: guarded=%.1f (48) vs opening=%.1f (130)" % [dmg_guarded, dmg_open])
 
 	# Guarded energy & rally gain = 0.35x
 	GameState.soul = 0.0
@@ -1896,44 +1902,75 @@ static func _test_r3_step3_boss_opening_window_and_winrates(runner: Node) -> voi
 	b_pl.free()
 	b_fx.free()
 
-	# D. Multi-seed 3-Strategy Win-Rate Gate across ALL 6 Bosses (realistic 1.5s Shade Cloak CD)
+	# D. MerchantUI per-Act weapon upgrade cap (Act 1 max +1, unlocked again at depth >= 2 after reset_stock)
+	GameState.start_new_run(551100, true)
+	GameState.depth = 1
+	GameState.run_motes = 500
+	var m_ui := MerchantUI.new()
+	runner.add_child(m_ui)
+	m_ui.reset_stock()
+	m_ui.open_shop()
+	var up_idx := m_ui._row_keys.find("upgrade_weapon")
+	runner._assert(up_idx >= 0, "MerchantUI Act Cap: Act 1 offers weapon upgrade at tier 0")
+	if up_idx >= 0:
+		m_ui._row_buttons[up_idx].pressed.emit()
+	runner._assert(GameState.current_weapon_tier == 1 and m_ui._row_keys.find("upgrade_weapon") == -1, "MerchantUI Act Cap: Act 1 stops offering upgrade after reaching +1")
+	GameState.depth = 2
+	m_ui.reset_stock()
+	m_ui.open_shop()
+	runner._assert(m_ui._row_keys.find("upgrade_weapon") >= 0, "MerchantUI Act Cap: Act 2 unlocks next weapon upgrade after reset_stock")
+	m_ui.free()
+
+	# E. Multi-seed 4-Tier Real-Player Loadout Win-Rate Gate across ALL 6 Bosses (realistic 1.5s Shade Cloak CD + relics!)
 	var wr_seeds: Array[int] = [101, 202, 303]
+	var r_act1: Array[String] = ["frostlight_edge"]
+	var r_act2: Array[String] = ["frostlight_edge", "crimson_thorn"]
+	var r_act3: Array[String] = ["frostlight_edge", "crimson_thorn", "crescendo_blade", "mirror_aegis"]
 	var specs := [
-		{ "id": "root_warden", "depth": 1, "scrolls": 3, "tier": 1, "make": func() -> EnemyBase: return RootWarden.new() },
-		{ "id": "mycelium_matriarch", "depth": 1, "scrolls": 3, "tier": 1, "make": func() -> EnemyBase: return MyceliumMatriarch.new() },
-		{ "id": "mirror_warden", "depth": 2, "scrolls": 6, "tier": 2, "make": func() -> EnemyBase: return MirrorWarden.new() },
-		{ "id": "prism_seraph", "depth": 2, "scrolls": 6, "tier": 2, "make": func() -> EnemyBase: return PrismSeraph.new() },
-		{ "id": "astral_sovereign", "depth": 3, "scrolls": 9, "tier": 3, "make": func() -> EnemyBase: return AstralSovereign.new() },
-		{ "id": "eclipse_sol", "depth": 3, "scrolls": 9, "tier": 3, "make": func() -> EnemyBase: return EclipseTwin.new() },
+		{ "id": "root_warden", "depth": 1, "scrolls": 3, "tier": 1, "relics": r_act1, "make": func() -> EnemyBase: return RootWarden.new() },
+		{ "id": "mycelium_matriarch", "depth": 1, "scrolls": 3, "tier": 1, "relics": r_act1, "make": func() -> EnemyBase: return MyceliumMatriarch.new() },
+		{ "id": "mirror_warden", "depth": 2, "scrolls": 6, "tier": 2, "relics": r_act2, "make": func() -> EnemyBase: return MirrorWarden.new() },
+		{ "id": "prism_seraph", "depth": 2, "scrolls": 6, "tier": 2, "relics": r_act2, "make": func() -> EnemyBase: return PrismSeraph.new() },
+		{ "id": "astral_sovereign", "depth": 3, "scrolls": 9, "tier": 3, "relics": r_act3, "make": func() -> EnemyBase: return AstralSovereign.new() },
+		{ "id": "eclipse_sol", "depth": 3, "scrolls": 9, "tier": 3, "relics": r_act3, "make": func() -> EnemyBase: return EclipseTwin.new() },
 	]
 	var fast_wins := 0
 	var spam_wins := 0
+	var avg_wins := 0
 	var slow_wins := 0
 	var total_trials := specs.size() * wr_seeds.size()
 	for sp in specs:
 		var bid := String(sp["id"])
+		var r_list: Array = sp["relics"]
 		var f_w := 0
 		var d_w := 0
+		var a_w := 0
 		var s_w := 0
 		for sd in wr_seeds:
-			var rf := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.0, 0.0, 95.0, sd, "face_tank")
+			var rf := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.0, 0.0, 95.0, sd, "face_tank", r_list)
 			if bool(rf["boss_dead"]):
 				f_w += 1
-			var rd := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.0, 0.0, 95.0, sd, "dash_spam")
+			var rd := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.0, 0.0, 95.0, sd, "dash_spam", r_list)
 			if bool(rd["boss_dead"]):
 				d_w += 1
-			var rs := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.58, 0.80, 95.0, sd, "deliberate_dodge")
+			var ra := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 1.0, 0.60, 95.0, sd, "deliberate_dodge", r_list)
+			if bool(ra["boss_dead"]):
+				a_w += 1
+			var rs := _simulate_boss_tactical(runner, sp["make"].call(), bid, int(sp["depth"]), int(sp["scrolls"]), int(sp["tier"]), 0.58, 0.80, 95.0, sd, "deliberate_dodge", r_list)
 			if bool(rs["boss_dead"]):
 				s_w += 1
 		fast_wins += f_w
 		spam_wins += d_w
+		avg_wins += a_w
 		slow_wins += s_w
-		print("    WinRate %s: face_tank=%d/%d  dash_spam=%d/%d  dodge80=%d/%d" % [bid, f_w, wr_seeds.size(), d_w, wr_seeds.size(), s_w, wr_seeds.size()])
+		print("    WinRate %s: face_tank=%d/%d  dash_spam=%d/%d  avg_60=%d/%d  skilled_80=%d/%d" % [bid, f_w, wr_seeds.size(), d_w, wr_seeds.size(), a_w, wr_seeds.size(), s_w, wr_seeds.size()])
 	var max_lazy := int(floor(float(total_trials) * 0.25))
-	var min_good := int(ceil(float(total_trials) * 0.70))
-	runner._assert(fast_wins <= max_lazy, "Win-Rate Gate (6 Bosses): Face-Tank <=25%% (%d/%d)" % [fast_wins, total_trials])
-	runner._assert(spam_wins <= max_lazy, "Win-Rate Gate (6 Bosses): Dash-Spam <=25%% (%d/%d)" % [spam_wins, total_trials])
-	runner._assert(slow_wins >= min_good and slow_wins > fast_wins and slow_wins > spam_wins, "Win-Rate Gate (6 Bosses): Deliberate-Dodge(80%%) >=70%% (%d/%d)" % [slow_wins, total_trials])
+	var min_avg := int(ceil(float(total_trials) * 0.45))
+	var min_good := int(ceil(float(total_trials) * 0.80))
+	runner._assert(fast_wins <= max_lazy, "Win-Rate Gate (6 Bosses, Real Loadout): Face-Tank <=25%% (%d/%d)" % [fast_wins, total_trials])
+	runner._assert(spam_wins <= max_lazy, "Win-Rate Gate (6 Bosses, Real Loadout): Dash-Spam <=25%% (%d/%d)" % [spam_wins, total_trials])
+	runner._assert(avg_wins >= min_avg, "Win-Rate Gate (6 Bosses, Real Loadout): Average-Player(1.0/s,60%%) >=45%% (%d/%d)" % [avg_wins, total_trials])
+	runner._assert(slow_wins >= min_good and slow_wins > fast_wins and slow_wins > spam_wins, "Win-Rate Gate (6 Bosses, Real Loadout): Skilled-Player(1.7/s,80%%) >=80%% (%d/%d)" % [slow_wins, total_trials])
 
 	GameState.deserialize_meta(saved_meta)
 

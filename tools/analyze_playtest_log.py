@@ -59,6 +59,9 @@ def main() -> int:
   heals = 0
   parries = 0
   dash_cancels = 0
+  dashes = 0
+  dodges = 0
+  hits_taken = 0
   swaps = 0
   teleport_total = 0
   teleport_blocked = 0
@@ -84,6 +87,11 @@ def main() -> int:
     elif kind == "player_hit":
       rid = str(ev.get("room_id", "?"))
       room_dmg[rid] += float(ev.get("dmg", 0.0))
+      hits_taken += 1
+    elif kind == "player_dash":
+      dashes += 1
+    elif kind == "player_dodge":
+      dodges += 1
     elif kind == "player_attack_hit":
       soul_gained += float(ev.get("soul_gain", 0.0))
     elif kind == "player_spell":
@@ -113,10 +121,15 @@ def main() -> int:
       deaths.append(ev)
 
   print("\n--- Combat & Energy ---")
+  dodge_rate = (dodges / (dodges + hits_taken) * 100.0) if (dodges + hits_taken) > 0 else 0.0
   print(
       f"Hits: {counts['player_attack_hit']}  Energy gained: {soul_gained:.0f}  "
       f"Spells: {spells_cast}  Heals: {heals}  Parries: {parries}  "
       f"Dash-cancels: {dash_cancels}  Weapon swaps: {swaps}"
+  )
+  print(
+      f"Dashes: {dashes}  Dodges: {dodges}  Hits taken: {hits_taken}  "
+      f"Est. Dodge Rate: {dodge_rate:.1f}%"
   )
 
   print("\n--- Safety & UI ---")

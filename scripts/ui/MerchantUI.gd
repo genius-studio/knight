@@ -12,6 +12,7 @@ var _hint_lbl: Label
 var _relic_sold: bool = false
 var _scroll_sold: bool = false
 var _flask_sold: bool = false
+var _weapon_upgraded_this_act: bool = false
 
 var _selected_row_key: String = ""
 var _selected_row_idx: int = 0
@@ -117,6 +118,7 @@ func reset_stock() -> void:
 	_relic_sold = false
 	_scroll_sold = false
 	_flask_sold = false
+	_weapon_upgraded_this_act = false
 
 
 func open_shop() -> void:
@@ -206,8 +208,9 @@ func _rebuild() -> void:
 	var disc := float(GameState.get_stat_modifiers().get("merchant_discount_mult", 1.0))
 	_motes_lbl.text = LocaleManager.tf("ui.merchant.motes_fmt", [avail, GameState.bank_motes])
 
-	# Late-game mote sink 1: Upgrade Active Weapon Tier (+ / ++ / S)
-	if GameState.current_weapon_tier < 3:
+	# Late-game mote sink 1: Upgrade Active Weapon Tier (+ / ++ / S), capped to 1 upgrade per Act!
+	var max_tier_for_act := mini(3, maxi(1, GameState.depth))
+	if not _weapon_upgraded_this_act and GameState.current_weapon_tier < max_tier_for_act:
 		var up_cost := maxi(10, int(round(float(45 + GameState.current_weapon_tier * 25) * disc)))
 		var cur_w := GameState.get_active_weapon()
 		var cur_wid := String(cur_w.get("id", "luminous_nail"))
@@ -218,12 +221,13 @@ func _rebuild() -> void:
 		_add_row(
 			"upgrade_weapon",
 			LocaleManager.tf("ui.merchant.upgrade_weapon_name", [cur_name, next_name], "Upgrade: %s → %s"),
-			LocaleManager.t("ui.merchant.upgrade_weapon_desc", "Boosts active weapon damage by +18–20% and advances tier."),
+			LocaleManager.t("ui.merchant.upgrade_weapon_desc", "Boosts active weapon damage by +14% and advances tier (max 1 per Act)."),
 			GameState.get_rarity_color(next_rar),
 			up_cost,
 			avail >= up_cost,
 			func():
 				if _spend_run_motes(up_cost):
+					_weapon_upgraded_this_act = true
 					GameState.upgrade_active_weapon_tier()
 					AudioManager.play_sfx("streak_bonus", -1.5, 0.04)
 					DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "buy", "item_id": "upgrade_weapon" })

@@ -35,10 +35,10 @@ static func compute(state: Node) -> Dictionary:
 	var p_lvl := int(scrolls.get("precision", 0))
 	var v_lvl := int(scrolls.get("vitality_surge", 0))
 
-	# Dead Cells compounding Power Scroll scaling (+ 3 advanced utility scrolls)
-	var melee_scroll_mult := pow(1.15, float(b_lvl))
-	var spell_scroll_mult := pow(1.15, float(t_lvl))
-	var scroll_hp_mult := pow(1.12, float(s_lvl + v_lvl)) * pow(1.05, float(b_lvl + t_lvl))
+	# Tightened compounding Power Scroll scaling (+ 3 advanced utility scrolls)
+	var melee_scroll_mult := pow(1.09, float(b_lvl))
+	var spell_scroll_mult := pow(1.09, float(t_lvl))
+	var scroll_hp_mult := pow(1.07, float(s_lvl + v_lvl)) * pow(1.03, float(b_lvl + t_lvl))
 
 	var hp_mult := 1.0
 	var dmg_mult := 1.0

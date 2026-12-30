@@ -791,6 +791,7 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 	_afterimage_timer = 0.0
 	_dash_was_deliberate = (_dash_gap_timer >= 1.0)
 	_dash_gap_timer = 0.0
+	DebugLogger.log_event("player_dash", { "shade": _shade_cloak_ready, "deliberate": _dash_was_deliberate, "room_id": GameState.current_room_id })
 
 	if _shade_cloak_ready:
 		_is_shade_dashing = true
@@ -1428,8 +1429,10 @@ func _notify_boss_dodge_opening(source: String = "") -> void:
 
 func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, source: String = "unknown", is_contact: bool = false) -> void:
 	if _dead or _invuln_timer > 0.0 or _is_diving:
-		if not _dead and _is_shade_dashing and _invuln_timer > 0.0 and _dash_was_deliberate and not is_contact:
-			_notify_boss_dodge_opening(source)
+		if not _dead and _is_shade_dashing and _invuln_timer > 0.0 and not is_contact:
+			DebugLogger.log_event("player_dodge", { "source": source, "deliberate": _dash_was_deliberate, "room_id": GameState.current_room_id })
+			if _dash_was_deliberate:
+				_notify_boss_dodge_opening(source)
 		return
 	var is_heavy := amount >= 18.0 or knockback.length() >= 380.0
 	GameState.mark_combat_activity()

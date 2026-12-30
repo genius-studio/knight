@@ -58,7 +58,7 @@ static func get_boss_phase_threshold(boss_id: String) -> float:
 
 const BOSS_OPENING_DURATION := 3.0
 const BOSS_OPENING_DMG_MULT := 1.30
-const BOSS_GUARDED_DMG_MULT := 0.65
+const BOSS_GUARDED_DMG_MULT := 0.48
 const BOSS_GUARDED_RESOURCE_MULT := 0.35
 
 var enemy_id: String = "enemy"
