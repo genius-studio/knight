@@ -107,6 +107,11 @@ func configure_for_room(room_width: float, room_height: float, room_type: String
 				mist_acc = Color(0.72, 0.56, 1.0, 0.16)
 	else:
 		match room_type:
+			"hub":
+				vista_path = "res://assets/art/bg_glimmerwood_far.png"
+				mod_col = Color(0.90, 0.88, 0.86, 1.0)
+				mist_col = Color(0.54, 0.72, 0.68, 0.16)
+				mist_acc = Color(1.0, 0.84, 0.52, 0.22)
 			"sanctuary":
 				vista_path = "res://assets/art/bg_glimmerwood_far.png"
 				mod_col = Color(0.79, 0.86, 0.90, 1.0)

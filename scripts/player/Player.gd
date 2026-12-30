@@ -466,7 +466,7 @@ func _physics_process(delta: float) -> void:
 					_is_focusing = false
 					_focus_hum_played = false
 			elif Input.is_action_just_released("heal"):
-				if not _focus_completed_this_press:
+				if not _focus_completed_this_press and _heal_hold_time < 0.35:
 					if GameState.hp < GameState.max_hp and GameState.use_flask():
 						GameState.mark_onboarding_step("heal")
 						AudioManager.play_sfx("heal_flask", -2.0, 0.04)
@@ -789,7 +789,7 @@ func _start_dash(move_x: float, mods: Dictionary) -> void:
 	if not is_on_floor():
 		_air_dash_available = false
 	_afterimage_timer = 0.0
-	_dash_was_deliberate = (_dash_gap_timer >= 1.0)
+	_dash_was_deliberate = (_dash_gap_timer >= 0.68)
 	_dash_gap_timer = 0.0
 	DebugLogger.log_event("player_dash", { "shade": _shade_cloak_ready, "deliberate": _dash_was_deliberate, "room_id": GameState.current_room_id })
 
@@ -998,6 +998,8 @@ func _evaluate_active_slash() -> void:
 	var hit_center := global_position + offset
 	var hit_anything := false
 	var hit_enemy := false
+	var hit_guarded_boss := false
+	var hit_unwalled := false
 	var pogo_hit := false
 	var parried := false
 
@@ -1092,6 +1094,8 @@ func _evaluate_active_slash() -> void:
 				if slash_type == "down":
 					pogo_hit = true
 					GameState.mark_onboarding_step("pogo")
+					if e is EnemyBase and (e as EnemyBase).is_boss() and ((e as EnemyBase).is_parryable_attack() or (e as EnemyBase)._telegraph_alpha > 0.25):
+						(e as EnemyBase).trigger_opening_window()
 				else:
 					GameState.mark_onboarding_step("attack")
 					if not is_on_floor():
@@ -1102,6 +1106,9 @@ func _evaluate_active_slash() -> void:
 				var res_mult := 1.0
 				if e is EnemyBase and (e as EnemyBase).is_boss() and not (e as EnemyBase).has_opening_window():
 					res_mult = EnemyBase.BOSS_GUARDED_RESOURCE_MULT
+					hit_guarded_boss = true
+				else:
+					hit_unwalled = true
 				var soul_gain := ((17.0 if not is_crit else 24.0) + float(mods["soul_bonus_on_hit"])) * res_mult
 				GameState.add_soul(soul_gain)
 				GameState.recover_rally((6.0 if not is_crit else 10.0) * float(mods["rally_recovery_mult"]) * res_mult)
@@ -1138,6 +1145,8 @@ func _evaluate_active_slash() -> void:
 				_active_slash_hit_ids[pid] = true
 				p.deflect(s_facing)
 				_trigger_projectile_deflect((p as Node2D).global_position)
+				if p is EnemyProjectile and (p as EnemyProjectile).source_id != "" and _last_attack_gap >= 0.70:
+					_notify_boss_dodge_opening((p as EnemyProjectile).source_id, 1.5)
 				parried = true
 				hit_anything = true
 				if slash_type == "down":
@@ -1160,9 +1169,15 @@ func _evaluate_active_slash() -> void:
 			_recoil_timer = 0.085
 			_recoil_vx = -s_facing * (275.0 if is_finisher else 225.0)
 			velocity.x = _recoil_vx
-			AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", 1.5 if is_finisher else 0.5, 0.07)
+			if hit_guarded_boss and not hit_unwalled:
+				AudioManager.play_sfx("parry_clang", -6.5, 0.05, 0.58)
+			else:
+				AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", 1.5 if is_finisher else 0.5, 0.07)
 		elif not parried:
-			AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", 1.5 if is_finisher else 0.5, 0.07)
+			if hit_guarded_boss and not hit_unwalled:
+				AudioManager.play_sfx("parry_clang", -6.5, 0.05, 0.58)
+			else:
+				AudioManager.play_sfx("hit_crit" if is_finisher else "hit_impact", 1.5 if is_finisher else 0.5, 0.07)
 
 		if camera_rig != null and not parried:
 			var hp_grade := String(_active_slash.get("hit_power", "light"))
@@ -1414,7 +1429,7 @@ func _get_enemy_hit_padding(e: Node) -> float:
 	return float(e.hit_radius) if "hit_radius" in e else 36.0
 
 
-func _notify_boss_dodge_opening(source: String = "") -> void:
+func _notify_boss_dodge_opening(source: String = "", duration: float = EnemyBase.BOSS_OPENING_DURATION) -> void:
 	if source == "" or not is_inside_tree():
 		return
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -1424,14 +1439,14 @@ func _notify_boss_dodge_opening(source: String = "") -> void:
 		if not eb.is_boss() or eb._dead:
 			continue
 		if source == eb.enemy_id or source.begins_with(eb.enemy_id):
-			eb.trigger_opening_window()
+			eb.trigger_opening_window(duration)
 
 
 func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, source: String = "unknown", is_contact: bool = false) -> void:
 	if _dead or _invuln_timer > 0.0 or _is_diving:
-		if not _dead and _is_shade_dashing and _invuln_timer > 0.0 and not is_contact:
-			DebugLogger.log_event("player_dodge", { "source": source, "deliberate": _dash_was_deliberate, "room_id": GameState.current_room_id })
-			if _dash_was_deliberate:
+		if not _dead and not is_contact and ((_is_shade_dashing and _invuln_timer > 0.0) or _is_diving):
+			DebugLogger.log_event("player_dodge", { "source": source, "deliberate": _dash_was_deliberate or _is_diving, "room_id": GameState.current_room_id })
+			if _dash_was_deliberate or _is_diving:
 				_notify_boss_dodge_opening(source)
 		return
 	var is_heavy := amount >= 18.0 or knockback.length() >= 380.0

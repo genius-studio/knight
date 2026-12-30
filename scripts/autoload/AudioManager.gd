@@ -461,7 +461,7 @@ func play_sfx(sfx_name: String, volume_db: float = -4.0, pitch_variance: float =
 
 
 func play_sfx_at(sfx_name: String, world_pos: Vector2, volume_db: float = -3.0, pitch_variance: float = 0.06, base_pitch: float = 1.0, bypass_throttle: bool = false) -> void:
-	if muted or _sfx_2d_players.is_empty():
+	if DisplayServer.get_name() == "headless" or muted or _sfx_2d_players.is_empty():
 		return
 	var throttle_ms := 0
 	if not bypass_throttle:

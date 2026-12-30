@@ -71,7 +71,7 @@
       "wave2_alert": "✦ 第 2 波援军来袭！",
       "elite_cleared": "✦ 精英房通关 — 获得额外卷轴！",
       "boss_curse_lifted": "✦ 首领威压驱散了诅咒！",
-      "scrolls_tooltip": "暴（暴虐：近战+15%） • 战（战术：法术+15%） • 生（生存：生命+12%/弹反）",
+      "scrolls_tooltip": "B: 暴虐 (+9% 近战)  •  T: 战术 (+9% 法术)  •  S: 生存 (+7% 生命)\nG: 疾风  •  P: 精准  •  V: 生命涌动",
       "boss_opening_tip": "✦ 无敌冲刺穿过攻击或弹反，可制造 3 秒「破绽」！"
     },
     "pause": {
@@ -219,8 +219,8 @@
       "leave": "离开",
       "item_relic_name": "随机灵光遗物",
       "item_relic_desc": "立即获得并绑定一枚尚未拥有的核心构筑遗物。",
-      "item_scroll_name": "力量卷轴礼包",
-      "item_scroll_desc": "暴虐、战术与生存各 +1（全面强化近战、法术与生命）。",
+      "item_scroll_name": "力量卷轴（三选一）",
+      "item_scroll_desc": "打开卷轴选择界面，从 3 种强化卷轴中任选 1 个。",
       "item_flask_name": "额外治疗药水（上限 +1）",
       "item_flask_desc": "本局内最大治疗药水数量永久 +1。",
       "weapon_prefix": "武器：",
@@ -349,9 +349,9 @@
     "hub": {
       "bench_rested": "✦ 在提灯旁小憩 — 生命与能量已回满",
       "keeper_welcome": "守灯人：欢迎回家，旅人。先试手兵器、在长椅歇脚，准备就绪就从东侧出征之门启程吧。",
-      "keeper_return": "守灯人：从荒野归来了？圣所祭坛会铭记你带回的每一缕灵尘。",
+      "keeper_return": "守灯人：从荒野归来了？圣所祭坛会铭记你带回的每一缕微光。",
       "keeper_victory": "守灯人：尖塔已在你剑下折戟，但门扉之外仍有更深邃的回响在苏醒。",
-      "keeper_ascension": "守灯人：升格之焰回应了你的意志——可在出征之门自由调节试炼阶数。",
+      "keeper_ascension": "守灯人：飞升之焰回应了你的意志——可在出征之门自由调节试炼阶数。",
       "keeper_pets": "守灯人：你的小家伙们似乎很喜欢庇护所温暖的灯火。",
       "keeper_gate_hint": "守灯人：标准冒险、星历试炼与 Boss 连战，皆可从东侧出征之门启程。"
     },
@@ -359,9 +359,9 @@
       "title": "出征之门",
       "subtitle": "选择离开微光庇护所后的征途",
       "standard": "标准冒险",
-      "standard_fmt": "标准冒险（升格 %d 阶）",
-      "asc_fmt": "升格阶数：%d / %d",
-      "asc_locked": "升格阶数：0（通关第三幕解锁）",
+      "standard_fmt": "标准冒险（飞升 %d 阶）",
+      "asc_fmt": "飞升阶数：%d / %d",
+      "asc_locked": "飞升阶数：0（通关第三幕解锁）",
       "daily_fmt": "星历试炼（%s）",
       "boss_rush": "Boss 连战（6 大首领）",
       "cancel": "留在庇护所"

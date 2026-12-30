@@ -46,7 +46,7 @@
       "quit": "Quit",
       "controller_hint": "Keyboard + Xbox / PlayStation / Switch Controllers Supported",
       "boss_rush_btn": "Boss Rush",
-      "daily_btn": "Astral Seed",
+      "daily_btn": "Astral Trial",
       "slot_btn_fmt": "Save Slot %d / 3"
     },
     "hud": {
@@ -71,8 +71,8 @@
       "wave2_alert": "✦ WAVE 2 — REINFORCEMENTS!",
       "elite_cleared": "✦ ELITE CLEARED — BONUS SCROLL!",
       "boss_curse_lifted": "✦ BOSS PRESENCE LIFTED THE CURSE!",
-      "scrolls_tooltip": "Brutality (+15% Melee)  •  Tactics (+15% Spell)  •  Survival (+12% HP & Rally)",
-      "boss_opening_tip": "✦ Shade-Dash through attacks or Parry to create a 3s OPENING!"
+      "scrolls_tooltip": "B: Brutality (+9% Melee)  •  T: Tactics (+9% Spell)  •  S: Survival (+7% HP)\nG: Tempest  •  P: Precision  •  V: Vitality Surge",
+      "boss_opening_tip": "✦ Dash through attacks (purple gem ready) or Parry to create a 3s OPENING!"
     },
     "pause": {
       "title": "PAUSED",
@@ -219,8 +219,8 @@
       "leave": "Leave",
       "item_relic_name": "Random Spirit Relic",
       "item_relic_desc": "Bind an unowned build-defining relic immediately.",
-      "item_scroll_name": "Power Scroll Bundle",
-      "item_scroll_desc": "+1 Brutality, +1 Tactics & +1 Survival (melee, spell & HP).",
+      "item_scroll_name": "Power Scroll Choice",
+      "item_scroll_desc": "Pick 1 of 3 Power Scrolls to empower your build.",
       "item_flask_name": "Extra Healing Potion (+1 Max)",
       "item_flask_desc": "Increases Healing Potion capacity for this run.",
       "weapon_prefix": "Weapon: ",
@@ -249,7 +249,7 @@
       "mode_standard": "Standard Run",
       "mode_boss_rush": "Boss Rush Mode",
       "credits": "Project Knight  •  Created with Godot 4.8\nThank you for playing!",
-      "mode_daily_fmt": "Astral Seed • %s",
+      "mode_daily_fmt": "Astral Trial • %s",
       "details_fmt": "Time: %s  •  Weapon: %s\nRelics: %s",
       "defeated_by_fmt": "Defeated by: %s",
       "no_relics": "None",

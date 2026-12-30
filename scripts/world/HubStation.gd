@@ -74,8 +74,10 @@ func _ready() -> void:
 			stem = "hub_gate"
 			target_h = 216.0
 	var tex_path := "res://assets/art/%s.png" % stem
+	if not FileAccess.file_exists(tex_path) and station_kind == StationKind.EXPEDITION_GATE:
+		tex_path = "res://assets/art/portal_arch.png"
 	if FileAccess.file_exists(tex_path):
-		var norm_path := "res://assets/art/%s_n.png" % stem
+		var norm_path := tex_path.replace(".png", "_n.png")
 		var tex := GlowTextureFactory.make_lit_texture(tex_path, norm_path if FileAccess.file_exists(norm_path) else "")
 		if tex != null:
 			var sp := Sprite2D.new()

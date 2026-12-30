@@ -2256,7 +2256,7 @@ static func _test_continuous_focus_altitude_leash_and_labyrinth_guarantee(runner
 	print("\n[42] Continuous Hold-to-Focus Heal, Flying Altitude Leash & Guaranteed Labyrinth Room")
 	# 1. Continuous hold-to-focus heal does not lock out subsequent charges while keeping flask guard
 	var pl_src := FileAccess.get_file_as_string("res://scripts/player/Player.gd")
-	var cont_ok := (not pl_src.contains("if can_focus and not _focus_completed_this_press:")) and pl_src.contains("if not _focus_completed_this_press:")
+	var cont_ok := (not pl_src.contains("if can_focus and not _focus_completed_this_press:")) and pl_src.contains("if not _focus_completed_this_press and _heal_hold_time < 0.35:")
 	runner._assert(cont_ok, "Continuous Focus Heal: holding heal channels back-to-back without triggering flask on release")
 
 	# 2. Upper altitude leash pulls flying enemies down into strikeable height & keeps lower bias upward
@@ -2549,4 +2549,107 @@ static func _test_r4_anti_regression_and_e2e_gates(runner: Node) -> void:
 	d_pl.free()
 	d_fx.free()
 
+	GameState.deserialize_meta(saved_meta)
+
+
+static func _test_r6_critic_p0_p1_fixes(runner: Node) -> void:
+	print("\n[46] R6 Critic P0/P1 Regression Suite")
+	var saved_meta := GameState.serialize_meta()
+
+	# 1. Focus-heal abort guard: releasing heal after >=0.35s hold does NOT burn a flask
+	var pl_src := FileAccess.get_file_as_string("res://scripts/player/Player.gd")
+	runner._assert(pl_src.contains("not _focus_completed_this_press and _heal_hold_time < 0.35"), "Focus Abort Guard: releasing heal after >=0.35s does not consume a flask")
+
+	# 2. Onboarding order: dash comes before pogo so hub_haven does not stall before dash
+	runner._assert(GameState.ONBOARDING_STEPS.find("dash") < GameState.ONBOARDING_STEPS.find("pogo"), "Onboarding Order: dash precedes pogo (%s)" % str(GameState.ONBOARDING_STEPS))
+
+	# 3. HUD Hub room breadcrumb shows only room name (no 'Depth 1 • Room 1/1')
+	var hud := GameHUD.new()
+	runner.add_child(hud)
+	hud._on_room_changed(1, 0, 1, "Lantern Haven", "hub")
+	runner._assert(hud._room_label.text == "Lantern Haven", "HUD Hub Breadcrumb: displays 'Lantern Haven' cleanly (got '%s')" % hud._room_label.text)
+	hud.free()
+
+	# 4. Merchant buy_scroll opens 1-pick ScrollChoiceUI (no 3-in-1 free triple scroll!)
+	GameState.start_new_run(616100, true)
+	GameState.run_motes = 500
+	var b0 := int(GameState.scrolls["brutality"])
+	var t0 := int(GameState.scrolls["tactics"])
+	var s0 := int(GameState.scrolls["survival"])
+	var merch := MerchantUI.new()
+	runner.add_child(merch)
+	var scroll_req := [false]
+	merch.scroll_choice_requested.connect(func(): scroll_req[0] = true)
+	merch.reset_stock()
+	merch.open_shop()
+	var sc_idx := merch._row_keys.find("buy_scroll")
+	runner._assert(sc_idx >= 0, "Merchant Scroll: buy_scroll row is present")
+	if sc_idx >= 0:
+		merch._row_buttons[sc_idx].pressed.emit()
+	runner._assert(scroll_req[0] and int(GameState.scrolls["brutality"]) == b0 and int(GameState.scrolls["tactics"]) == t0 and int(GameState.scrolls["survival"]) == s0, "Merchant Scroll: emits scroll_choice_requested instead of granting 3 scrolls")
+	merch.free()
+
+	# 5. Hub starter weapon persists across Quick-Retry (_start_fresh_run)
+	var main_scene := load("res://scenes/Main.tscn") as PackedScene
+	var main := main_scene.instantiate()
+	GameState.deserialize_meta({ "total_runs": 2 })
+	runner.add_child(main)
+	GameState.equip_weapon("crescent_twins", "", 0)
+	main._start_fresh_run()
+	runner._assert(GameState.preferred_starter_weapon_id == "crescent_twins" and GameState.current_weapon_id == "crescent_twins", "Quick-Retry Weapon: Hub choice persists across departure")
+	main._start_fresh_run() # simulates Quick-Retry from Act 1/2/3!
+	runner._assert(GameState.current_weapon_id == "crescent_twins", "Quick-Retry Weapon: persists across subsequent fresh run (got '%s')" % GameState.current_weapon_id)
+	GameState.preferred_starter_weapon_id = "luminous_nail"
+	main.get_tree().paused = false
+	main.free()
+	EnemyBase.clear_attack_tokens()
+
+	# 6. HK Skill Expression opens Boss Opening Window (projectile deflect + pogo during attack + Dive)
+	GameState.start_new_run(616101, true)
+	var fx := Node2D.new()
+	var pl := Player.new()
+	pl.fx_container = fx
+	pl.global_position = Vector2(500.0, 860.0)
+	pl.facing = 1.0
+	runner.add_child(fx)
+	runner.add_child(pl)
+	var rw := RootWarden.new()
+	rw.apply_config(DataLoader.get_enemy("root_warden"), 1)
+	rw.global_position = Vector2(575.0, 860.0)
+	rw._stagger_timer = 0.0
+	rw._opening_timer = 0.0
+	runner.add_child(rw)
+
+	# 6a. Intentional projectile deflect (>= DELIBERATE_PARRY_MIN_GAP) triggers Opening Window
+	var proj := EnemyProjectile.new()
+	proj.source_id = "root_warden"
+	proj.global_position = Vector2(548.0, 822.0)
+	proj.velocity = Vector2(-200.0, 0.0)
+	fx.add_child(proj)
+	var base_mods := GameState.get_stat_modifiers()
+	pl._last_attack_gap = 0.80
+	pl._active_slash = { "offset": Vector2(48, -38), "hit_radius": 90.0, "slash_type": "side", "dmg": 20.0, "is_finisher": false, "is_dash_slash": false, "facing": 1.0, "mods": base_mods, "hit_info": {}, "recoil_applied": false, "hit_power": "light" }
+	pl._active_slash_hit_ids.clear()
+	pl._evaluate_active_slash()
+	runner._assert(rw._opening_timer >= 1.4, "Skill Opening (Deflect): intentional deflect of Boss projectile opens 1.5s window (got %.2f)" % rw._opening_timer)
+
+	# 6b. Pogoing a Boss during an attack/telegraph triggers Opening Window
+	rw._opening_timer = 0.0
+	rw._telegraph_alpha = 0.50
+	pl.global_position = Vector2(575.0, 770.0)
+	pl._active_slash = { "offset": Vector2(0, 26), "hit_radius": 100.0, "slash_type": "down", "dmg": 20.0, "is_finisher": false, "is_dash_slash": false, "facing": 1.0, "mods": base_mods, "hit_info": {}, "recoil_applied": false, "hit_power": "down" }
+	pl._active_slash_hit_ids.clear()
+	pl._evaluate_active_slash()
+	runner._assert(rw._opening_timer >= 2.9, "Skill Opening (Pogo): pogoing attacking Boss opens 3.0s window (got %.2f)" % rw._opening_timer)
+
+	# 6c. Desolate Dive i-frames avoiding non-contact Boss attack trigger Opening Window
+	rw._opening_timer = 0.0
+	pl._is_diving = true
+	pl._is_shade_dashing = false
+	pl.take_damage(20.0, Vector2.ZERO, "root_warden", false)
+	runner._assert(rw._opening_timer >= 2.9, "Skill Opening (Dive): Dive i-frames avoiding Boss attack open 3.0s window (got %.2f)" % rw._opening_timer)
+
+	rw.free()
+	pl.free()
+	fx.free()
 	GameState.deserialize_meta(saved_meta)

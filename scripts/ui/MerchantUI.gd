@@ -2,6 +2,7 @@ class_name MerchantUI
 extends CanvasLayer
 
 signal closed
+signal scroll_choice_requested
 
 var _title_lbl: Label
 var _scroll: ScrollContainer
@@ -273,16 +274,14 @@ func _rebuild() -> void:
 		)
 
 	if not _scroll_sold:
-		var sc := maxi(15, int(round(80.0 * disc)))
+		var sc := maxi(15, int(round(60.0 * disc)))
 		_add_row("buy_scroll", LocaleManager.t("ui.merchant.item_scroll_name"), LocaleManager.t("ui.merchant.item_scroll_desc"), GameState.get_rarity_color("epic"), sc, avail >= sc, func():
 			if _spend_run_motes(sc):
-				GameState.add_scroll("brutality")
-				GameState.add_scroll("tactics")
-				GameState.add_scroll("survival")
 				_scroll_sold = true
 				AudioManager.play_sfx("scroll_pickup", -2.0, 0.04)
 				DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "buy", "item_id": "buy_scroll" })
-				_rebuild()
+				visible = false
+				scroll_choice_requested.emit()
 		)
 
 	if not _flask_sold:

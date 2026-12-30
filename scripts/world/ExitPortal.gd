@@ -154,5 +154,4 @@ func interact(player: Player) -> void:
 		AudioManager.play_sfx("ui_move", -3.0, 0.0)
 		return
 	player.unregister_interactable(self)
-	AudioManager.play_sfx("ui_confirm", -2.5, 0.04)
 	portal_entered.emit(target_room_id)

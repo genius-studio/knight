@@ -306,7 +306,8 @@ func _physics_process(delta: float) -> void:
 				_state_timer = _attack_cooldown / p_mult
 
 	move_and_slide()
-	_check_contact_damage(54.0)
+	if _state != BossState.BLINK_SIDE:
+		_check_contact_damage(54.0)
 	queue_redraw()
 
 

@@ -29,7 +29,7 @@ signal run_ended(victory: bool, summary: Dictionary)
 
 const SAVE_PATH := "user://save_data.json"
 const SAVE_VERSION := 1
-const ONBOARDING_STEPS: Array[String] = ["jump", "attack", "pogo", "dash", "spell", "heal", "parry"]
+const ONBOARDING_STEPS: Array[String] = ["jump", "attack", "dash", "pogo", "spell", "heal", "parry"]
 
 const SKIN_DEFS: Array[Dictionary] = [
 	{ "id": "moonlit_silver", "tint": "#ffffff", "rim": "#8cf5ff", "aura": "#72f5ff", "req_type": "default", "req_val": 0 },
@@ -147,6 +147,7 @@ var max_flasks: int = BASE_FLASKS
 # Dead Cells systems
 var scrolls: Dictionary = { "brutality": 0, "tactics": 0, "survival": 0, "tempest": 0, "precision": 0, "vitality_surge": 0 }
 var current_weapon_id: String = "luminous_nail"
+var preferred_starter_weapon_id: String = "luminous_nail"
 var current_weapon_affix: String = ""
 var current_weapon_tier: int = 0
 var secondary_weapon_id: String = ""

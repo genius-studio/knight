@@ -179,6 +179,7 @@ func trigger_opening_window(duration: float = BOSS_OPENING_DURATION) -> void:
 	_opening_timer = maxf(_opening_timer, duration)
 	if was_closed:
 		GameState.boss_opening_changed.emit(true)
+		AudioManager.play_sfx("relic_select", -2.5, 0.04, 1.22)
 		_spawn_damage_number(0.0, false, LocaleManager.t("ui.combat.opening", "OPENING!"), Color(1.0, 0.88, 0.36))
 		_spawn_hit_sparks(global_position + Vector2(0.0, -72.0), Color(1.0, 0.88, 0.36))
 
@@ -300,7 +301,9 @@ func _process_base_timers(delta: float) -> void:
 	if _opening_timer > 0.0:
 		_opening_timer = maxf(0.0, _opening_timer - delta)
 		if _opening_timer <= 0.0 and is_boss():
-			GameState.boss_opening_changed.emit(false)
+			if not _has_other_open_boss():
+				GameState.boss_opening_changed.emit(false)
+			AudioManager.play_sfx("ui_move", -6.0, 0.0, 0.72)
 	if _hitstun_timer > 0.0:
 		_hitstun_timer = maxf(0.0, _hitstun_timer - delta)
 	if _damage_cooldown > 0.0:
@@ -829,7 +832,8 @@ func _die() -> void:
 	_dead = true
 	if is_boss():
 		_opening_timer = 0.0
-		GameState.boss_opening_changed.emit(false)
+		if not _has_other_open_boss():
+			GameState.boss_opening_changed.emit(false)
 	AudioManager.play_sfx("enemy_death", -2.0, 0.08)
 	if player_ref != null and player_ref.camera_rig != null:
 		var is_boss_or_elite := _knockback_resistance() <= 0.18
@@ -858,6 +862,17 @@ func _die() -> void:
 		AudioManager.play_sfx("streak_bonus", -1.5, 0.04)
 	enemy_defeated.emit(self)
 	queue_free()
+
+
+func _has_other_open_boss() -> bool:
+	if not is_inside_tree():
+		return false
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and is_instance_valid(e) and e is EnemyBase:
+			var eb := e as EnemyBase
+			if not eb._dead and eb.is_boss() and eb._opening_timer > 0.0:
+				return true
+	return false
 
 
 func _spawn_motes(total_value: int) -> void:

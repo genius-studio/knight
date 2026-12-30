@@ -35,6 +35,7 @@ func _on_body_entered(body: Node) -> void:
 		p._air_dash_available = true
 		var mods := GameState.get_stat_modifiers()
 		p._jumps_left = maxi(p._jumps_left, 1 + int(mods.get("extra_jumps", 0)))
+		AudioManager.play_sfx_at("dash", global_position, -9.0, 0.08, 0.72)
 
 
 func _on_body_exited(body: Node) -> void:
@@ -52,10 +53,10 @@ func _physics_process(delta: float) -> void:
 		if p._is_dashing or p._is_diving:
 			continue
 		var target_vy: float = -300.0 # gentle buoyant hover so player can fight mid-air
-		if p._active_slash_timer > 0.0:
-			target_vy = -110.0 # steady combat hang during melee swings inside updraft
-		elif Input.is_action_pressed("jump") or Input.is_action_pressed("move_up"):
+		if Input.is_action_pressed("jump") or Input.is_action_pressed("move_up"):
 			target_vy = lift_force # full brisk ascent when holding Jump or Up
+		elif p._active_slash_timer > 0.0:
+			target_vy = -110.0 # steady combat hang during melee swings inside updraft
 		elif Input.is_action_pressed("move_down"):
 			target_vy = 200.0 # controlled descent through the wind column
 		p.velocity.y = move_toward(p.velocity.y, target_vy, 4800.0 * delta)

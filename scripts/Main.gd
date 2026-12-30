@@ -104,6 +104,12 @@ func _ready() -> void:
 
 	_merchant_ui = MerchantUI.new()
 	_merchant_ui.closed.connect(_on_overlay_closed)
+	_merchant_ui.scroll_choice_requested.connect(func():
+		_current_scroll_ped = null
+		get_tree().paused = true
+		_hud.set_prompt_suppressed(true)
+		_scroll_ui.open_scroll()
+	)
 	add_child(_merchant_ui)
 
 	_upgrade_ui = UpgradeUI.new()
@@ -168,6 +174,7 @@ func _ready() -> void:
 				_title_layer.focus_codex()
 		elif _codex_opened_from_hub:
 			_codex_opened_from_hub = false
+			AudioManager.set_bgm_paused_filter(false)
 			get_tree().paused = false
 			_hud.set_prompt_suppressed(false)
 			if _player != null:
@@ -332,6 +339,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_codex_ui.visible = false
 			if _codex_opened_from_hub:
 				_codex_opened_from_hub = false
+				AudioManager.set_bgm_paused_filter(false)
 				get_tree().paused = false
 				_hud.set_prompt_suppressed(false)
 				if _player != null:
@@ -461,7 +469,9 @@ func _enter_hub(with_fade: bool = false) -> void:
 
 
 func _start_fresh_run() -> void:
-	var hub_weapon := GameState.current_weapon_id if GameState.current_room_id == "hub_haven" else ""
+	if GameState.current_room_id == "hub_haven":
+		GameState.preferred_starter_weapon_id = GameState.current_weapon_id
+	var hub_weapon := GameState.preferred_starter_weapon_id
 	_death_pending = false
 	_death_seq_id += 1
 	_pending_pause_action = ""
@@ -487,7 +497,7 @@ func _start_fresh_run() -> void:
 	_hud.set_hud_visible(true)
 	_touch_ui.set_gameplay_active(true)
 	GameState.start_new_run(0)
-	if hub_weapon != "" and hub_weapon != GameState.current_weapon_id:
+	if hub_weapon != "" and hub_weapon != GameState.current_weapon_id and GameState.is_weapon_unlocked(hub_weapon):
 		GameState.equip_weapon(hub_weapon, "", 0)
 	GameState.run_rooms = RunGenerator.generate_run(GameState.run_seed)
 	_load_room_index(0, false)
@@ -509,7 +519,9 @@ func _start_boss_rush() -> void:
 
 
 func _start_daily_run() -> void:
-	var hub_weapon := GameState.current_weapon_id if GameState.current_room_id == "hub_haven" else ""
+	if GameState.current_room_id == "hub_haven":
+		GameState.preferred_starter_weapon_id = GameState.current_weapon_id
+	var hub_weapon := GameState.preferred_starter_weapon_id
 	var info := GameState.get_daily_seed_info()
 	_death_pending = false
 	_death_seq_id += 1
@@ -536,7 +548,7 @@ func _start_daily_run() -> void:
 	_hud.set_hud_visible(true)
 	_touch_ui.set_gameplay_active(true)
 	GameState.start_new_run(int(info["seed"]))
-	if hub_weapon != "" and hub_weapon != GameState.current_weapon_id:
+	if hub_weapon != "" and hub_weapon != GameState.current_weapon_id and GameState.is_weapon_unlocked(hub_weapon):
 		GameState.equip_weapon(hub_weapon, "", 0)
 	GameState.is_daily_run = true
 	GameState.daily_date_str = String(info["date"])
@@ -620,16 +632,19 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 		"on_hub_bench_rested": func(): _hud.show_alert(LocaleManager.t("ui.hub.bench_rested", "✦ Rested by the Lantern — Vitality & Energy Restored")),
 		"on_hub_wardrobe": func():
 			_codex_opened_from_hub = true
+			AudioManager.set_bgm_paused_filter(true)
 			get_tree().paused = true
 			_hud.set_prompt_suppressed(true)
 			_codex_ui.open_codex(1),
 		"on_hub_codex": func():
 			_codex_opened_from_hub = true
+			AudioManager.set_bgm_paused_filter(true)
 			get_tree().paused = true
 			_hud.set_prompt_suppressed(true)
 			_codex_ui.open_codex(0),
 		"on_hub_npc_spoke": func(line: String): _hud.show_alert(line),
 		"on_hub_expedition": func():
+			AudioManager.set_bgm_paused_filter(true)
 			get_tree().paused = true
 			_hud.set_prompt_suppressed(true)
 			_expedition_ui.open_expedition(),
@@ -675,10 +690,16 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 		var intro_id := "eclipse_twins" if room_id == "eclipse_altar" else (String((b_enemies[0] as Dictionary).get("type", "")) if not b_enemies.is_empty() else "")
 		if intro_id != "":
 			_hud.show_boss_intro(intro_id)
-			_hud.show_alert(LocaleManager.t("ui.hud.boss_opening_tip", "✦ Shade-Dash through attacks or Parry to create a 3s OPENING!"))
 			AudioManager.play_sfx("boss_intro_sting", -2.5, 0.02)
 			AudioManager.duck_bgm(-6.5, 0.9)
 			_camera.add_zoom_kick(0.05)
+			var tip_room := room_id
+			var tip_tw := create_tween()
+			tip_tw.tween_interval(1.65)
+			tip_tw.tween_callback(func():
+				if GameState.current_room_id == tip_room and not _in_title and _hud != null:
+					_hud.show_alert(LocaleManager.t("ui.hud.boss_opening_tip", "✦ Dash through attacks (purple gem ready) or Parry to create a 3s OPENING!"))
+			)
 
 	_current_room_width = float(built["width"])
 	GameState.mark_room_visited(GameState.depth, idx, room_id)
@@ -845,12 +866,13 @@ func _on_portal_entered(target_room_id: String = "") -> void:
 	if warn != "" and _portal_warned_target != target_room_id:
 		_portal_warned_target = target_room_id
 		_hud.show_alert(warn)
-		AudioManager.play_sfx("ui_move", -2.5, 0.0)
+		AudioManager.play_sfx("ui_move", -2.5, 0.0, 0.80)
 		if _player != null and is_instance_valid(_player):
 			for ep in _exit_portals:
 				if ep != null and is_instance_valid(ep) and (ep.target_room_id == target_room_id or target_room_id == ""):
 					_player.register_interactable(ep)
 		return
+	AudioManager.play_sfx("ui_confirm", -2.5, 0.04)
 	_portal_warned_target = ""
 	var next_idx := GameState.room_index + 1
 	if next_idx < GameState.run_rooms.size() and target_room_id != "":
@@ -1077,6 +1099,7 @@ func _on_shockwave_requested(world_pos: Vector2, strength: float) -> void:
 
 
 func _on_overlay_closed() -> void:
+	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
 	_player.notify_modal_closed()

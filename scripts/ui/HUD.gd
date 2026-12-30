@@ -851,11 +851,14 @@ func _on_relics_changed(relic_list: Array) -> void:
 		_relics_box.add_child(badge)
 
 
-func _on_room_changed(depth: int, idx: int, total: int, room_name: String, _room_type: String) -> void:
+func _on_room_changed(depth: int, idx: int, total: int, room_name: String, room_type: String) -> void:
 	_last_depth = depth
 	_last_room_idx = idx
 	_last_total_rooms = total
-	_room_label.text = LocaleManager.tf("ui.hud.room_fmt", [depth, idx + 1, total, room_name], "Depth %d  •  Room %d/%d  —  %s")
+	if room_type == "hub":
+		_room_label.text = room_name
+	else:
+		_room_label.text = LocaleManager.tf("ui.hud.room_fmt", [depth, idx + 1, total, room_name], "Depth %d  •  Room %d/%d  —  %s")
 
 
 func _on_boss_updated(active: bool, boss_name: String, cur: float, maximum: float) -> void:
