@@ -39,7 +39,8 @@
 > **美术 Wave 1–3 全量收官（2026-12-31，定时唤醒自动完成）**：① 基地 4 大站点全部手绘完成并带 Sobel 法线图与 mipmap（`hub_keeper`、`hub_bench`、`hub_wardrobe`、`hub_codex`，出征大门复用 `portal_arch.png`，**基地 5/5 零几何占位**）；② 最后 **6 个敌人立绘全部补齐**（`ember_juggernaut`、`aether_jelly`、`ash_gargoyle`、`plague_bomber`、`rune_sentinel`、`thorn_crawler`，全部 `rem_key_px=0` + Sobel `_n.png` + mipmap，**24/24 全敌人独立手绘完成，零占位、零换皮**）。  
 > **6 位新立绘敌人回归第二/三章生态池已完成（2026-12-31，提交 `dbccd71`）**：① 将全部 6 位新敌人按原生生态与空/地职责恢复回第二/三章 **18 间战斗房**（`ember_juggernaut ×10`、`aether_jelly ×3`、`ash_gargoyle ×8`、`plague_bomber ×5`、`rune_sentinel ×13`、`thorn_crawler ×2`）；② `ChallengeChest.get_trial_enemy_types()` 更新为生态差异化全手绘池（`conservatory: frost_lancer/aether_jelly`、`ashen_spire: ember_juggernaut/ash_gargoyle`）；③ 经济 Gate 4 实测 **`5.02` 局买满**（`meta=5225, est_run=1041`）。  
 > **R7 五视角评审团复审与纯代码 P1/P2 修复已完成（2026-12-31，提交 `a2804e6`）**：画面总监首次过线 **`8.7 PASS`**、展会纯新手 **`9.0 PASS`**、5-BC 死亡细胞 **`8.9 PASS`**、音频 **`8.8 PASS`**；HK 动作速通精准抓出的 **4 项 P1**（`AetherJelly`/`AshGargoyle` 立绘双重偏移、`ThornCrawler` 旋转被覆盖与前摇不可见、`EmberJuggernaut` 血条/拼刀星标/砸地判定、`Player` 凝神打断防误烧药瓶）以及硬直/释放音效/`HUD._refresh_all()` 基地标题/`HubStation` 呼吸动态/`ScrollPedestal` 调光与双语残留术语全部修复入库。  
-> **画面总监 P1 四张高频手绘道具全量落地（2026-12-31，Nano Banana 配额恢复后一次收官）**：① `prop_training_dummy`（`TrainingDummy.gd` 营地木桩，彻底消除首屏右侧几何十字假人）；② `prop_chest_cursed`（`CursedChest.gd` 暗黑铁木诅咒魔眼箱）；③ `prop_chest_vault`（`ChallengeChest.gd` + `ParkourChest.gd` 鎏金秘宝/试炼箱）；④ `prop_power_scroll`（`ScrollPedestal.gd` 翠缎红印羊皮卷轴，消除战斗房中央平板泛白矩形）。全部 **`rem_key_px=0`** + Sobel `_n.png` + mipmaps，实机截图目视确认一致，**`1091 passed, 0 failed`**（2/2 零抖动、0 泄漏）。
+> **画面总监 P1 四张高频手绘道具全量落地（2026-12-31，提交 `36514ef`）**：① `prop_training_dummy`（`TrainingDummy.gd` 营地木桩，彻底消除首屏右侧几何十字假人）；② `prop_chest_cursed`（`CursedChest.gd` 暗黑铁木诅咒魔眼箱）；③ `prop_chest_vault`（`ChallengeChest.gd` + `ParkourChest.gd` 鎏金秘宝/试炼箱）；④ `prop_power_scroll`（`ScrollPedestal.gd` 翠缎红印羊皮卷轴，消除战斗房中央平板泛白矩形）。  
+> **手绘观赏小宠物 Wave 1（3/6）落地（2026-12-31）**：① `pet_glimmer_wisp`（微光萤灵）、`pet_moss_shroom`（苔光小菇）、`pet_prism_moth`（棱晶月蛾）全部 **`rem_key_px=0`** + Sobel `_n.png` + mipmaps；② `CompanionPet.gd` 接入 `res://assets/art/pet_<id>.png` 自动加载钩子（带轻微呼吸/振翅动画，零碰撞体），剩余 3 只（`mini_grimoire`, `eclipse_orbs`, `astral_drake`）待约 `3h35m` 配额重置后自动完成，**`1098 passed, 0 failed`**（2/2 零抖动、0 泄漏）。
 
 | 阶段 | 核心目标 | AI 可独立推进 | 依赖人类 / 外部资源 |
 |---|---|---|---|
@@ -55,7 +56,7 @@
 | 维度 | 当前数据 |
 |---|---|
 | 代码规模 | `89` 个 GDScript 文件、`25,285` 行代码、`12` 个 Shader |
-| 自动化验证 | `1091 passed, 0 failed`（`tests/TestRunner.tscn`，2/2 连续运行零抖动、含 `[35]`–`[46]` 真人配装 4 档全 6 Boss 胜率门禁/真实行为/导航/迷宫/援军落点/家园基地/零重叠与高房苔藓岩壁/全房防埋墙/端到端出征/4 项突变/R6 与 R7 五视角回归及 4 张 P1 手绘道具断言，0 泄漏）、9 张实机预览截图、三平台 CI 导出 |
+| 自动化验证 | `1098 passed, 0 failed`（`tests/TestRunner.tscn`，2/2 连续运行零抖动、含 `[35]`–`[46]` 真人配装 4 档全 6 Boss 胜率门禁/真实行为/导航/迷宫/援军落点/家园基地/零重叠与高房苔藓岩壁/全房防埋墙/端到端出征/4 项突变/R6 与 R7 五视角回归、4 张 P1 手绘道具及 3 只手绘小宠物断言，0 泄漏）、9 张实机预览截图、三平台 CI 导出 |
 | 音频资产 | `59` 个程序合成 WAV（4 首 16 秒立体声 BGM + 战斗叠加轨 + 3 条生态区环境底噪 + 3 条材质脚步声 + 火焰喷口嘶声 + Boss 登场/胜利音 + HK 风格 SFX 与 4 类预警音） |
 | 关卡与流程 | `43` 个房间（`1` 间独立家园基地 `hub_haven` + `42` 间闯关房，3 大生态区、**全 43 房零 `<160px` 窄缝**、**6 座 Boss 竞技场 / 双 Boss 池**、**30 个高纵深战斗房**、Boss Rush + 星历试炼（按日轮换固定种子） + 3 独立存档槽） |
 | 敌人矩阵 | `24` 个敌人条目（6 位正式 Boss、3 位中 Boss、15 种常规怪） |
