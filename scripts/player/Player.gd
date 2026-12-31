@@ -99,6 +99,7 @@ var _pogo_buffer: float = 0.0
 var _joy_axis_held: Dictionary = {}
 var _last_interact_prompt: String = ""
 var _focus_completed_this_press: bool = false
+var _focus_started_this_press: bool = false
 var _modal_release_guard: bool = false
 var _dash_buffer: float = 0.0
 var _skill_buffer: float = 0.0
@@ -184,6 +185,7 @@ func notify_modal_closed() -> void:
 	_is_focusing = false
 	_focus_hum_played = false
 	_focus_completed_this_press = false
+	_focus_started_this_press = false
 	_modal_release_guard = true
 
 
@@ -444,6 +446,8 @@ func _physics_process(delta: float) -> void:
 				if can_focus:
 					_heal_hold_time += delta
 					_is_focusing = _heal_hold_time > 0.12 or _focus_completed_this_press
+					if _is_focusing:
+						_focus_started_this_press = true
 					if _is_focusing and not _focus_hum_played:
 						_focus_hum_played = true
 						AudioManager.play_sfx("focus_channel", -6.0, 0.03)
@@ -466,7 +470,7 @@ func _physics_process(delta: float) -> void:
 					_is_focusing = false
 					_focus_hum_played = false
 			elif Input.is_action_just_released("heal"):
-				if not _focus_completed_this_press and _heal_hold_time < 0.35:
+				if not _focus_completed_this_press and not _focus_started_this_press and _heal_hold_time < 0.35:
 					if GameState.hp < GameState.max_hp and GameState.use_flask():
 						GameState.mark_onboarding_step("heal")
 						AudioManager.play_sfx("heal_flask", -2.0, 0.04)
@@ -474,11 +478,13 @@ func _physics_process(delta: float) -> void:
 						_rumble(0.28, 0.20, 0.08)
 						_spawn_heal_burst()
 				_focus_completed_this_press = false
+				_focus_started_this_press = false
 				_heal_hold_time = 0.0
 				_is_focusing = false
 				_focus_hum_played = false
 			else:
 				_focus_completed_this_press = false
+				_focus_started_this_press = false
 				_heal_hold_time = 0.0
 				_is_focusing = false
 				_focus_hum_played = false
@@ -1457,6 +1463,8 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, source: Strin
 	_invuln_timer = HURT_INVULN_TIME
 	_hurt_lock_timer = 0.24 if is_heavy else 0.15
 	_rig.trigger_hurt(kb, is_heavy)
+	if _is_focusing or _heal_hold_time >= 0.12:
+		_focus_started_this_press = true
 	_is_focusing = false
 	_heal_hold_time = 0.0
 	_focus_hum_played = false

@@ -31,7 +31,7 @@ func _ready() -> void:
 	_light = PointLight2D.new()
 	_light.texture = GlowTextureFactory.get_radial_glow(128, 2.0)
 	_light.color = Color(0.95, 0.82, 0.42, 1.0)
-	_light.energy = 0.48
+	_light.energy = 0.38
 	_light.texture_scale = 2.1
 	_light.position = Vector2(0, -86)
 	add_child(_light)
@@ -42,7 +42,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_light.energy = (0.20 if used else 0.48) + sin(_time * 2.8) * 0.08
+	_light.energy = (0.20 if used else 0.38) + sin(_time * 2.8) * 0.06
 	queue_redraw()
 
 
@@ -70,9 +70,9 @@ func _draw() -> void:
 		var hover := sin(_time * 3.0) * 5.0
 		var c := Vector2(0, -98 + hover)
 		# Subtle warm parchment aura (no blown-out white rectangle)
-		draw_circle(c, 26.0, Color(0.95, 0.78, 0.38, 0.09))
+		draw_circle(c, 26.0, Color(0.95, 0.78, 0.38, 0.07))
 		# Rolled aged parchment body
-		draw_rect(Rect2(c.x - 18, c.y - 9, 36, 18), Color(0.76, 0.64, 0.42, 0.98))
+		draw_rect(Rect2(c.x - 18, c.y - 9, 36, 18), Color(0.68, 0.56, 0.36, 0.98))
 		draw_rect(Rect2(c.x - 18, c.y - 9, 36, 18), Color(0.28, 0.18, 0.08, 0.92), false, 1.8)
 		# Ornate end spindles (gold & emerald)
 		draw_rect(Rect2(c.x - 22, c.y - 12, 6, 24), Color(0.76, 0.58, 0.24, 1.0))

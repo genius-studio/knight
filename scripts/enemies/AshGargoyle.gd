@@ -42,7 +42,6 @@ func _ready() -> void:
 			var s := 118.0 / maxf(ts.y, 1.0)
 			_base_scale = Vector2(s, s)
 			_sprite.scale = _base_scale
-			_sprite.offset = Vector2(0, -ts.y * 0.5)
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://shaders/sprite_living.gdshader")
 		_mat.set_shader_parameter("rim_color", Color(1.0, 0.58, 0.24, 1.0))
@@ -150,7 +149,7 @@ func _physics_process(delta: float) -> void:
 			if is_on_floor() or _state_timer <= 0.0:
 				if player_ref.camera_rig != null:
 					player_ref.camera_rig.add_shake(0.32, Vector2.DOWN)
-				AudioManager.play_sfx("hit_crit", -4.5, 0.04, 0.78)
+				AudioManager.play_sfx("slam_impact", -4.5, 0.06, 0.92)
 				_fire_ground_embers()
 				_state = State.RECOVER
 				_state_timer = 0.72
@@ -169,6 +168,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _fire_ember_pair() -> void:
+	AudioManager.play_sfx("spell_cast", -6.0, 0.06, 1.12)
 	var dir := (player_ref.global_position + Vector2(0.0, -34.0) - (global_position + Vector2(0.0, -38.0))).normalized()
 	var base_ang := dir.angle()
 	var offs: Array[float] = [-0.14, 0.14]

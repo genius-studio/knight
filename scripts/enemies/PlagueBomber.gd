@@ -124,6 +124,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _throw_toxin_vial() -> void:
+	AudioManager.play_sfx("slash_1", -5.5, 0.06, 1.18)
 	var spawn_pos := global_position + Vector2(_facing * 18.0, -56.0)
 	var target_pos := spawn_pos + Vector2(260.0 * _facing, 28.0)
 	if player_ref != null and is_instance_valid(player_ref):

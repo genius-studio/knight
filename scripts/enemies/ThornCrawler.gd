@@ -129,6 +129,8 @@ func _physics_process(delta: float) -> void:
 				_damage_cooldown = 0.65
 				player_ref.take_damage(_attack_damage, Vector2(_facing * 360.0, -200.0), enemy_id)
 			if is_on_wall() or _state_timer <= 0.0:
+				if is_on_wall():
+					AudioManager.play_sfx("land_thud", -3.5, 0.06, 0.85)
 				_spawn_hit_sparks(global_position + Vector2(_facing * 18.0, -20.0), Color(0.92, 0.72, 0.42))
 				EnemyBase.release_attack_token(self)
 				_state = State.RECOVER
@@ -151,12 +153,13 @@ func _draw() -> void:
 	var c := Vector2(0.0, -22.0)
 	if _sprite != null:
 		_sprite.flip_h = (_facing < 0.0)
-		_sprite.rotation = _spin_ang if (_state == State.ROLL or _state == State.TELEGRAPH) else 0.0
 		apply_hit_visuals(_sprite, _base_scale, Vector2(0.0, -26.0))
+		if _state == State.ROLL or _state == State.TELEGRAPH:
+			_sprite.rotation += _spin_ang
 		if _mat != null:
 			_mat.set_shader_parameter("flash_amount", _flash_timer)
 			_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)
-		if is_parryable_attack():
+		if _telegraph_alpha > 0.05 or is_parryable_attack():
 			_draw_telegraph_ring(c, 30.0)
 		_draw_health_bar(-72.0, 50.0)
 		return

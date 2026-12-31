@@ -38,7 +38,6 @@ func _ready() -> void:
 			var s := 118.0 / maxf(ts.y, 1.0)
 			_base_scale = Vector2(s, s)
 			_sprite.scale = _base_scale
-			_sprite.offset = Vector2(0, -ts.y * 0.45)
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://shaders/sprite_living.gdshader")
 		_mat.set_shader_parameter("rim_color", Color(0.48, 0.96, 0.92, 1.0))
@@ -93,7 +92,13 @@ func _physics_process(delta: float) -> void:
 		if _pulse_ring_r > 210.0:
 			_pulse_ring_r = -1.0
 
-	if _hitstun_timer > 0.0:
+	if _stagger_timer > 0.0:
+		if _charging:
+			_charging = false
+			_telegraph_alpha = 0.0
+			EnemyBase.release_attack_token(self)
+		velocity = velocity.move_toward(Vector2.ZERO, 820.0 * delta)
+	elif _hitstun_timer > 0.0:
 		velocity = velocity.move_toward(Vector2.ZERO, 820.0 * delta)
 	elif player_ref != null and is_instance_valid(player_ref):
 		var to_p := (player_ref.global_position + Vector2(0.0, -60.0)) - (global_position + Vector2(0.0, -34.0))

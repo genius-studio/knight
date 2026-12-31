@@ -2256,7 +2256,7 @@ static func _test_continuous_focus_altitude_leash_and_labyrinth_guarantee(runner
 	print("\n[42] Continuous Hold-to-Focus Heal, Flying Altitude Leash & Guaranteed Labyrinth Room")
 	# 1. Continuous hold-to-focus heal does not lock out subsequent charges while keeping flask guard
 	var pl_src := FileAccess.get_file_as_string("res://scripts/player/Player.gd")
-	var cont_ok := (not pl_src.contains("if can_focus and not _focus_completed_this_press:")) and pl_src.contains("if not _focus_completed_this_press and _heal_hold_time < 0.35:")
+	var cont_ok := (not pl_src.contains("if can_focus and not _focus_completed_this_press:")) and pl_src.contains("if not _focus_completed_this_press and not _focus_started_this_press and _heal_hold_time < 0.35:")
 	runner._assert(cont_ok, "Continuous Focus Heal: holding heal channels back-to-back without triggering flask on release")
 
 	# 2. Upper altitude leash pulls flying enemies down into strikeable height & keeps lower bias upward
@@ -2558,7 +2558,7 @@ static func _test_r6_critic_p0_p1_fixes(runner: Node) -> void:
 
 	# 1. Focus-heal abort guard: releasing heal after >=0.35s hold does NOT burn a flask
 	var pl_src := FileAccess.get_file_as_string("res://scripts/player/Player.gd")
-	runner._assert(pl_src.contains("not _focus_completed_this_press and _heal_hold_time < 0.35"), "Focus Abort Guard: releasing heal after >=0.35s does not consume a flask")
+	runner._assert(pl_src.contains("not _focus_completed_this_press and not _focus_started_this_press and _heal_hold_time < 0.35"), "Focus Abort Guard: releasing heal after >=0.35s does not consume a flask")
 
 	# 2. Onboarding order: dash comes before pogo so hub_haven does not stall before dash
 	runner._assert(GameState.ONBOARDING_STEPS.find("dash") < GameState.ONBOARDING_STEPS.find("pogo"), "Onboarding Order: dash precedes pogo (%s)" % str(GameState.ONBOARDING_STEPS))
@@ -2672,5 +2672,59 @@ static func _test_r6_critic_p0_p1_fixes(runner: Node) -> void:
 	var ash_trial := ChallengeChest.get_trial_enemy_types("ashen_spire")
 	runner._assert(cons_trial.has("aether_jelly"), "ChallengeChest conservatory pool includes aether_jelly (%s)" % str(cons_trial))
 	runner._assert(ash_trial.has("ember_juggernaut") and ash_trial.has("ash_gargoyle"), "ChallengeChest ashen_spire pool includes ember_juggernaut & ash_gargoyle (%s)" % str(ash_trial))
+
+	# 8. R7 Critic P1 fixes: no double sprite offset, ThornCrawler spin, EmberJuggernaut bar/slam, Focus flag, Hub HUD refresh
+	var aj := AetherJelly.new()
+	runner.add_child(aj)
+	if aj._sprite != null:
+		runner._assert(aj._sprite.offset == Vector2.ZERO, "R7 AetherJelly: sprite offset is zero (no double vertical shift)")
+	aj.free()
+
+	var ag := AshGargoyle.new()
+	runner.add_child(ag)
+	if ag._sprite != null:
+		runner._assert(ag._sprite.offset == Vector2.ZERO, "R7 AshGargoyle: sprite offset is zero (no double vertical shift)")
+	ag.free()
+
+	var tc_src := FileAccess.get_file_as_string("res://scripts/enemies/ThornCrawler.gd")
+	var pos_apply := tc_src.find("apply_hit_visuals(_sprite, _base_scale, Vector2(0.0, -26.0))")
+	var pos_spin := tc_src.find("_sprite.rotation += _spin_ang")
+	runner._assert(pos_apply >= 0 and pos_spin > pos_apply and tc_src.contains("if _telegraph_alpha > 0.05 or is_parryable_attack():"), "R7 ThornCrawler: spin angle applied after apply_hit_visuals & full-telegraph ring enabled")
+
+	var ej_src := FileAccess.get_file_as_string("res://scripts/enemies/EmberJuggernaut.gd")
+	runner._assert(ej_src.contains("_draw_health_bar(") and ej_src.contains("_draw_telegraph_ring("), "R7 EmberJuggernaut: draws health bar and parry telegraph ring")
+	var ej_fx := Node2D.new()
+	var ej_p := Player.new()
+	ej_p.camera_rig = null
+	ej_p.global_position = Vector2(540.0, 860.0)
+	ej_p._invuln_timer = 0.0
+	GameState.start_new_run(707070, true)
+	var pre_ej_hp := GameState.hp
+	var ej := EmberJuggernaut.new()
+	ej.apply_config(DataLoader.get_enemy("ember_juggernaut"), 2)
+	ej.global_position = Vector2(500.0, 860.0)
+	ej.player_ref = ej_p
+	ej.fx_container = ej_fx
+	runner.add_child(ej_fx)
+	runner.add_child(ej_p)
+	runner.add_child(ej)
+	ej._execute_ember_slam()
+	runner._assert(GameState.hp < pre_ej_hp, "R7 EmberJuggernaut: slam damages nearby player even when camera_rig is null")
+	ej.free()
+	ej_p.free()
+	ej_fx.free()
+
+	var pl_r7_src := FileAccess.get_file_as_string("res://scripts/player/Player.gd")
+	runner._assert(pl_r7_src.contains("_focus_started_this_press") and pl_r7_src.contains("not _focus_started_this_press and _heal_hold_time < 0.35"), "R7 Focus Abort: _focus_started_this_press blocks flask burn after move/hit cancel")
+
+	GameState.current_room_id = "hub_haven"
+	var hud_r7 := GameHUD.new()
+	runner.add_child(hud_r7)
+	hud_r7._last_depth = 1
+	hud_r7._last_room_idx = 0
+	hud_r7._last_total_rooms = 1
+	hud_r7._refresh_all()
+	runner._assert(not hud_r7._room_label.text.contains("1/1"), "R7 HUD Hub Refresh: keeps clean Hub title without '1/1' (got '%s')" % hud_r7._room_label.text)
+	hud_r7.free()
 
 	GameState.deserialize_meta(saved_meta)

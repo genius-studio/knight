@@ -15,6 +15,8 @@ var _time: float = 0.0
 var _light: PointLight2D
 var _dialogue_cycle: int = 0
 var _has_custom_sprite: bool = false
+var _sprite: Sprite2D = null
+var _base_scale: Vector2 = Vector2.ONE
 
 
 func _ready() -> void:
@@ -84,9 +86,11 @@ func _ready() -> void:
 			sp.texture = tex
 			var ts := tex.get_size()
 			var sc := target_h / maxf(ts.y, 1.0)
-			sp.scale = Vector2(sc, sc)
+			_base_scale = Vector2(sc, sc)
+			sp.scale = _base_scale
 			sp.offset = Vector2(0, -ts.y * 0.49)
 			add_child(sp)
+			_sprite = sp
 			_has_custom_sprite = true
 
 	body_entered.connect(_on_body_entered)
@@ -101,8 +105,16 @@ func _process(delta: float) -> void:
 				_light.energy = 1.75 + sin(_time * 2.2) * 0.22
 			StationKind.BENCH:
 				_light.energy = 1.38 + sin(_time * 2.8) * 0.12
+			StationKind.WARDROBE:
+				_light.energy = 1.25 + sin(_time * 2.6) * 0.18
 			_:
 				_light.energy = 1.25 + sin(_time * 2.0) * 0.12
+	if _sprite != null:
+		match station_kind:
+			StationKind.KEEPER_NPC:
+				_sprite.scale = Vector2(_base_scale.x, _base_scale.y * (1.0 + sin(_time * 2.1) * 0.014))
+			StationKind.CODEX:
+				_sprite.position.y = sin(_time * 1.8) * 3.0
 	queue_redraw()
 
 

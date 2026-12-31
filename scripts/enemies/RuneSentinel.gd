@@ -68,6 +68,15 @@ func _physics_process(delta: float) -> void:
 		_cd_timer = maxf(0.0, _cd_timer - delta)
 	var spd_f := get_speed_factor()
 
+	if _stagger_timer > 0.0:
+		if _state != State.IDLE:
+			_state = State.IDLE
+			_telegraph_alpha = 0.0
+			EnemyBase.release_attack_token(self)
+		velocity = velocity.move_toward(Vector2.ZERO, 880.0 * delta)
+		move_and_slide()
+		queue_redraw()
+		return
 	if _hitstun_timer > 0.0:
 		velocity = velocity.move_toward(Vector2.ZERO, 880.0 * delta)
 		move_and_slide()

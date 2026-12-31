@@ -597,10 +597,13 @@ func _refresh_all() -> void:
 	_on_curse_changed(GameState.curse_remaining)
 	if GameState.current_room_id != "":
 		var rdata := DataLoader.get_room(GameState.current_room_id)
-		_room_label.text = LocaleManager.tf("ui.hud.room_fmt", [
-			_last_depth, _last_room_idx + 1, _last_total_rooms,
-			LocaleManager.room_name(GameState.current_room_id, String(rdata.get("name", GameState.current_room_id)))
-		])
+		var r_title := LocaleManager.room_name(GameState.current_room_id, String(rdata.get("name", GameState.current_room_id)))
+		if String(rdata.get("type", "")) == "hub":
+			_room_label.text = r_title
+		else:
+			_room_label.text = LocaleManager.tf("ui.hud.room_fmt", [
+				_last_depth, _last_room_idx + 1, _last_total_rooms, r_title
+			])
 	if _last_boss_active:
 		_on_boss_updated(true, _last_boss_name, _last_boss_hp, _last_boss_max)
 	_update_controls_hint()

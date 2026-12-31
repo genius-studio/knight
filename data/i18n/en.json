@@ -167,7 +167,7 @@
       "pet_req_biome2_boss": "Beat Act 2 Boss",
       "pet_req_codex_relics": "12 Relics / 3 Lore",
       "pet_req_biome3_boss": "Beat Act 3 Boss",
-      "pet_req_special_victory": "Boss Rush / Astral Seed",
+      "pet_req_special_victory": "Boss Rush / Astral Trial",
       "acc_header_head": "Head Accessories (Cosmetic)",
       "acc_header_back": "Back Accessories (Cosmetic)",
       "acc_header_trail": "Dash & Afterimage Trail",
@@ -547,7 +547,7 @@
     },
     "blink_reservoir": {
       "name": "Shadow Vessel",
-      "desc": "Shadow Dash restores +12 Energy and lowers dash cooldown by 12%."
+      "desc": "Invulnerable Dash restores +12 Energy and lowers dash cooldown by 12%."
     },
     "berserk_band": {
       "name": "Crimson Vow",

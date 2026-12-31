@@ -159,8 +159,9 @@ func _execute_ember_slam() -> void:
 	_state = State.SLAM
 	_state_timer = 0.30
 	AudioManager.play_sfx("slam_impact", -2.0, 0.06)
-	if player_ref != null and player_ref.camera_rig != null:
-		player_ref.camera_rig.add_shake(0.36, Vector2.DOWN)
+	if player_ref != null:
+		if player_ref.camera_rig != null:
+			player_ref.camera_rig.add_shake(0.36, Vector2.DOWN)
 		if global_position.distance_to(player_ref.global_position) <= 118.0:
 			player_ref.take_damage(_slam_damage, Vector2(signf(player_ref.global_position.x - global_position.x) * 380.0, -260.0), enemy_id)
 	var dirs: Array[float] = [-1.0, 1.0]
@@ -180,9 +181,6 @@ func _execute_ember_slam() -> void:
 
 func _draw() -> void:
 	draw_arc(Vector2(0, -60), 46.0, 0.0, TAU, 28, Color(1.0, 0.52, 0.18, 0.25), 2.4, true)
-	if _telegraph_alpha > 0.05:
-		var c := Vector2(_facing * 42.0, -76.0)
-		var sz := 14.0 + _telegraph_alpha * 16.0
-		var col := Color(_telegraph_color.r, _telegraph_color.g, _telegraph_color.b, _telegraph_alpha)
-		draw_line(c + Vector2(-sz, 0), c + Vector2(sz, 0), col, 3.0)
-		draw_line(c + Vector2(0, -sz), c + Vector2(0, sz), col, 3.0)
+	if _telegraph_alpha > 0.05 or is_parryable_attack():
+		_draw_telegraph_ring(Vector2(_facing * 36.0, -76.0), 34.0)
+	_draw_health_bar(-140.0, 68.0)

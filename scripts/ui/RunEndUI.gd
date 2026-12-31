@@ -137,7 +137,7 @@ func _render() -> void:
 	if GameState.is_boss_rush:
 		mode_tag = LocaleManager.t("ui.run_end.mode_boss_rush", "Boss Rush")
 	elif GameState.is_daily_run:
-		mode_tag = LocaleManager.tf("ui.run_end.mode_daily_fmt", [GameState.daily_date_str], "Astral Seed • %s")
+		mode_tag = LocaleManager.tf("ui.run_end.mode_daily_fmt", [GameState.daily_date_str], "Astral Trial • %s")
 	var relic_arr: Array = _last_summary.get("relics", [])
 	var base_stats := LocaleManager.tf("ui.run_end.stats_fmt", [
 		int(_last_summary.get("depth", 1)),
