@@ -5,6 +5,8 @@ var bounce_velocity: float = -960.0
 var _pulse: float = 0.0
 var _squash: float = 0.0
 var _cd: float = 0.0
+var _sprite: Sprite2D = null
+var _base_scale: Vector2 = Vector2.ONE
 
 
 func _ready() -> void:
@@ -17,6 +19,17 @@ func _ready() -> void:
 	col.shape = shape
 	col.position = Vector2(0, -18)
 	add_child(col)
+	if FileAccess.file_exists("res://assets/art/prop_bounce_flora.png"):
+		var tex := GlowTextureFactory.make_lit_texture("res://assets/art/prop_bounce_flora.png", "res://assets/art/prop_bounce_flora_n.png")
+		if tex != null:
+			_sprite = Sprite2D.new()
+			_sprite.texture = tex
+			var ts := tex.get_size()
+			var sc := 92.0 / maxf(ts.x, 1.0)
+			_base_scale = Vector2(sc, sc)
+			_sprite.scale = _base_scale
+			_sprite.offset = Vector2(0, -ts.y * 0.48)
+			add_child(_sprite)
 	body_entered.connect(_on_body_entered)
 
 
@@ -26,6 +39,10 @@ func _process(delta: float) -> void:
 		_cd = maxf(0.0, _cd - delta)
 	if _squash > 0.0:
 		_squash = maxf(0.0, _squash - delta * 5.2)
+	if _sprite != null:
+		var sx := 1.0 + _squash * 0.28 + sin(_pulse) * 0.04
+		var sy := 1.0 - _squash * 0.34 - sin(_pulse) * 0.03
+		_sprite.scale = Vector2(_base_scale.x * sx, _base_scale.y * sy)
 	queue_redraw()
 
 
@@ -56,6 +73,9 @@ func _on_body_entered(body: Node) -> void:
 func _draw() -> void:
 	var sx := 1.0 + _squash * 0.28 + sin(_pulse) * 0.04
 	var sy := 1.0 - _squash * 0.34 - sin(_pulse) * 0.03
+	if _sprite != null:
+		draw_arc(Vector2(0, -28 * sy), 48.0 + sin(_pulse) * 4.0, PI + 0.2, TAU - 0.2, 18, Color(0.42, 1.0, 0.86, 0.30), 2.0, true)
+		return
 	var stem := PackedVector2Array([Vector2(-10 * sx, 0), Vector2(10 * sx, 0), Vector2(7 * sx, -26 * sy), Vector2(-7 * sx, -26 * sy)])
 	draw_colored_polygon(stem, Color(0.24, 0.44, 0.42, 0.96))
 	var cap := PackedVector2Array()

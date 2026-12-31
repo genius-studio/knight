@@ -7,6 +7,7 @@ var used: bool = false
 var _interacting_player: Player = null
 var _time: float = 0.0
 var _light: PointLight2D
+var _sprite: Sprite2D = null
 
 
 func _ready() -> void:
@@ -27,6 +28,17 @@ func _ready() -> void:
 	_light.position = Vector2(0, -76)
 	add_child(_light)
 
+	if FileAccess.file_exists("res://assets/art/prop_gamble_shrine.png"):
+		var tex := GlowTextureFactory.make_lit_texture("res://assets/art/prop_gamble_shrine.png", "res://assets/art/prop_gamble_shrine_n.png")
+		if tex != null:
+			_sprite = Sprite2D.new()
+			_sprite.texture = tex
+			var ts := tex.get_size()
+			var sc := 128.0 / maxf(ts.y, 1.0)
+			_sprite.scale = Vector2(sc, sc)
+			_sprite.offset = Vector2(0, -ts.y * 0.49)
+			add_child(_sprite)
+
 	body_entered.connect(func(b): if not used and b is Player: (b as Player).register_interactable(self))
 	body_exited.connect(func(b): if b is Player: (b as Player).unregister_interactable(self))
 
@@ -35,6 +47,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _light != null:
 		_light.energy = (0.18 if used else 0.95) + sin(_time * 2.8) * 0.14
+	if _sprite != null:
+		_sprite.modulate = Color(0.42, 0.40, 0.46, 0.72) if used else Color.WHITE
 	queue_redraw()
 
 
@@ -77,6 +91,11 @@ func accept_gamble() -> Dictionary:
 
 
 func _draw() -> void:
+	if _sprite != null:
+		if not used:
+			var orb := Vector2(0.0, -96.0 + sin(_time * 3.0) * 4.0)
+			draw_arc(orb, 24.0, _time * 1.6, _time * 1.6 + PI * 1.35, 22, Color(1.0, 0.84, 0.42, 0.68), 2.0, true)
+		return
 	var c := Vector2(0.0, -56.0)
 	var col := Color(0.32, 0.26, 0.34, 0.72) if used else Color(1.0, 0.36, 0.56, 0.96)
 	var base := PackedVector2Array([Vector2(-30, 0), Vector2(30, 0), Vector2(20, -44), Vector2(-20, -44)])

@@ -2756,4 +2756,14 @@ static func _test_r6_critic_p0_p1_fixes(runner: Node) -> void:
 	runner._assert(all_pets_loaded and not cp_has_col, "CompanionPet auto-loads all 6/6 hand-painted pets with zero collisions")
 	cp_check.free()
 
+	# 11. P2 hand-painted assets: bg_conservatory_far, prop_gamble_shrine, prop_bounce_flora
+	runner._assert(FileAccess.file_exists("res://assets/art/bg_conservatory_far.png"), "P2 vista exists: bg_conservatory_far.png")
+	for p2stem in ["prop_gamble_shrine", "prop_bounce_flora"]:
+		runner._assert(FileAccess.file_exists("res://assets/art/%s.png" % p2stem), "P2 prop sprite exists: %s.png" % p2stem)
+		runner._assert(FileAccess.file_exists("res://assets/art/%s_n.png" % p2stem), "P2 prop normal exists: %s_n.png" % p2stem)
+	var gs_p2 := GambleShrine.new(); runner.add_child(gs_p2); runner._assert(gs_p2._sprite != null, "GambleShrine loads hand-painted sprite"); gs_p2.free()
+	var bf_p2 := BounceFlora.new(); runner.add_child(bf_p2); runner._assert(bf_p2._sprite != null, "BounceFlora loads hand-painted sprite"); bf_p2.free()
+	var atm_src := FileAccess.get_file_as_string("res://scripts/visuals/OriAtmosphere.gd")
+	runner._assert(atm_src.contains("bg_conservatory_far.png"), "OriAtmosphere uses bg_conservatory_far.png for Conservatory")
+
 	GameState.deserialize_meta(saved_meta)
