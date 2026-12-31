@@ -1024,17 +1024,17 @@
           "y": 1050
         },
         {
-          "type": "crystal_weaver",
+          "type": "rune_sentinel",
           "x": 1180,
           "y": 690
         },
         {
-          "type": "spore_wisp",
+          "type": "aether_jelly",
           "x": 1520,
           "y": 560
         },
         {
-          "type": "thorn_sentinel",
+          "type": "ember_juggernaut",
           "x": 1920,
           "y": 780
         }
@@ -1875,17 +1875,17 @@
           "y": 1080
         },
         {
-          "type": "crystal_weaver",
+          "type": "rune_sentinel",
           "x": 960,
           "y": 640
         },
         {
-          "type": "gale_harpy",
+          "type": "ash_gargoyle",
           "x": 1520,
           "y": 580
         },
         {
-          "type": "thorn_sentinel",
+          "type": "ember_juggernaut",
           "x": 1960,
           "y": 960
         }
@@ -2012,7 +2012,7 @@
           "y": 620
         },
         {
-          "type": "gale_harpy",
+          "type": "ash_gargoyle",
           "x": 1720,
           "y": 480
         },
@@ -2390,22 +2390,22 @@
       ],
       "enemies": [
         {
-          "type": "moss_colossus",
+          "type": "ember_juggernaut",
           "x": 980,
           "y": 920
         },
         {
-          "type": "crystal_weaver",
+          "type": "rune_sentinel",
           "x": 1320,
           "y": 680
         },
         {
-          "type": "shade_assassin",
+          "type": "plague_bomber",
           "x": 1820,
           "y": 820
         },
         {
-          "type": "gale_harpy",
+          "type": "ash_gargoyle",
           "x": 760,
           "y": 640
         }
@@ -2535,12 +2535,12 @@
           "y": 860
         },
         {
-          "type": "crystal_weaver",
+          "type": "rune_sentinel",
           "x": 1420,
           "y": 640
         },
         {
-          "type": "thorn_sentinel",
+          "type": "ember_juggernaut",
           "x": 1760,
           "y": 1020
         },
@@ -3381,7 +3381,7 @@
           "y": 1080
         },
         {
-          "type": "gale_harpy",
+          "type": "rune_sentinel",
           "x": 960,
           "y": 620
         },
@@ -3391,7 +3391,7 @@
           "y": 720
         },
         {
-          "type": "spore_wisp",
+          "type": "ash_gargoyle",
           "x": 1880,
           "y": 500
         }
@@ -3506,17 +3506,17 @@
           "y": 880
         },
         {
-          "type": "crystal_weaver",
+          "type": "aether_jelly",
           "x": 680,
           "y": 720
         },
         {
-          "type": "gale_harpy",
+          "type": "rune_sentinel",
           "x": 1420,
           "y": 660
         },
         {
-          "type": "thorn_sentinel",
+          "type": "ember_juggernaut",
           "x": 1820,
           "y": 880
         }
@@ -3638,12 +3638,12 @@
           "y": 1140
         },
         {
-          "type": "shade_assassin",
+          "type": "plague_bomber",
           "x": 950,
           "y": 980
         },
         {
-          "type": "crystal_weaver",
+          "type": "rune_sentinel",
           "x": 1320,
           "y": 580
         },
@@ -3809,12 +3809,12 @@
       ],
       "enemies": [
         {
-          "type": "moss_colossus",
+          "type": "ember_juggernaut",
           "x": 1860,
           "y": 1760
         },
         {
-          "type": "frost_lancer",
+          "type": "plague_bomber",
           "x": 1380,
           "y": 1760
         },
@@ -3824,12 +3824,12 @@
           "y": 1140
         },
         {
-          "type": "crystal_weaver",
+          "type": "rune_sentinel",
           "x": 2040,
           "y": 1020
         },
         {
-          "type": "gale_harpy",
+          "type": "ash_gargoyle",
           "x": 2560,
           "y": 620
         }
@@ -3999,12 +3999,12 @@
           "y": 620
         },
         {
-          "type": "crystal_weaver",
+          "type": "rune_sentinel",
           "x": 1430,
           "y": 680
         },
         {
-          "type": "thorn_sentinel",
+          "type": "ember_juggernaut",
           "x": 1860,
           "y": 880
         }
@@ -4753,7 +4753,7 @@
           "y": 900
         },
         {
-          "type": "gale_harpy",
+          "type": "rune_sentinel",
           "x": 1380,
           "y": 620
         },
@@ -4940,17 +4940,17 @@
           "y": 1760
         },
         {
-          "type": "crystal_weaver",
+          "type": "aether_jelly",
           "x": 1760,
           "y": 1440
         },
         {
-          "type": "thorn_sentinel",
+          "type": "thorn_crawler",
           "x": 1720,
           "y": 1160
         },
         {
-          "type": "gale_harpy",
+          "type": "ash_gargoyle",
           "x": 640,
           "y": 860
         }
@@ -5096,7 +5096,7 @@
           "y": 1060
         },
         {
-          "type": "crystal_weaver",
+          "type": "rune_sentinel",
           "x": 1000,
           "y": 600
         },
@@ -5231,7 +5231,7 @@
           "y": 1110
         },
         {
-          "type": "shade_assassin",
+          "type": "plague_bomber",
           "x": 990,
           "y": 930
         },
@@ -5241,7 +5241,7 @@
           "y": 540
         },
         {
-          "type": "thorn_sentinel",
+          "type": "ember_juggernaut",
           "x": 1820,
           "y": 716
         }
@@ -5395,17 +5395,17 @@
       ],
       "enemies": [
         {
-          "type": "thorn_sentinel",
+          "type": "ember_juggernaut",
           "x": 600,
           "y": 1140
         },
         {
-          "type": "gale_harpy",
+          "type": "ash_gargoyle",
           "x": 990,
           "y": 640
         },
         {
-          "type": "crystal_weaver",
+          "type": "rune_sentinel",
           "x": 1380,
           "y": 540
         },
@@ -5582,12 +5582,12 @@
           "y": 900
         },
         {
-          "type": "vine_hopper",
+          "type": "plague_bomber",
           "x": 1410,
           "y": 1060
         },
         {
-          "type": "moss_colossus",
+          "type": "ember_juggernaut",
           "x": 1820,
           "y": 860
         }
@@ -5718,12 +5718,12 @@
           "y": 780
         },
         {
-          "type": "shade_assassin",
+          "type": "thorn_crawler",
           "x": 990,
           "y": 920
         },
         {
-          "type": "crystal_weaver",
+          "type": "rune_sentinel",
           "x": 1380,
           "y": 640
         },
@@ -5861,7 +5861,7 @@
           "y": 680
         },
         {
-          "type": "gale_harpy",
+          "type": "ash_gargoyle",
           "x": 1390,
           "y": 540
         },

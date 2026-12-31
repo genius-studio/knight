@@ -9,9 +9,9 @@ enum State { IDLE, ACTIVE, CLAIMED, FAILED }
 
 static func get_trial_enemy_types(biome_name: String) -> Array[String]:
 	if biome_name == "ashen_spire":
-		return ["shade_assassin", "crystal_weaver"]
+		return ["ember_juggernaut", "ash_gargoyle"]
 	if biome_name == "conservatory":
-		return ["frost_lancer", "crystal_weaver"]
+		return ["frost_lancer", "aether_jelly"]
 	return ["thorn_sentinel", "gale_harpy"]
 
 var state: State = State.IDLE

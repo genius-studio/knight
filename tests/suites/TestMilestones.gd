@@ -2652,4 +2652,25 @@ static func _test_r6_critic_p0_p1_fixes(runner: Node) -> void:
 	rw.free()
 	pl.free()
 	fx.free()
+
+	# 7. Restored Act 2/3 enemies & bespoke Hub station sprites parity
+	var restored_enemies: Array[String] = ["ember_juggernaut", "aether_jelly", "ash_gargoyle", "plague_bomber", "rune_sentinel", "thorn_crawler"]
+	var spawned_types: Dictionary = {}
+	for rm_v in DataLoader.rooms:
+		var rm: Dictionary = rm_v
+		for e_v in (rm.get("enemies", []) as Array):
+			spawned_types[String((e_v as Dictionary).get("type", ""))] = true
+	for eid in restored_enemies:
+		runner._assert(spawned_types.has(eid), "Restored enemy spawns in DataLoader.rooms: %s" % eid)
+		runner._assert(FileAccess.file_exists("res://assets/art/char_%s.png" % eid), "Restored enemy sprite exists: char_%s.png" % eid)
+		runner._assert(FileAccess.file_exists("res://assets/art/char_%s_n.png" % eid), "Restored enemy normal exists: char_%s_n.png" % eid)
+	var hub_stems: Array[String] = ["hub_keeper", "hub_bench", "hub_wardrobe", "hub_codex"]
+	for hstem in hub_stems:
+		runner._assert(FileAccess.file_exists("res://assets/art/%s.png" % hstem), "Hub station sprite exists: %s.png" % hstem)
+		runner._assert(FileAccess.file_exists("res://assets/art/%s_n.png" % hstem), "Hub station normal exists: %s_n.png" % hstem)
+	var cons_trial := ChallengeChest.get_trial_enemy_types("conservatory")
+	var ash_trial := ChallengeChest.get_trial_enemy_types("ashen_spire")
+	runner._assert(cons_trial.has("aether_jelly"), "ChallengeChest conservatory pool includes aether_jelly (%s)" % str(cons_trial))
+	runner._assert(ash_trial.has("ember_juggernaut") and ash_trial.has("ash_gargoyle"), "ChallengeChest ashen_spire pool includes ember_juggernaut & ash_gargoyle (%s)" % str(ash_trial))
+
 	GameState.deserialize_meta(saved_meta)
