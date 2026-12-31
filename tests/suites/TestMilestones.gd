@@ -2738,19 +2738,22 @@ static func _test_r6_critic_p0_p1_fixes(runner: Node) -> void:
 	var pkc_p := ParkourChest.new(); runner.add_child(pkc_p); runner._assert(pkc_p._sprite != null, "ParkourChest loads hand-painted sprite"); pkc_p.free()
 	var sp_p := ScrollPedestal.new(); runner.add_child(sp_p); runner._assert(sp_p._scroll_sp != null, "ScrollPedestal loads hand-painted scroll sprite"); sp_p.free()
 
-	# 10. Hand-painted Companion Pets Wave 1 (3/6) & auto-loader (purely cosmetic, zero collisions)
-	var pet_w1: Array[String] = ["glimmer_wisp", "moss_shroom", "prism_moth"]
-	for pid in pet_w1:
-		runner._assert(FileAccess.file_exists("res://assets/art/pet_%s.png" % pid), "Pet sprite exists: pet_%s.png" % pid)
-		runner._assert(FileAccess.file_exists("res://assets/art/pet_%s_n.png" % pid), "Pet normal exists: pet_%s_n.png" % pid)
-	var cp_w1 := CompanionPet.new()
-	runner.add_child(cp_w1)
-	cp_w1.set_pet_id("glimmer_wisp")
+	# 10. Hand-painted Companion Pets 6/6 & auto-loader (purely cosmetic, zero collisions)
+	var pet_all: Array[String] = ["glimmer_wisp", "moss_shroom", "prism_moth", "mini_grimoire", "eclipse_orbs", "astral_drake"]
+	var cp_check := CompanionPet.new()
+	runner.add_child(cp_check)
 	var cp_has_col := false
-	for ch in cp_w1.get_children():
+	for ch in cp_check.get_children():
 		if ch is CollisionShape2D:
 			cp_has_col = true
-	runner._assert(cp_w1._has_custom_sprite and not cp_has_col, "CompanionPet auto-loads hand-painted glimmer_wisp with zero collisions")
-	cp_w1.free()
+	var all_pets_loaded := true
+	for pid in pet_all:
+		runner._assert(FileAccess.file_exists("res://assets/art/pet_%s.png" % pid), "Pet sprite exists: pet_%s.png" % pid)
+		runner._assert(FileAccess.file_exists("res://assets/art/pet_%s_n.png" % pid), "Pet normal exists: pet_%s_n.png" % pid)
+		cp_check.set_pet_id(pid)
+		if not cp_check._has_custom_sprite:
+			all_pets_loaded = false
+	runner._assert(all_pets_loaded and not cp_has_col, "CompanionPet auto-loads all 6/6 hand-painted pets with zero collisions")
+	cp_check.free()
 
 	GameState.deserialize_meta(saved_meta)
