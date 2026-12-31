@@ -7,6 +7,7 @@ var used: bool = false
 var _interacting_player: Player = null
 var _time: float = 0.0
 var _light: PointLight2D
+var _scroll_sp: Sprite2D = null
 
 
 func _ready() -> void:
@@ -36,6 +37,16 @@ func _ready() -> void:
 	_light.position = Vector2(0, -86)
 	add_child(_light)
 
+	if FileAccess.file_exists("res://assets/art/prop_power_scroll.png"):
+		var stex := GlowTextureFactory.make_lit_texture("res://assets/art/prop_power_scroll.png", "res://assets/art/prop_power_scroll_n.png")
+		if stex != null:
+			_scroll_sp = Sprite2D.new()
+			_scroll_sp.texture = stex
+			var sc := 54.0 / maxf(stex.get_size().x, 1.0)
+			_scroll_sp.scale = Vector2(sc, sc)
+			_scroll_sp.position = Vector2(0, -98)
+			add_child(_scroll_sp)
+
 	body_entered.connect(func(b): if not used and b is Player: (b as Player).register_interactable(self))
 	body_exited.connect(func(b): if b is Player: (b as Player).unregister_interactable(self))
 
@@ -43,6 +54,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_light.energy = (0.20 if used else 0.38) + sin(_time * 2.8) * 0.06
+	if _scroll_sp != null:
+		_scroll_sp.visible = not used
+		_scroll_sp.position.y = -98.0 + sin(_time * 3.0) * 5.0
 	queue_redraw()
 
 
@@ -71,6 +85,9 @@ func _draw() -> void:
 		var c := Vector2(0, -98 + hover)
 		# Subtle warm parchment aura (no blown-out white rectangle)
 		draw_circle(c, 26.0, Color(0.95, 0.78, 0.38, 0.07))
+		if _scroll_sp != null:
+			draw_arc(c, 28.0, _time * 1.4, _time * 1.4 + PI * 1.15, 22, Color(0.55, 0.98, 0.82, 0.56), 2.0, true)
+			return
 		# Rolled aged parchment body
 		draw_rect(Rect2(c.x - 18, c.y - 9, 36, 18), Color(0.68, 0.56, 0.36, 0.98))
 		draw_rect(Rect2(c.x - 18, c.y - 9, 36, 18), Color(0.28, 0.18, 0.08, 0.92), false, 1.8)

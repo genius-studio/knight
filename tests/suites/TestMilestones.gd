@@ -2727,4 +2727,15 @@ static func _test_r6_critic_p0_p1_fixes(runner: Node) -> void:
 	runner._assert(not hud_r7._room_label.text.contains("1/1"), "R7 HUD Hub Refresh: keeps clean Hub title without '1/1' (got '%s')" % hud_r7._room_label.text)
 	hud_r7.free()
 
+	# 9. Hand-painted P1 props parity (TrainingDummy, CursedChest, ChallengeChest, ParkourChest, ScrollPedestal)
+	var prop_stems: Array[String] = ["prop_training_dummy", "prop_chest_cursed", "prop_chest_vault", "prop_power_scroll"]
+	for pstem in prop_stems:
+		runner._assert(FileAccess.file_exists("res://assets/art/%s.png" % pstem), "P1 prop sprite exists: %s.png" % pstem)
+		runner._assert(FileAccess.file_exists("res://assets/art/%s_n.png" % pstem), "P1 prop normal exists: %s_n.png" % pstem)
+	var td_p := TrainingDummy.new(); runner.add_child(td_p); runner._assert(td_p._sprite != null, "TrainingDummy loads hand-painted sprite"); td_p.free()
+	var cc_p := CursedChest.new(); runner.add_child(cc_p); runner._assert(cc_p._sprite != null, "CursedChest loads hand-painted sprite"); cc_p.free()
+	var chc_p := ChallengeChest.new(); runner.add_child(chc_p); runner._assert(chc_p._sprite != null, "ChallengeChest loads hand-painted sprite"); chc_p.free()
+	var pkc_p := ParkourChest.new(); runner.add_child(pkc_p); runner._assert(pkc_p._sprite != null, "ParkourChest loads hand-painted sprite"); pkc_p.free()
+	var sp_p := ScrollPedestal.new(); runner.add_child(sp_p); runner._assert(sp_p._scroll_sp != null, "ScrollPedestal loads hand-painted scroll sprite"); sp_p.free()
+
 	GameState.deserialize_meta(saved_meta)

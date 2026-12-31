@@ -7,6 +7,9 @@ var _dps_lbl: Label
 var _combo_total: float = 0.0
 var _reset_timer: float = 0.0
 var _anim_t: float = 0.0
+var _sprite: Sprite2D = null
+var _base_scale: Vector2 = Vector2.ONE
+var _mat: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -25,6 +28,23 @@ func _ready() -> void:
 	col.shape = shape
 	col.position = Vector2(0, -44)
 	add_child(col)
+
+	if FileAccess.file_exists("res://assets/art/prop_training_dummy.png"):
+		var tex := GlowTextureFactory.make_lit_texture("res://assets/art/prop_training_dummy.png", "res://assets/art/prop_training_dummy_n.png")
+		if tex != null:
+			_sprite = Sprite2D.new()
+			_sprite.texture = tex
+			var ts := tex.get_size()
+			var s := 122.0 / maxf(ts.y, 1.0)
+			_base_scale = Vector2(s, s)
+			_sprite.scale = _base_scale
+			_sprite.offset = Vector2(0, -ts.y * 0.49)
+			_mat = ShaderMaterial.new()
+			_mat.shader = load("res://shaders/sprite_living.gdshader")
+			_mat.set_shader_parameter("rim_color", Color(0.55, 0.92, 0.86, 1.0))
+			_mat.set_shader_parameter("rim_strength", 0.35)
+			_sprite.material = _mat
+			add_child(_sprite)
 
 	_dps_lbl = Label.new()
 	_dps_lbl.position = Vector2(-110, -148)
@@ -79,6 +99,10 @@ func _physics_process(delta: float) -> void:
 		_dps_lbl.visible = _reset_timer > 0.0
 		if _dps_lbl.visible:
 			_dps_lbl.text = LocaleManager.tf("ui.dummy.stats_fmt", [roundi(sum_3s / 3.0), roundi(_last_hit), roundi(_combo_total)], "DPS %d  •  HIT %d\nTOTAL %d")
+	if _sprite != null:
+		apply_hit_visuals(_sprite, _base_scale)
+		if _mat != null:
+			_mat.set_shader_parameter("flash_amount", _flash_timer)
 	queue_redraw()
 
 
@@ -88,6 +112,8 @@ func _die() -> void:
 
 
 func _draw() -> void:
+	if _sprite != null:
+		return
 	draw_set_transform(Vector2.ZERO, _hit_tilt, _hit_scale)
 	# Weathered timber & muted burlap training dummy that blends into Sanctuary foliage
 	draw_rect(Rect2(-6, -86, 12, 86), Color(0.28, 0.21, 0.15, 0.98))

@@ -5,6 +5,7 @@ var opened: bool = false
 var bonus_motes: int = 55
 var _pulse: float = 0.0
 var _light: PointLight2D
+var _sprite: Sprite2D = null
 
 
 func _ready() -> void:
@@ -24,6 +25,17 @@ func _ready() -> void:
 	_light.texture_scale = 2.2
 	_light.position = Vector2(0.0, -36.0)
 	add_child(_light)
+
+	if FileAccess.file_exists("res://assets/art/prop_chest_vault.png"):
+		var tex := GlowTextureFactory.make_lit_texture("res://assets/art/prop_chest_vault.png", "res://assets/art/prop_chest_vault_n.png")
+		if tex != null:
+			_sprite = Sprite2D.new()
+			_sprite.texture = tex
+			var ts := tex.get_size()
+			var s := 68.0 / maxf(ts.y, 1.0)
+			_sprite.scale = Vector2(s, s)
+			_sprite.offset = Vector2(0, -ts.y * 0.47)
+			add_child(_sprite)
 
 	body_entered.connect(func(b):
 		if not opened and b is Player:
@@ -63,6 +75,8 @@ func _process(delta: float) -> void:
 	_pulse += delta * 2.8
 	if _light != null:
 		_light.energy = (0.14 if opened else 0.92) + sin(_pulse) * 0.14
+	if _sprite != null:
+		_sprite.modulate = Color(0.55, 0.62, 0.64, 0.72) if opened else Color(1.0, 0.98, 0.92, 1.0)
 	queue_redraw()
 
 
@@ -105,6 +119,10 @@ func _spawn_burst_and_callout() -> void:
 
 
 func _draw() -> void:
+	if _sprite != null:
+		if not opened:
+			draw_arc(Vector2(0, -64 + sin(_pulse) * 3.0), 14.0, _pulse * 0.7, _pulse * 0.7 + PI * 1.25, 20, Color(1.0, 0.88, 0.42, 0.72), 2.0, true)
+		return
 	var trim := Color(0.42, 0.46, 0.44, 0.65) if opened else Color(1.0, 0.86, 0.38, 0.96)
 	var body_col := Color(0.14, 0.24, 0.24, 0.96) if opened else Color(0.16, 0.36, 0.34, 0.98)
 	var box := Rect2(-26, -30, 52, 30)

@@ -7,6 +7,7 @@ signal curse_accepted(chest: CursedChest)
 var used: bool = false
 var _time: float = 0.0
 var _light: PointLight2D
+var _sprite: Sprite2D = null
 
 
 func _ready() -> void:
@@ -27,6 +28,17 @@ func _ready() -> void:
 	_light.position = Vector2(0, -44)
 	add_child(_light)
 
+	if FileAccess.file_exists("res://assets/art/prop_chest_cursed.png"):
+		var tex := GlowTextureFactory.make_lit_texture("res://assets/art/prop_chest_cursed.png", "res://assets/art/prop_chest_cursed_n.png")
+		if tex != null:
+			_sprite = Sprite2D.new()
+			_sprite.texture = tex
+			var ts := tex.get_size()
+			var s := 76.0 / maxf(ts.y, 1.0)
+			_sprite.scale = Vector2(s, s)
+			_sprite.offset = Vector2(0, -ts.y * 0.47)
+			add_child(_sprite)
+
 	body_entered.connect(func(b): if not used and b is Player: (b as Player).register_interactable(self))
 	body_exited.connect(func(b): if b is Player: (b as Player).unregister_interactable(self))
 
@@ -34,6 +46,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_light.energy = (0.25 if used else 1.4) + sin(_time * 4.2) * 0.22
+	if _sprite != null:
+		_sprite.modulate = Color(0.45, 0.45, 0.52, 0.72) if used else Color.WHITE
 	queue_redraw()
 
 
@@ -61,6 +75,10 @@ func accept_curse(player: Player = null) -> void:
 
 
 func _draw() -> void:
+	if _sprite != null:
+		if not used:
+			draw_arc(Vector2(0, -68 + sin(_time * 3.0) * 4.0), 16.0, _time * 1.8, _time * 1.8 + PI * 1.4, 20, Color(1.0, 0.42, 0.95, 0.85), 2.4, true)
+		return
 	var body_col := Color(0.18, 0.10, 0.26, 1.0) if not used else Color(0.12, 0.12, 0.16, 0.7)
 	var trim_col := Color(1.0, 0.78, 0.36, 0.95) if not used else Color(0.35, 0.35, 0.42, 0.6)
 	draw_rect(Rect2(-34, -44, 68, 44), body_col)

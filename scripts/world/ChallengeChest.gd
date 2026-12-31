@@ -28,6 +28,7 @@ var _remaining_enemies: int = 0
 var _spawned_enemies: Array[EnemyBase] = []
 var _light: PointLight2D
 var _timer_lbl: Label
+var _sprite: Sprite2D = null
 
 
 func _ready() -> void:
@@ -47,6 +48,17 @@ func _ready() -> void:
 	_light.texture_scale = 2.6
 	_light.position = Vector2(0, -44)
 	add_child(_light)
+
+	if FileAccess.file_exists("res://assets/art/prop_chest_vault.png"):
+		var tex := GlowTextureFactory.make_lit_texture("res://assets/art/prop_chest_vault.png", "res://assets/art/prop_chest_vault_n.png")
+		if tex != null:
+			_sprite = Sprite2D.new()
+			_sprite.texture = tex
+			var ts := tex.get_size()
+			var s := 78.0 / maxf(ts.y, 1.0)
+			_sprite.scale = Vector2(s, s)
+			_sprite.offset = Vector2(0, -ts.y * 0.47)
+			add_child(_sprite)
 
 	_timer_lbl = Label.new()
 	_timer_lbl.position = Vector2(-60, -110)
@@ -84,6 +96,16 @@ func _process(delta: float) -> void:
 		if _remaining_time <= 0.0:
 			_complete_fail()
 
+	if _sprite != null:
+		match state:
+			State.IDLE:
+				_sprite.modulate = Color(1.0, 0.96, 0.88, 1.0)
+			State.ACTIVE:
+				_sprite.modulate = Color(1.12, 0.86, 0.72, 1.0)
+			State.CLAIMED:
+				_sprite.modulate = Color(0.75, 0.95, 1.0, 0.85)
+			State.FAILED:
+				_sprite.modulate = Color(0.45, 0.47, 0.52, 0.70)
 	if _light != null:
 		match state:
 			State.IDLE:
@@ -212,33 +234,34 @@ func _complete_fail() -> void:
 
 
 func _draw() -> void:
-	var body_col := Color(0.11, 0.17, 0.30, 1.0)
-	var trim_col := Color(1.0, 0.84, 0.38, 0.96)
-	var seal_col := Color(0.42, 0.92, 1.0, 0.96)
-	match state:
-		State.ACTIVE:
-			body_col = Color(0.24, 0.13, 0.16, 1.0)
-			trim_col = Color(1.0, 0.62, 0.28, 0.98)
-			seal_col = Color(1.0, 0.86, 0.34, 1.0)
-		State.CLAIMED:
-			body_col = Color(0.10, 0.22, 0.30, 0.92)
-			trim_col = Color(0.56, 0.94, 1.0, 0.88)
-			seal_col = Color(0.75, 1.0, 0.92, 0.95)
-		State.FAILED:
-			body_col = Color(0.12, 0.13, 0.16, 0.78)
-			trim_col = Color(0.36, 0.38, 0.44, 0.65)
-			seal_col = Color(0.32, 0.32, 0.36, 0.50)
+	if _sprite == null:
+		var body_col := Color(0.11, 0.17, 0.30, 1.0)
+		var trim_col := Color(1.0, 0.84, 0.38, 0.96)
+		var seal_col := Color(0.42, 0.92, 1.0, 0.96)
+		match state:
+			State.ACTIVE:
+				body_col = Color(0.24, 0.13, 0.16, 1.0)
+				trim_col = Color(1.0, 0.62, 0.28, 0.98)
+				seal_col = Color(1.0, 0.86, 0.34, 1.0)
+			State.CLAIMED:
+				body_col = Color(0.10, 0.22, 0.30, 0.92)
+				trim_col = Color(0.56, 0.94, 1.0, 0.88)
+				seal_col = Color(0.75, 1.0, 0.92, 0.95)
+			State.FAILED:
+				body_col = Color(0.12, 0.13, 0.16, 0.78)
+				trim_col = Color(0.36, 0.38, 0.44, 0.65)
+				seal_col = Color(0.32, 0.32, 0.36, 0.50)
 
-	# Armored coffer body & arched lid
-	draw_rect(Rect2(-34, -44, 68, 44), body_col)
-	draw_rect(Rect2(-34, -44, 68, 44), trim_col, false, 3.0)
-	draw_arc(Vector2(0, -44), 34.0, PI, TAU, 22, body_col, 15.0, true)
-	draw_arc(Vector2(0, -44), 34.0, PI, TAU, 22, trim_col, 2.5, true)
-	# Central diamond trial seal
-	var diamond := PackedVector2Array([
-		Vector2(0, -33), Vector2(9, -24), Vector2(0, -15), Vector2(-9, -24)
-	])
-	draw_colored_polygon(diamond, seal_col)
+		# Armored coffer body & arched lid
+		draw_rect(Rect2(-34, -44, 68, 44), body_col)
+		draw_rect(Rect2(-34, -44, 68, 44), trim_col, false, 3.0)
+		draw_arc(Vector2(0, -44), 34.0, PI, TAU, 22, body_col, 15.0, true)
+		draw_arc(Vector2(0, -44), 34.0, PI, TAU, 22, trim_col, 2.5, true)
+		# Central diamond trial seal
+		var diamond := PackedVector2Array([
+			Vector2(0, -33), Vector2(9, -24), Vector2(0, -15), Vector2(-9, -24)
+		])
+		draw_colored_polygon(diamond, seal_col)
 
 	match state:
 		State.IDLE:
