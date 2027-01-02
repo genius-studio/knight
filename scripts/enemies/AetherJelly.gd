@@ -96,6 +96,7 @@ func _physics_process(delta: float) -> void:
 		if _charging:
 			_charging = false
 			_telegraph_alpha = 0.0
+			_cd_timer = maxf(_cd_timer, 0.85)
 			EnemyBase.release_attack_token(self)
 		velocity = velocity.move_toward(Vector2.ZERO, 820.0 * delta)
 	elif _hitstun_timer > 0.0:

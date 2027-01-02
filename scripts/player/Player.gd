@@ -255,6 +255,7 @@ func reset_for_room(spawn_pos: Vector2) -> void:
 	_interactables.clear()
 	_last_interact_prompt = ""
 	_focus_completed_this_press = false
+	_focus_started_this_press = false
 	_modal_release_guard = false
 	interact_prompt_changed.emit("")
 	visible = true

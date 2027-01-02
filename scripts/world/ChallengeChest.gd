@@ -179,7 +179,7 @@ func interact(player: Player) -> void:
 					continue
 			var target_pos := global_position + offsets[i]
 			var rw := float(DataLoader.get_room(GameState.current_room_id).get("width", 2400.0))
-			target_pos.x = clampf(target_pos.x, 120.0, maxf(2240.0, rw - 160.0))
+			target_pos.x = clampf(target_pos.x, 120.0, maxf(200.0, rw - 160.0))
 			enemy.position = target_pos
 			enemy.player_ref = player_ref
 			enemy.fx_container = fx_container

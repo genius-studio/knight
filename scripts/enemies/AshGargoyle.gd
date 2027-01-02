@@ -83,6 +83,9 @@ func _physics_process(delta: float) -> void:
 			_mat.set_shader_parameter("chill_amount", 1.0 if _chill_timer > 0.0 else 0.0)
 
 	if _stagger_timer > 0.0 or _hitstun_timer > 0.0:
+		if _stagger_timer > 0.0 and _state != State.HOVER:
+			_state = State.HOVER
+			_telegraph_alpha = 0.0
 		velocity = velocity.move_toward(Vector2.ZERO, 880.0 * delta)
 		move_and_slide()
 		queue_redraw()
@@ -149,7 +152,8 @@ func _physics_process(delta: float) -> void:
 			if is_on_floor() or _state_timer <= 0.0:
 				if player_ref.camera_rig != null:
 					player_ref.camera_rig.add_shake(0.32, Vector2.DOWN)
-				AudioManager.play_sfx("slam_impact", -4.5, 0.06, 0.92)
+				if is_on_floor():
+					AudioManager.play_sfx("slam_impact", -4.5, 0.06, 0.92)
 				_fire_ground_embers()
 				_state = State.RECOVER
 				_state_timer = 0.72
@@ -168,7 +172,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _fire_ember_pair() -> void:
-	AudioManager.play_sfx("spell_cast", -6.0, 0.06, 1.12)
+	AudioManager.play_sfx("spirit_lance", -6.0, 0.06, 0.92)
 	var dir := (player_ref.global_position + Vector2(0.0, -34.0) - (global_position + Vector2(0.0, -38.0))).normalized()
 	var base_ang := dir.angle()
 	var offs: Array[float] = [-0.14, 0.14]

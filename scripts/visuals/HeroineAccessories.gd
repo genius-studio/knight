@@ -66,6 +66,18 @@ func _apply_sprite(sp: Sprite2D, acc_id: String, target_max: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _head_sp != null and _head_sp.texture != null:
+		var hy := -124.0 if _head_id == "astral_halo" else -112.0
+		_head_sp.position.y = hy + (sin(_t * 2.8) * 2.5 if _head_id == "astral_halo" else sin(_t * 2.0) * 0.6)
+	if _back_sp != null and _back_sp.texture != null:
+		if _back_id == "butterfly_wings":
+			_back_sp.rotation = sin(_t * 4.2) * 0.08
+		elif _back_id == "eclipse_rings":
+			_back_sp.rotation = _t * 0.45
+		elif _back_id == "floating_tome":
+			_back_sp.position.y = -68.0 + sin(_t * 2.4) * 3.5
+		elif _back_id == "crimson_scarf":
+			_back_sp.rotation = sin(_t * 5.0) * 0.06
 	if _head_id != "" or _back_id != "":
 		queue_redraw()
 

@@ -33,6 +33,7 @@ var _death_pending: bool = false
 
 var _exit_portals: Array[ExitPortal] = []
 var _current_pedestal: RelicPedestal = null
+var _pending_relic_choices: Array[Dictionary] = []
 var _current_scroll_ped: ScrollPedestal = null
 var _enemies_remaining: int = 0
 var _room_cleared: bool = false
@@ -113,7 +114,7 @@ func _ready() -> void:
 	)
 	_merchant_ui.relic_choice_requested.connect(func():
 		_current_pedestal = null
-		var choices := GameState.pick_relic_choices(3)
+		var choices: Array[Dictionary] = GameState.pick_relic_choices(3)
 		if choices.is_empty():
 			GameState.salvage_relic_reward()
 			AudioManager.set_bgm_paused_filter(false)
@@ -121,6 +122,7 @@ func _ready() -> void:
 			_hud.set_prompt_suppressed(false)
 			_player.notify_modal_closed()
 			return
+		_pending_relic_choices = choices.duplicate(true)
 		AudioManager.set_bgm_paused_filter(true)
 		get_tree().paused = true
 		_hud.set_prompt_suppressed(true)
@@ -147,6 +149,7 @@ func _ready() -> void:
 			chest.accept_curse(_player)
 		elif shrine != null and is_instance_valid(shrine):
 			var g_res := shrine.accept_gamble()
+			AudioManager.set_bgm_paused_filter(false)
 			get_tree().paused = false
 			_hud.set_prompt_suppressed(false)
 			_player.notify_modal_closed()
@@ -154,6 +157,7 @@ func _ready() -> void:
 				AudioManager.play_sfx("ui_move", -7.5, 0.0, 0.82)
 				_hud.show_alert(LocaleManager.t("ui.gamble_confirm.insufficient_hp", "Not enough HP to sacrifice!"))
 		else:
+			AudioManager.set_bgm_paused_filter(false)
 			get_tree().paused = false
 			_hud.set_prompt_suppressed(false)
 			_player.notify_modal_closed()
@@ -165,6 +169,7 @@ func _ready() -> void:
 			return
 		_pending_curse_chest = null
 		_pending_gamble_shrine = null
+		AudioManager.set_bgm_paused_filter(false)
 		get_tree().paused = false
 		_hud.set_prompt_suppressed(false)
 		_player.notify_modal_closed()
@@ -930,10 +935,12 @@ func _set_signposts_title_hidden(hidden: bool) -> void:
 
 
 func _on_pedestal_opened(pedestal: RelicPedestal) -> void:
-	var choices := GameState.pick_relic_choices(3)
+	var choices: Array[Dictionary] = pedestal.cached_choices if not pedestal.cached_choices.is_empty() else GameState.pick_relic_choices(3)
 	if choices.is_empty():
 		pedestal.mark_used()
 		return
+	pedestal.cached_choices = choices.duplicate(true)
+	_pending_relic_choices = pedestal.cached_choices.duplicate(true)
 	_current_pedestal = pedestal
 	AudioManager.set_bgm_paused_filter(true)
 	get_tree().paused = true
@@ -946,6 +953,7 @@ func _on_relic_chosen(relic_id: String) -> void:
 	if _current_pedestal != null and is_instance_valid(_current_pedestal):
 		_current_pedestal.mark_used()
 		_current_pedestal = null
+	_pending_relic_choices.clear()
 	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
@@ -957,6 +965,7 @@ func _on_relic_replaced(old_id: String, new_id: String) -> void:
 	if _current_pedestal != null and is_instance_valid(_current_pedestal):
 		_current_pedestal.mark_used()
 		_current_pedestal = null
+	_pending_relic_choices.clear()
 	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
@@ -968,6 +977,7 @@ func _on_relic_salvaged() -> void:
 	if _current_pedestal != null and is_instance_valid(_current_pedestal):
 		_current_pedestal.mark_used()
 		_current_pedestal = null
+	_pending_relic_choices.clear()
 	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
@@ -976,11 +986,13 @@ func _on_relic_salvaged() -> void:
 
 func _on_relic_cancelled() -> void:
 	if _current_pedestal == null and _player != null and is_instance_valid(_player):
-		# Spawn a pedestal at the player's feet so merchant relic purchases are never lost on cancel
+		# Spawn a pedestal at the player's feet keeping cached choices (no free reroll on cancel!)
 		var dropped := RelicPedestal.new()
 		dropped.position = _player.global_position
+		dropped.cached_choices = _pending_relic_choices.duplicate(true)
 		dropped.pedestal_opened.connect(_on_pedestal_opened)
 		_world_root.add_child(dropped)
+	_pending_relic_choices.clear()
 	_current_pedestal = null
 	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
@@ -1083,6 +1095,7 @@ func _return_to_title() -> void:
 func _on_curse_prompt_requested(chest: CursedChest) -> void:
 	_pending_curse_chest = chest
 	_pending_gamble_shrine = null
+	AudioManager.set_bgm_paused_filter(true)
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)
 	_confirm_ui.open_confirm(
@@ -1096,6 +1109,7 @@ func _on_curse_prompt_requested(chest: CursedChest) -> void:
 func _on_gamble_prompt_requested(shrine: GambleShrine) -> void:
 	_pending_gamble_shrine = shrine
 	_pending_curse_chest = null
+	AudioManager.set_bgm_paused_filter(true)
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)
 	_confirm_ui.open_confirm(
@@ -1114,6 +1128,7 @@ func _on_curse_accepted(_chest: CursedChest) -> void:
 		if not epics.is_empty():
 			GameState.add_relic(String(epics[0]["id"]))
 	# Let player pick THEIR build scroll (Brutality / Tactics / Survival)!
+	AudioManager.set_bgm_paused_filter(true)
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)
 	_scroll_ui.open_scroll()

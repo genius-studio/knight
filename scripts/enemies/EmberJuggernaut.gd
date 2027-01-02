@@ -183,4 +183,4 @@ func _draw() -> void:
 	draw_arc(Vector2(0, -60), 46.0, 0.0, TAU, 28, Color(1.0, 0.52, 0.18, 0.25), 2.4, true)
 	if _telegraph_alpha > 0.05 or is_parryable_attack():
 		_draw_telegraph_ring(Vector2(_facing * 36.0, -76.0), 34.0)
-	_draw_health_bar(-140.0, 68.0)
+	_draw_health_bar(-156.0, 68.0)

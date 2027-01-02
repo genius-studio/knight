@@ -1064,11 +1064,13 @@ class EnemyEdgeIndicator extends Control:
 	func _draw() -> void:
 		if get_tree() == null or get_tree().paused:
 			return
+		if GameState.current_room_id == "hub_haven":
+			return
 		var live: Array[EnemyBase] = []
 		for n in get_tree().get_nodes_in_group("enemies"):
 			if is_instance_valid(n) and n is EnemyBase:
 				var eb := n as EnemyBase
-				if not eb._dead and not eb.is_boss():
+				if not eb._dead and not eb.is_boss() and eb.enemy_id != "training_dummy":
 					live.append(eb)
 		if not EnemyEdgeIndicator.should_show_for_count(live.size()):
 			return

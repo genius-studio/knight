@@ -221,7 +221,7 @@ func refresh_locale() -> void:
 	if _boss_rush_btn != null:
 		_boss_rush_btn.text = LocaleManager.t("ui.title.boss_rush_btn", "Boss Rush")
 	if _daily_btn != null:
-		_daily_btn.text = LocaleManager.t("ui.title.daily_btn", "Astral Seed")
+		_daily_btn.text = LocaleManager.t("ui.title.daily_btn", "Astral Trial")
 	if _slot_btn != null:
 		_slot_btn.text = LocaleManager.tf("ui.title.slot_btn_fmt", [SettingsManager.active_save_slot], "Save Slot %d / 3")
 	if _codex_btn != null:

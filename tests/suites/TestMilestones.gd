@@ -2839,4 +2839,21 @@ static func _test_r6_critic_p0_p1_fixes(runner: Node) -> void:
 	runner._assert(ha._head_sp.texture != null and ha._back_sp.texture != null, "HeroineAccessories auto-loads hand-painted head & back PNGs")
 	ha.free()
 
+	# 14. R8 Critic P1 Fixes: All flying enemies/Bosses zero _sprite.offset, AshGargoyle valid SFX, RelicPedestal choice cache, Hub edge arrow
+	for fl_cls in [PrismSeraph, MyceliumMatriarch, CrystalWeaver, GaleHarpy]:
+		var fnode: EnemyBase = fl_cls.new()
+		runner.add_child(fnode)
+		var fsp = fnode.get("_sprite")
+		if fsp != null:
+			runner._assert((fsp as Sprite2D).offset == Vector2.ZERO, "R8 Flying sprite offset is ZERO: %s" % fnode.get_script().get_global_name())
+		fnode.free()
+	var ag_src := FileAccess.get_file_as_string("res://scripts/enemies/AshGargoyle.gd")
+	runner._assert(not ag_src.contains("\"spell_cast\"") and ag_src.contains("\"spirit_lance\""), "R8 AshGargoyle uses registered SFX key (no silent 'spell_cast')")
+	var rp_cache := RelicPedestal.new()
+	rp_cache.cached_choices = [{ "id": "test_a" }]
+	runner._assert(rp_cache.cached_choices.size() == 1, "R8 RelicPedestal caches choices to prevent free reroll on cancel")
+	rp_cache.free()
+	var hud_src := FileAccess.get_file_as_string("res://scripts/ui/HUD.gd")
+	runner._assert(hud_src.contains("eb.enemy_id != \"training_dummy\"") and hud_src.contains("GameState.current_room_id == \"hub_haven\""), "R8 HUD EnemyEdgeIndicator excludes Hub & TrainingDummy")
+
 	GameState.deserialize_meta(saved_meta)

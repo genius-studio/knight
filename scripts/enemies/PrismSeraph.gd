@@ -51,7 +51,6 @@ func _ready() -> void:
 			var s := 290.0 / maxf(ts.y, 1.0)
 			_base_scale = Vector2(s, s)
 			_sprite.scale = _base_scale
-			_sprite.offset = Vector2(0, -ts.y * 0.5)
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://shaders/sprite_living.gdshader")
 		_mat.set_shader_parameter("rim_color", Color(0.68, 0.92, 1.0, 1.0))

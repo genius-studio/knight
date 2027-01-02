@@ -76,7 +76,14 @@ func _physics_process(delta: float) -> void:
 	_telegraph_color = Color(1.0, 0.28, 0.62, 1.0)
 
 	var spd_f := get_speed_factor()
-	if _hitstun_timer > 0.0:
+	if _stagger_timer > 0.0:
+		if _charging:
+			_charging = false
+			_telegraph_alpha = 0.0
+			_cd_timer = maxf(_cd_timer, 0.85)
+			EnemyBase.release_attack_token(self)
+		velocity = velocity.move_toward(Vector2.ZERO, 880.0 * delta)
+	elif _hitstun_timer > 0.0:
 		velocity = velocity.move_toward(Vector2.ZERO, 880.0 * delta)
 	elif player_ref != null and is_instance_valid(player_ref):
 		var to_p := (player_ref.global_position + Vector2(0, -32)) - (global_position + Vector2(0, -24))

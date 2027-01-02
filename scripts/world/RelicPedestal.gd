@@ -4,6 +4,7 @@ extends Area2D
 signal pedestal_opened(pedestal: RelicPedestal)
 
 var used: bool = false
+var cached_choices: Array[Dictionary] = []
 var _interacting_player: Player = null
 var _time: float = 0.0
 var _light: PointLight2D

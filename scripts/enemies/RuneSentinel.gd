@@ -72,6 +72,7 @@ func _physics_process(delta: float) -> void:
 		if _state != State.IDLE:
 			_state = State.IDLE
 			_telegraph_alpha = 0.0
+			_cd_timer = maxf(_cd_timer, 0.85)
 			EnemyBase.release_attack_token(self)
 		velocity = velocity.move_toward(Vector2.ZERO, 880.0 * delta)
 		move_and_slide()
