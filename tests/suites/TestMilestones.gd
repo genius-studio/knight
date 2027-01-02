@@ -2819,4 +2819,24 @@ static func _test_r6_critic_p0_p1_fixes(runner: Node) -> void:
 	main_h2.free()
 	EnemyBase.clear_attack_tokens()
 
+	# 13. Batch 2 & 3: Biome terrain tiles & 8/8 hand-painted head/back accessories
+	for tstem in ["tex_conservatory_stone", "tex_ashen_basalt"]:
+		runner._assert(FileAccess.file_exists("res://assets/art/%s.png" % tstem), "Biome tile exists: %s.png" % tstem)
+		runner._assert(FileAccess.file_exists("res://assets/art/%s_n.png" % tstem), "Biome tile normal exists: %s_n.png" % tstem)
+	var rb_src := FileAccess.get_file_as_string("res://scripts/world/RoomBuilder.gd")
+	runner._assert(rb_src.contains("tex_conservatory_stone.png") and rb_src.contains("tex_ashen_basalt.png"), "RoomBuilder wires biome-specific Act 2/3 terrain fills")
+	var acc_ids: Array[String] = ["laurel_crown", "scholar_glasses", "gothic_ribbon", "astral_halo", "butterfly_wings", "floating_tome", "eclipse_rings", "crimson_scarf"]
+	var acc_ok := true
+	for aid in acc_ids:
+		var ap := "res://assets/art/accessories/acc_%s.png" % aid
+		if not FileAccess.file_exists(ap):
+			acc_ok = false
+	runner._assert(acc_ok, "All 8/8 head+back hand-painted accessory PNGs exist")
+	var ha := HeroineAccessories.new()
+	runner.add_child(ha)
+	ha._apply_sprite(ha._head_sp, "astral_halo", 42.0)
+	ha._apply_sprite(ha._back_sp, "butterfly_wings", 72.0)
+	runner._assert(ha._head_sp.texture != null and ha._back_sp.texture != null, "HeroineAccessories auto-loads hand-painted head & back PNGs")
+	ha.free()
+
 	GameState.deserialize_meta(saved_meta)

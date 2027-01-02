@@ -42,7 +42,8 @@
 > **画面总监 P1 四张高频手绘道具全量落地（2026-12-31，提交 `36514ef`）**：① `prop_training_dummy`（`TrainingDummy.gd` 营地木桩，彻底消除首屏右侧几何十字假人）；② `prop_chest_cursed`（`CursedChest.gd` 暗黑铁木诅咒魔眼箱）；③ `prop_chest_vault`（`ChallengeChest.gd` + `ParkourChest.gd` 鎏金秘宝/试炼箱）；④ `prop_power_scroll`（`ScrollPedestal.gd` 翠缎红印羊皮卷轴，消除战斗房中央平板泛白矩形）。  
 > **手绘观赏小宠物 Wave 1–2（6/6）全量收官（2026-12-31，提交 `1bc4f94` + `e9ded86`）**：① `pet_glimmer_wisp`、`pet_moss_shroom`、`pet_prism_moth`、`pet_mini_grimoire`、`pet_eclipse_orbs`（星盘内环镂空零咬边）、`pet_astral_drake` 全部 **`rem_key_px=0`** + Sobel `_n.png` + mipmaps；② `CompanionPet.gd` 自动加载钩子零碰撞体纯观赏。  
 > **P2 手绘美术收官（2026-12-31，提交 `fc2e388`）**：① `bg_conservatory_far.png`（`2560×1080`）；② `prop_gamble_shrine.png`（`GambleShrine.gd`）；③ `prop_bounce_flora.png`（`BounceFlora.gd`）。  
-> **纯代码 P2 打磨 + 家园基地二期（2027-01-02）**：① **生态纯化**：Act 2 `conservatory` 清零灰烬/毒炸怪，Act 3 `ashen_spire` 清零寒霜/苔藓怪，经济 Gate 4 稳居 **`5.00` 局**；② **肉鸽体验**：`MerchantUI` 遗物升级为三选一（取消脚下掉台座防吞单）、`preferred_starter_weapon_id` 持久化至 `SaveManager`、`ChallengeChest` 动态房间宽度钳制；③ **视听细节**：局内选卡/商店/祭坛弹窗统一开启 BGM 低通滤波、`SpellFX` 上吼/下砸亮度微调保护主角剪影；④ **家园基地二期**：`hub_haven` 生成已解锁未装备小宠物漫步（零碰撞体）+ 随 Boss/飞升进度渐进点亮 `1–6` 盏暖金天棚灯火，**`1116 passed, 0 failed`**（2/2 零抖动、0 泄漏）。
+> **纯代码 P2 打磨 + 家园基地二期（2027-01-02，提交 `3a2a91b`）**：生态纯化（Act 2/3 零串味）、经济 Gate 4 **`5.00` 局**、商人遗物三选一防吞单、起手武器写入存档、试炼箱动态宽度、局内弹窗低通滤波、`SpellFX` 剪影防过曝、`hub_haven` 漫步小宠物与渐进天棚灯火。  
+> **Batch 2/3：第 2/3 章专属无缝地块 + 8/8 头背手绘饰品收官（2027-01-02）**：① `tex_conservatory_stone.png`（琉璃温室深靛晶脉石砖）与 `tex_ashen_basalt.png`（烬光圣殿火山玄武岩金裂浮雕），均配无缝 `np.roll` `_n.png` 法线图与 mipmaps 并接入 `RoomBuilder.gd`（实机验收 `07` / `08` 三章视觉完全独立）；② 全部 **8/8 件头部+背部手绘饰品**（`laurel_crown`、`scholar_glasses`、`gothic_ribbon`、`astral_halo`、`butterfly_wings`、`floating_tome`、`eclipse_rings`、`crimson_scarf`）全部 **`rem_key_px=0`** + mipmaps 并接入 `HeroineAccessories.gd` 自动加载，**`1123 passed, 0 failed`**（2/2 零抖动、0 泄漏）。
 
 | 阶段 | 核心目标 | AI 可独立推进 | 依赖人类 / 外部资源 |
 |---|---|---|---|
@@ -58,7 +59,7 @@
 | 维度 | 当前数据 |
 |---|---|
 | 代码规模 | `89` 个 GDScript 文件、`25,285` 行代码、`12` 个 Shader |
-| 自动化验证 | `1116 passed, 0 failed`（`tests/TestRunner.tscn`，2/2 连续运行零抖动、含 `[35]`–`[46]` 真人配装 4 档全 6 Boss 胜率门禁/真实行为/导航/迷宫/援军落点/家园基地一二期/生态纯化/商人三选一遗物/起手武器存档/零重叠与高房苔藓岩壁/全房防埋墙/端到端出征/4 项突变/R6 与 R7 五视角回归、4 张 P1 + 3 张 P2 手绘美术及 6/6 只全手绘小宠物断言，0 泄漏）、9 张实机预览截图、三平台 CI 导出 |
+| 自动化验证 | `1123 passed, 0 failed`（`tests/TestRunner.tscn`，2/2 连续运行零抖动、含 `[35]`–`[46]` 真人配装 4 档全 6 Boss 胜率门禁/真实行为/导航/迷宫/援军落点/家园基地一二期/生态纯化/商人三选一遗物/起手武器存档/零重叠与高房苔藓岩壁/全房防埋墙/端到端出征/4 项突变/R6 与 R7 五视角回归、全生态远景地块/6 道具/6 小宠物/8 头背饰品断言，0 泄漏）、9 张实机预览截图、三平台 CI 导出 |
 | 音频资产 | `59` 个程序合成 WAV（4 首 16 秒立体声 BGM + 战斗叠加轨 + 3 条生态区环境底噪 + 3 条材质脚步声 + 火焰喷口嘶声 + Boss 登场/胜利音 + HK 风格 SFX 与 4 类预警音） |
 | 关卡与流程 | `43` 个房间（`1` 间独立家园基地 `hub_haven` + `42` 间闯关房，3 大生态区、**全 43 房零 `<160px` 窄缝**、**6 座 Boss 竞技场 / 双 Boss 池**、**30 个高纵深战斗房**、Boss Rush + 星历试炼（按日轮换固定种子） + 3 独立存档槽） |
 | 敌人矩阵 | `24` 个敌人条目（6 位正式 Boss、3 位中 Boss、15 种常规怪） |

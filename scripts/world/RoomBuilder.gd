@@ -76,7 +76,15 @@ static func build_room(
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(room_data.get("id", "room"))) & 0x7FFFFFFF
 
-	var earth_tex := GlowTextureFactory.make_lit_texture("res://assets/art/tex_mossy_earth.png", "res://assets/art/tex_mossy_earth_n.png")
+	var earth_path := "res://assets/art/tex_mossy_earth.png"
+	var earth_norm := "res://assets/art/tex_mossy_earth_n.png"
+	if room_biome == "conservatory" and FileAccess.file_exists("res://assets/art/tex_conservatory_stone.png"):
+		earth_path = "res://assets/art/tex_conservatory_stone.png"
+		earth_norm = "res://assets/art/tex_conservatory_stone_n.png"
+	elif room_biome == "ashen_spire" and FileAccess.file_exists("res://assets/art/tex_ashen_basalt.png"):
+		earth_path = "res://assets/art/tex_ashen_basalt.png"
+		earth_norm = "res://assets/art/tex_ashen_basalt_n.png"
+	var earth_tex := GlowTextureFactory.make_lit_texture(earth_path, earth_norm)
 	var moss_trim := GlowTextureFactory.make_lit_texture("res://assets/art/tex_moss_trim.png", "res://assets/art/tex_moss_trim_n.png")
 	var terrain_shader := load("res://shaders/ori_terrain.gdshader")
 	var mush_tex := GlowTextureFactory.load_tex("res://assets/art/flora_mushroom.png")

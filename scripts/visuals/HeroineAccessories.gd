@@ -32,12 +32,14 @@ func _ready() -> void:
 func sync_from_state() -> void:
 	_head_id = String(GameState.active_accessories.get("head", ""))
 	_back_id = String(GameState.active_accessories.get("back", ""))
-	_apply_sprite(_head_sp, _head_id, 46.0)
+	_apply_sprite(_head_sp, _head_id, 42.0)
 	_apply_sprite(_back_sp, _back_id, 72.0)
+	if _head_sp != null:
+		_head_sp.position = Vector2(-2.0, -124.0) if _head_id == "astral_halo" else Vector2(0.0, -112.0)
 	queue_redraw()
 
 
-func _apply_sprite(sp: Sprite2D, acc_id: String, target_h: float) -> void:
+func _apply_sprite(sp: Sprite2D, acc_id: String, target_max: float) -> void:
 	if sp == null:
 		return
 	if acc_id == "":
@@ -53,7 +55,8 @@ func _apply_sprite(sp: Sprite2D, acc_id: String, target_h: float) -> void:
 				_tex_cache[path] = tex
 		if tex != null:
 			sp.texture = tex
-			var s := target_h / maxf(tex.get_size().y, 1.0)
+			var ts := tex.get_size()
+			var s := target_max / maxf(maxf(ts.x, ts.y), 1.0)
 			sp.scale = Vector2(s, s)
 			sp.visible = true
 			return
