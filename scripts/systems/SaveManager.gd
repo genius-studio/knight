@@ -19,6 +19,7 @@ static func serialize(state: Node) -> Dictionary:
 		"ascension_level": state.ascension_level,
 		"max_ascension_unlocked": state.max_ascension_unlocked,
 		"active_skin_id": state.active_skin_id,
+		"preferred_starter_weapon_id": state.preferred_starter_weapon_id,
 		"active_accessories": state.active_accessories.duplicate(),
 		"active_pet_id": state.active_pet_id,
 		"boss_kills": state.boss_kills,
@@ -49,6 +50,8 @@ static func migrate(data: Dictionary, save_version: int) -> Dictionary:
 	out["max_ascension_unlocked"] = clampi(int(out.get("max_ascension_unlocked", 0)), 0, 3)
 	out["ascension_level"] = clampi(int(out.get("ascension_level", 0)), 0, int(out["max_ascension_unlocked"]))
 	out["active_skin_id"] = String(out.get("active_skin_id", "moonlit_silver"))
+	var pref_w := String(out.get("preferred_starter_weapon_id", "luminous_nail"))
+	out["preferred_starter_weapon_id"] = pref_w if pref_w != "" else "luminous_nail"
 	var raw_acc: Variant = out.get("active_accessories", {})
 	var clean_acc := { "head": "", "back": "", "trail": "" }
 	if raw_acc is Dictionary:
@@ -85,6 +88,7 @@ static func deserialize(state: Node, data: Dictionary) -> void:
 	state.max_ascension_unlocked = int(m["max_ascension_unlocked"])
 	state.ascension_level = int(m["ascension_level"])
 	state.active_skin_id = String(m["active_skin_id"])
+	state.preferred_starter_weapon_id = String(m["preferred_starter_weapon_id"])
 	state.active_accessories = (m["active_accessories"] as Dictionary).duplicate()
 	state.active_pet_id = String(m["active_pet_id"])
 	state.boss_kills = int(m["boss_kills"])

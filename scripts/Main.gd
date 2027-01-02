@@ -106,9 +106,25 @@ func _ready() -> void:
 	_merchant_ui.closed.connect(_on_overlay_closed)
 	_merchant_ui.scroll_choice_requested.connect(func():
 		_current_scroll_ped = null
+		AudioManager.set_bgm_paused_filter(true)
 		get_tree().paused = true
 		_hud.set_prompt_suppressed(true)
 		_scroll_ui.open_scroll()
+	)
+	_merchant_ui.relic_choice_requested.connect(func():
+		_current_pedestal = null
+		var choices := GameState.pick_relic_choices(3)
+		if choices.is_empty():
+			GameState.salvage_relic_reward()
+			AudioManager.set_bgm_paused_filter(false)
+			get_tree().paused = false
+			_hud.set_prompt_suppressed(false)
+			_player.notify_modal_closed()
+			return
+		AudioManager.set_bgm_paused_filter(true)
+		get_tree().paused = true
+		_hud.set_prompt_suppressed(true)
+		_relic_ui.open_choices(choices)
 	)
 	add_child(_merchant_ui)
 
@@ -651,6 +667,8 @@ func _load_room_index(idx: int, with_fade: bool = true) -> void:
 	})
 	_current_encounter_mode = String(built.get("encounter_mode", enc_mode))
 	_current_room_data = room_data
+	if room_id == "hub_haven":
+		_populate_hub_phase2()
 	_portal_warned_target = ""
 	_wave2_seq_id += 1
 	_pending_wave2_defs = (built.get("wave2_defs", []) as Array).duplicate(true)
@@ -917,6 +935,7 @@ func _on_pedestal_opened(pedestal: RelicPedestal) -> void:
 		pedestal.mark_used()
 		return
 	_current_pedestal = pedestal
+	AudioManager.set_bgm_paused_filter(true)
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)
 	_relic_ui.open_choices(choices)
@@ -927,6 +946,7 @@ func _on_relic_chosen(relic_id: String) -> void:
 	if _current_pedestal != null and is_instance_valid(_current_pedestal):
 		_current_pedestal.mark_used()
 		_current_pedestal = null
+	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
 	_player.notify_modal_closed()
@@ -937,6 +957,7 @@ func _on_relic_replaced(old_id: String, new_id: String) -> void:
 	if _current_pedestal != null and is_instance_valid(_current_pedestal):
 		_current_pedestal.mark_used()
 		_current_pedestal = null
+	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
 	_player.notify_modal_closed()
@@ -947,19 +968,28 @@ func _on_relic_salvaged() -> void:
 	if _current_pedestal != null and is_instance_valid(_current_pedestal):
 		_current_pedestal.mark_used()
 		_current_pedestal = null
+	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
 	_player.notify_modal_closed()
 
 
 func _on_relic_cancelled() -> void:
+	if _current_pedestal == null and _player != null and is_instance_valid(_player):
+		# Spawn a pedestal at the player's feet so merchant relic purchases are never lost on cancel
+		var dropped := RelicPedestal.new()
+		dropped.position = _player.global_position
+		dropped.pedestal_opened.connect(_on_pedestal_opened)
+		_world_root.add_child(dropped)
 	_current_pedestal = null
+	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
 	_player.notify_modal_closed()
 
 
 func _on_altar_opened() -> void:
+	AudioManager.set_bgm_paused_filter(true)
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)
 	_upgrade_ui.open_menu()
@@ -967,6 +997,7 @@ func _on_altar_opened() -> void:
 
 func _on_scroll_opened(ped: ScrollPedestal) -> void:
 	_current_scroll_ped = ped
+	AudioManager.set_bgm_paused_filter(true)
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)
 	_scroll_ui.open_scroll()
@@ -975,6 +1006,7 @@ func _on_scroll_opened(ped: ScrollPedestal) -> void:
 func _on_challenge_won(_chest: ChallengeChest) -> void:
 	GameState.grant_next_blueprint()
 	_current_scroll_ped = null
+	AudioManager.set_bgm_paused_filter(true)
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)
 	_scroll_ui.open_scroll()
@@ -982,6 +1014,7 @@ func _on_challenge_won(_chest: ChallengeChest) -> void:
 
 func _on_reward_door_opened(_door: RewardDoor) -> void:
 	_current_scroll_ped = null
+	AudioManager.set_bgm_paused_filter(true)
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)
 	_scroll_ui.open_scroll()
@@ -992,6 +1025,7 @@ func _on_scroll_chosen(stat_name: String) -> void:
 	if _current_scroll_ped != null and is_instance_valid(_current_scroll_ped):
 		_current_scroll_ped.mark_used()
 		_current_scroll_ped = null
+	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
 	_player.notify_modal_closed()
@@ -1005,6 +1039,7 @@ func _on_scroll_cancelled() -> void:
 		dropped.scroll_opened.connect(_on_scroll_opened)
 		_world_root.add_child(dropped)
 	_current_scroll_ped = null
+	AudioManager.set_bgm_paused_filter(false)
 	get_tree().paused = false
 	_hud.set_prompt_suppressed(false)
 	_player.notify_modal_closed()
@@ -1086,9 +1121,44 @@ func _on_curse_accepted(_chest: CursedChest) -> void:
 
 
 func _on_merchant_opened() -> void:
+	AudioManager.set_bgm_paused_filter(true)
 	get_tree().paused = true
 	_hud.set_prompt_suppressed(true)
 	_merchant_ui.open_shop()
+
+
+func _populate_hub_phase2() -> void:
+	# 1. Strolling unlocked Sanctuary pets around the bench (purely cosmetic, zero collisions)
+	var unlocked_ids: Array[String] = []
+	for p_def in GameState.PET_DEFS:
+		var pid := String(p_def["id"])
+		if pid != GameState.active_pet_id and GameState.is_pet_unlocked(pid):
+			unlocked_ids.append(pid)
+	var count := mini(4, unlocked_ids.size())
+	for i in range(count):
+		var anchor := Node2D.new()
+		anchor.position = Vector2(640.0 + float(i) * 95.0, 860.0)
+		_world_root.add_child(anchor)
+		var pet := CompanionPet.new()
+		pet.target = anchor
+		pet.position = anchor.position + Vector2(-30.0, -78.0)
+		pet.set_pet_id(unlocked_ids[i])
+		_world_root.add_child(pet)
+		# Override automatic pet_changed binding so Hub display pets stay distinct
+		if GameState.pet_changed.is_connected(pet.set_pet_id):
+			GameState.pet_changed.disconnect(pet.set_pet_id)
+
+	# 2. Progressive Sanctuary canopy lanterns (1 + defeated bosses + max ascension unlocked, up to 6)
+	var lit_lanterns := clampi(1 + GameState.defeated_bosses.size() + GameState.max_ascension_unlocked, 1, 6)
+	var lantern_xs: Array[float] = [560.0, 820.0, 1080.0, 1340.0, 1580.0, 1780.0]
+	for i in range(lit_lanterns):
+		var l := PointLight2D.new()
+		l.texture = GlowTextureFactory.get_radial_glow(192, 2.1)
+		l.color = Color(1.0, 0.84, 0.50, 1.0)
+		l.energy = 0.72
+		l.texture_scale = 3.1
+		l.position = Vector2(lantern_xs[i], 560.0 + (32.0 if (i % 2 == 1) else 0.0))
+		_world_root.add_child(l)
 
 
 func _on_shockwave_requested(world_pos: Vector2, strength: float) -> void:

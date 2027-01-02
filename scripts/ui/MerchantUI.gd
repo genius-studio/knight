@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal closed
 signal scroll_choice_requested
+signal relic_choice_requested
 
 var _title_lbl: Label
 var _scroll: ScrollContainer
@@ -261,16 +262,11 @@ func _rebuild() -> void:
 		var rc := maxi(10, int(round(50.0 * disc)))
 		_add_row("buy_relic", LocaleManager.t("ui.merchant.item_relic_name"), LocaleManager.t("ui.merchant.item_relic_desc"), GameState.get_rarity_color("uncommon"), rc, avail >= rc, func():
 			if _spend_run_motes(rc):
-				if GameState.is_relics_full():
-					GameState.salvage_relic_reward()
-				else:
-					var pick := GameState.pick_relic_choices(1)
-					if not pick.is_empty():
-						GameState.add_relic(String(pick[0]["id"]))
 				_relic_sold = true
 				AudioManager.play_sfx("relic_select", -2.0, 0.04)
 				DebugLogger.log_event("ui_modal", { "modal": "merchant", "action": "buy", "item_id": "buy_relic" })
-				_rebuild()
+				visible = false
+				relic_choice_requested.emit()
 		)
 
 	if not _scroll_sold:

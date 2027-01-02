@@ -1034,7 +1034,7 @@
           "y": 560
         },
         {
-          "type": "ember_juggernaut",
+          "type": "hollowed_stag",
           "x": 1920,
           "y": 780
         }
@@ -1880,12 +1880,12 @@
           "y": 640
         },
         {
-          "type": "ash_gargoyle",
+          "type": "aether_jelly",
           "x": 1520,
           "y": 580
         },
         {
-          "type": "ember_juggernaut",
+          "type": "shade_assassin",
           "x": 1960,
           "y": 960
         }
@@ -2012,7 +2012,7 @@
           "y": 620
         },
         {
-          "type": "ash_gargoyle",
+          "type": "aether_jelly",
           "x": 1720,
           "y": 480
         },
@@ -3391,7 +3391,7 @@
           "y": 720
         },
         {
-          "type": "ash_gargoyle",
+          "type": "aether_jelly",
           "x": 1880,
           "y": 500
         }
@@ -3516,7 +3516,7 @@
           "y": 660
         },
         {
-          "type": "ember_juggernaut",
+          "type": "frost_lancer",
           "x": 1820,
           "y": 880
         }
@@ -3633,7 +3633,7 @@
       ],
       "enemies": [
         {
-          "type": "frost_lancer",
+          "type": "thorn_crawler",
           "x": 600,
           "y": 1140
         },
@@ -4945,12 +4945,12 @@
           "y": 1440
         },
         {
-          "type": "thorn_crawler",
+          "type": "hollowed_stag",
           "x": 1720,
           "y": 1160
         },
         {
-          "type": "ash_gargoyle",
+          "type": "rune_sentinel",
           "x": 640,
           "y": 860
         }
@@ -5091,7 +5091,7 @@
       ],
       "enemies": [
         {
-          "type": "thorn_sentinel",
+          "type": "frost_lancer",
           "x": 600,
           "y": 1060
         },
@@ -5101,7 +5101,7 @@
           "y": 600
         },
         {
-          "type": "gale_harpy",
+          "type": "crystal_weaver",
           "x": 1400,
           "y": 660
         },
@@ -5231,7 +5231,7 @@
           "y": 1110
         },
         {
-          "type": "plague_bomber",
+          "type": "shade_assassin",
           "x": 990,
           "y": 930
         },
@@ -5241,7 +5241,7 @@
           "y": 540
         },
         {
-          "type": "ember_juggernaut",
+          "type": "hollowed_stag",
           "x": 1820,
           "y": 716
         }
@@ -5577,7 +5577,7 @@
           "y": 1080
         },
         {
-          "type": "frost_lancer",
+          "type": "ember_juggernaut",
           "x": 1010,
           "y": 900
         },
@@ -5587,7 +5587,7 @@
           "y": 1060
         },
         {
-          "type": "ember_juggernaut",
+          "type": "void_reaver",
           "x": 1820,
           "y": 860
         }
@@ -5851,12 +5851,12 @@
       ],
       "enemies": [
         {
-          "type": "moss_colossus",
+          "type": "ember_juggernaut",
           "x": 600,
           "y": 1160
         },
         {
-          "type": "crystal_weaver",
+          "type": "rune_sentinel",
           "x": 990,
           "y": 680
         },

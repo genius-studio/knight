@@ -218,7 +218,7 @@ class HowlingWraithsPillar extends Node2D:
 		var l := PointLight2D.new()
 		l.texture = GlowTextureFactory.get_radial_glow(192, 2.0)
 		l.color = Color(0.55, 0.94, 1.0, 1.0)
-		l.energy = 0.95
+		l.energy = 0.76
 		l.texture_scale = 3.0
 		l.position = Vector2(0, -145)
 		add_child(l)
@@ -236,7 +236,7 @@ class HowlingWraithsPillar extends Node2D:
 			mat.shader = load("res://shaders/spell_wisp.gdshader")
 			mat.set_shader_parameter("vertical_mode", 1.0)
 			mat.set_shader_parameter("scroll_speed", 3.8)
-			mat.set_shader_parameter("intensity", 1.12)
+			mat.set_shader_parameter("intensity", 0.86)
 			mat.set_shader_parameter("phase", float(d["phase"]))
 			mat.set_shader_parameter("color_edge", d["edge"] as Color)
 			mat.set_shader_parameter("color_core", d["core"] as Color)
@@ -382,10 +382,10 @@ class DesolateDiveShockwave extends Node2D:
 			wmat.shader = load("res://shaders/spell_wisp.gdshader")
 			wmat.set_shader_parameter("vertical_mode", 0.0)
 			wmat.set_shader_parameter("scroll_speed", 4.2)
-			wmat.set_shader_parameter("intensity", 1.38)
+			wmat.set_shader_parameter("intensity", 1.04)
 			wmat.set_shader_parameter("phase", 1.2 if side < 0.0 else 3.7)
 			wmat.set_shader_parameter("color_edge", Color(0.22, 0.72, 1.0, 1.0))
-			wmat.set_shader_parameter("color_core", Color(0.88, 0.99, 1.0, 1.0))
+			wmat.set_shader_parameter("color_core", Color(0.76, 0.94, 0.98, 1.0))
 			sp.material = wmat
 			sp.position = Vector2(side * 42.0, -34.0)
 			sp.scale = Vector2(side * 1.45, 0.92)

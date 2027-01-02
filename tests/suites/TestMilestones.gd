@@ -2766,4 +2766,57 @@ static func _test_r6_critic_p0_p1_fixes(runner: Node) -> void:
 	var atm_src := FileAccess.get_file_as_string("res://scripts/visuals/OriAtmosphere.gd")
 	runner._assert(atm_src.contains("bg_conservatory_far.png"), "OriAtmosphere uses bg_conservatory_far.png for Conservatory")
 
+	# 12. Batch 1 P2 Polish: Biome Purity, Merchant 3-Pick Relic, SaveManager Starter Weapon & Hub Phase 2
+	var cons_bad := 0
+	var ash_bad := 0
+	for rm_v in DataLoader.rooms:
+		var rm: Dictionary = rm_v
+		var bm := String(rm.get("biome", ""))
+		for e_v in (rm.get("enemies", []) as Array):
+			var et := String((e_v as Dictionary).get("type", ""))
+			if bm == "conservatory" and (et == "ember_juggernaut" or et == "ash_gargoyle" or et == "plague_bomber"):
+				cons_bad += 1
+			elif bm == "ashen_spire" and (et == "frost_lancer" or et == "moss_colossus"):
+				ash_bad += 1
+	runner._assert(cons_bad == 0 and ash_bad == 0, "Biome Purity: zero cross-biome enemies in Act 2/3 (%d / %d)" % [cons_bad, ash_bad])
+
+	GameState.start_new_run(727272, true)
+	GameState.run_motes = 500
+	var merch_r := MerchantUI.new()
+	runner.add_child(merch_r)
+	var rel_req := [false]
+	merch_r.relic_choice_requested.connect(func(): rel_req[0] = true)
+	merch_r.reset_stock()
+	merch_r.open_shop()
+	var br_idx := merch_r._row_keys.find("buy_relic")
+	if br_idx >= 0:
+		merch_r._row_buttons[br_idx].pressed.emit()
+	runner._assert(rel_req[0], "Merchant Relic: buy_relic emits relic_choice_requested (3-pick instead of blind box)")
+	merch_r.free()
+
+	GameState.preferred_starter_weapon_id = "sun_chakram"
+	var ser_pw := SaveManager.serialize(GameState)
+	GameState.preferred_starter_weapon_id = "luminous_nail"
+	SaveManager.deserialize(GameState, ser_pw)
+	runner._assert(GameState.preferred_starter_weapon_id == "sun_chakram", "SaveManager persists preferred_starter_weapon_id across restart")
+	GameState.preferred_starter_weapon_id = "luminous_nail"
+
+	GameState.boss_kills = 2
+	GameState.defeated_bosses = { "root_warden": true, "mirror_warden": true }
+	GameState.active_pet_id = "glimmer_wisp"
+	var main_h2 := (load("res://scenes/Main.tscn") as PackedScene).instantiate()
+	runner.add_child(main_h2)
+	var hub_pets := 0
+	var hub_pet_cols := 0
+	for ch in main_h2._world_root.get_children():
+		if ch is CompanionPet:
+			hub_pets += 1
+			for pch in ch.get_children():
+				if pch is CollisionShape2D:
+					hub_pet_cols += 1
+	runner._assert(hub_pets >= 1 and hub_pet_cols == 0, "Hub Phase 2: spawns unlocked strolling pets with zero collisions (n=%d)" % hub_pets)
+	main_h2.get_tree().paused = false
+	main_h2.free()
+	EnemyBase.clear_attack_tokens()
+
 	GameState.deserialize_meta(saved_meta)
